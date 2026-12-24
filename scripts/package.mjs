@@ -42,7 +42,7 @@ if (!/^\d+(\.\d+){0,3}$/.test(version)) {
 
 function packagedManifest() {
   if (target === 'chrome') return { ...manifest, version };
-  const { side_panel: sidePanel, background, ...rest } = manifest;
+  const { side_panel: sidePanel, background, minimum_chrome_version: _chrome, ...rest } = manifest;
   return {
     ...rest,
     version,

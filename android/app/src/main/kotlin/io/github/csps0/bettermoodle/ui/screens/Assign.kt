@@ -1,0 +1,387 @@
+package io.github.csps0.bettermoodle.ui.screens
+
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import io.github.csps0.bettermoodle.AppState
+import io.github.csps0.bettermoodle.core.Assignment
+import io.github.csps0.bettermoodle.core.Format
+import io.github.csps0.bettermoodle.core.Html
+import io.github.csps0.bettermoodle.core.Module
+import io.github.csps0.bettermoodle.core.MoodleApi
+import io.github.csps0.bettermoodle.core.MoodleException
+import io.github.csps0.bettermoodle.core.Parse
+import io.github.csps0.bettermoodle.core.Submission
+import io.github.csps0.bettermoodle.core.Tasks
+import io.github.csps0.bettermoodle.core.Work
+import io.github.csps0.bettermoodle.core.Upload
+import io.github.csps0.bettermoodle.core.WorkFile
+import io.github.csps0.bettermoodle.core.objects
+import io.github.csps0.bettermoodle.data.Downloads
+import io.github.csps0.bettermoodle.data.Edit
+import io.github.csps0.bettermoodle.data.Queries
+import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.ui.Bm
+import io.github.csps0.bettermoodle.ui.Empty
+import io.github.csps0.bettermoodle.ui.FileRow
+import io.github.csps0.bettermoodle.ui.IconAction
+import io.github.csps0.bettermoodle.ui.Icons
+import io.github.csps0.bettermoodle.ui.LoadedList
+import io.github.csps0.bettermoodle.ui.LocalApp
+import io.github.csps0.bettermoodle.ui.LocalNav
+import io.github.csps0.bettermoodle.ui.MainButton
+import io.github.csps0.bettermoodle.ui.Notice
+import io.github.csps0.bettermoodle.ui.RichText
+import io.github.csps0.bettermoodle.ui.Screen
+import io.github.csps0.bettermoodle.ui.SectionTitle
+import io.github.csps0.bettermoodle.ui.SideButton
+import io.github.csps0.bettermoodle.ui.attempt
+import io.github.csps0.bettermoodle.ui.rememberLoaded
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+
+@Composable
+fun AssignScreen(courseId: Long, m: Module) {
+    val nav = LocalNav.current
+    val assignments = rememberLoaded(remember(courseId) { Queries.assignments(courseId) }, Parse::assignments)
+    val a = assignments.data?.firstOrNull { it.cmid == m.id }
+    val status = rememberLoaded(remember(a?.id) { a?.let { Queries.submission(it.id) } }) { Parse.submission(it, a?.team == true) }
+    val app = LocalApp.current
+    val s = status.data
+    val edit = if (a != null && s != null) remember(a.id) { app.edits.getOrPut(a.id) { Edit(s) } } else null
+    if (edit != null && s != null) LaunchedEffect(edit, s) { edit.rebase(s) }
+
+    Screen(m.name, actions = {
+        m.url?.let { IconAction(Icons.Globe, "Megnyitás a weboldalon") { nav.go(webRoute(it, m.name)) } }
+    }) {
+        LoadedList(assignments, status) {
+            if (a == null) {
+                item { Empty("Ez a feladat nem érhető el", "Lehet, hogy a tanár elrejtette vagy törölte.") }
+                return@LoadedList
+            }
+            item(key = "status") { StatusCard(a, s, status.error) }
+            if (s != null && (s.grade.isNotEmpty() || s.feedback.isNotEmpty() || s.feedbackFiles.isNotEmpty())) {
+                item(key = "grade") {
+                    SectionTitle("Értékelés")
+                    if (s.grade.isNotEmpty()) Text(s.grade, Modifier.padding(horizontal = 20.dp), style = Bm.type.headlineMedium, color = Bm.colors.text)
+                    if (s.feedback.isNotEmpty()) Text(s.feedback, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                }
+                items(s.feedbackFiles.size) { FileRow(s.feedbackFiles[it]) }
+            }
+            if (Html.toText(a.intro).isNotEmpty() || Html.hasMedia(a.intro) || a.introFiles.isNotEmpty()) item(key = "intro") {
+                SectionTitle("Leírás")
+                RichText(a.intro, a.name, Modifier.padding(horizontal = 20.dp))
+            }
+            items(a.introFiles.size) { FileRow(a.introFiles[it]) }
+            if (edit != null) item(key = "work") {
+                SectionTitle("Megoldásom")
+                Answer(a, edit, m, onChanged = status::refresh)
+            }
+        }
+        // Outside the list: it must also show when the editor has scrolled away.
+        if (a != null && edit != null) Confirm(a, edit, onChanged = status::refresh)
+    }
+}
+
+@Composable
+private fun StatusCard(a: Assignment, s: Submission?, error: MoodleException?) {
+    val now = Format.now()
+    val due = Tasks.due(a, s)
+    val work = Tasks.work(a, s)
+    val (headline, tone) = when {
+        s == null -> (if (error != null) "Az állapot nem elérhető" else "Állapot betöltése") to Bm.colors.secondary
+        work == Work.Graded -> "Értékelve" to Bm.colors.success
+        work == Work.HandedIn -> "Beadva" to Bm.colors.success
+        work == Work.Offline -> "Nem itt kell beadni" to Bm.colors.text
+        work == Work.Draft -> "Piszkozat, még nincs beadva" to Bm.colors.warning
+        work == Work.Reopened && due == 0L -> "Újranyitva" to Bm.colors.warning
+        due in 1 until now -> "Lejárt ${Format.span(now - due)} óta" to Bm.colors.danger
+        due > 0 -> "Még ${Format.span(due - now)}" to if (due - now < 86400) Bm.colors.warning else Bm.colors.text
+        work == Work.Unknown -> "Az állapot nem elérhető" to Bm.colors.secondary
+        else -> "Nincs beadva" to Bm.colors.text
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Text(headline, style = Bm.type.headlineMedium, color = tone)
+        val facts = listOfNotNull(
+            if (due > 0) "Határidő: ${Format.dateTime(due)}" + (if ((s?.extensionDue ?: 0) > 0) " (hosszabbítva)" else "") else "Nincs határidő",
+            if (a.opens > now) "Beadható ettől: ${Format.dateTime(a.opens)}" else null,
+            if (a.cutoff > 0) "Eddig fogadják el: ${Format.dateTime(a.cutoff)}" else null,
+        )
+        facts.forEach { Text(it, Modifier.padding(top = 4.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary) }
+    }
+}
+
+/**
+ * Editing a submission takes two steps, as in the web app. Uploading only fills a draft area on the
+ * server; the submission changes when the user confirms. Moodle then replaces its files with the
+ * draft's, so files that stay are uploaded again with the new ones. Final "submit for grading" on
+ * assignments that use drafts is left to the website.
+ */
+@Composable
+private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val context = LocalContext.current
+    val session = app.session ?: return
+    val s = edit.base
+    val files = edit.files
+    val busy = edit.busy
+
+    val websiteOnly = when {
+        !a.fileEnabled && !a.textEnabled -> "Ezt a feladatot nem az alkalmazásban kell beadni."
+        !session.has("mod_assign_save_submission") || a.fileEnabled && !session.canUpload -> "Ez a Moodle-oldal nem engedi a beadást az alkalmazásokból."
+        // Sending the text again could drop its pictures and formatting.
+        a.textEnabled && (Html.toText(s.text).isNotEmpty() || Html.hasMedia(s.text)) -> "Ehhez a beadáshoz szöveg is tartozik. Hogy ne vesszen el, a weboldalon szerkeszd."
+        // The app hands in a flat list of files.
+        s.files.any { it.folder != "/" } -> "A beadásodban mappák is vannak. Hogy megmaradjanak, a weboldalon szerkeszd."
+        else -> null
+    }
+    if (s.text.isNotEmpty()) RichText(s.text, a.name, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+    if (websiteOnly != null || !s.canEdit) {
+        s.files.forEach { FileRow(it) }
+        if (s.files.isEmpty() && s.text.isEmpty()) Quiet("Még nem adtál be semmit.")
+        if (!s.canEdit) Quiet(if (s.locked) "A tanár lezárta a beadást." else "A beadás most nem szerkeszthető.")
+        else {
+            Notice(websiteOnly.orEmpty())
+            m.url?.let { SideButton("Megnyitás a weboldalon", Modifier.padding(horizontal = 20.dp), Icons.Globe) { nav.go(webRoute(it, m.name)) } }
+        }
+        return
+    }
+
+    val addFiles: (List<Uri>) -> Unit = { uris ->
+        edit.scope.launch {
+            try {
+                val added = withContext(Dispatchers.IO) { uris.map { copyIn(app, it) } }
+                edit.change(edit.files + added)
+            } catch (e: IOException) {
+                nav.message("Ezt a fájlt nem sikerült megnyitni.")
+            } catch (e: SecurityException) {
+                nav.message("Ehhez a fájlhoz nincs hozzáférés.")
+            }
+        }
+    }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents(), addFiles)
+    var photo by rememberSaveable { mutableStateOf<String?>(null) }
+    val shoot = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val path = photo
+        if (ok && path != null) File(path).let { edit.change(edit.files + WorkFile.Added(it.name, it)) }
+        photo = null
+    }
+
+    if (edit.moved) Notice("A beadásod közben megváltozott a Moodle-ben. Nézd át, mielőtt beadod.")
+    if (a.fileEnabled) {
+        if (files.isEmpty()) Quiet("Még nincs fájl.")
+        files.forEach { f ->
+            WorkRow(f, enabled = !busy) {
+                edit.change(if (f is WorkFile.Existing) files.map { if (it === f) f.copy(keep = !f.keep) else it } else files - f)
+            }
+        }
+        val limits = Upload.limits(a)
+        if (limits.isNotEmpty()) Text(limits, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SideButton("Fájl", Modifier.weight(1f), Icons.File, enabled = !busy) {
+                try {
+                    pick.launch("*/*")
+                } catch (e: ActivityNotFoundException) {
+                    nav.message("Nincs fájlválasztó alkalmazás.")
+                }
+            }
+            SideButton("Fénykép", Modifier.weight(1f), Icons.Camera, enabled = !busy) {
+                val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                val file = File(newUploadDir(app), "foto_$stamp.jpg")
+                photo = file.path
+                try {
+                    shoot.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+                } catch (e: ActivityNotFoundException) {
+                    nav.message("Nincs kamera alkalmazás.")
+                }
+            }
+        }
+    }
+    if (a.textEnabled) Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Field(edit.text, { edit.change(text = it) }, "Szöveges megoldás", singleLine = false, minLines = 4)
+    }
+
+    if (!edit.changed) return
+    val finalSubmit = !a.draftsEnabled
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        edit.progress?.let {
+            Text("Feltöltés, ${(it * 100).toInt()}%", style = Bm.type.bodySmall, color = Bm.colors.secondary)
+            LinearProgressIndicator({ it }, Modifier.fillMaxWidth())
+        }
+        MainButton(if (finalSubmit) "Beadás" else "Mentés piszkozatként", Modifier.fillMaxWidth(), Icons.Upload, busy = busy) {
+            val problem = Upload.problem(a, files, edit.text)
+            if (problem != null) return@MainButton nav.message(problem)
+            edit.moved = false
+            edit.progress = 0f
+            edit.scope.launch {
+                attempt(app, nav) {
+                    checkUnchanged(app, a, edit, onChanged)
+                    edit.draft = if (!a.fileEnabled) 0L else upload(app, session, edit) { p -> edit.progress = p }
+                }
+                edit.progress = null
+            }
+        }
+    }
+}
+
+/** Asks before the submission changes, and saves it. */
+@Composable
+private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val saving = edit.saving
+    val finalSubmit = !a.draftsEnabled
+    edit.draft?.let { itemId ->
+        val names = Upload.kept(edit.files).map { it.name }
+        AlertDialog(
+            onDismissRequest = { if (!saving) edit.draft = null },
+            title = { Text(if (finalSubmit) "Beadod a megoldást?" else "Mented a piszkozatot?", style = Bm.type.titleMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (names.isNotEmpty()) {
+                        Text("A beadásodban ezek a fájlok lesznek:", style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                        names.forEach { Text(it, style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }
+                    }
+                    if (names.isEmpty() && edit.base.files.isNotEmpty()) Text("A korábban beadott fájljaid törlődnek.", style = Bm.type.bodyMedium, color = Bm.colors.warning)
+                    if (edit.text.isNotBlank()) Text("A szöveges megoldásod is elküldjük.", style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                    Text(
+                        if (finalSubmit) "A mentés egyben be is adja a munkát értékelésre." else "Értékelésre a weboldalon tudod véglegesen beadni.",
+                        style = Bm.type.bodyMedium, color = if (finalSubmit) Bm.colors.warning else Bm.colors.secondary,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton({
+                    edit.saving = true
+                    edit.scope.launch {
+                        val saved = attempt(app, nav) {
+                            checkUnchanged(app, a, edit, onChanged)
+                            // Once sent, nothing must leave the outcome unknown.
+                            withContext(NonCancellable) { save(app.api, a, itemId, edit.text) }
+                        }
+                        edit.saving = false
+                        edit.draft = null
+                        if (saved) {
+                            edit.finish()
+                            app.repo.expire("core_calendar_get_action_events_by_timesort", "core_calendar_get_calendar_monthly_view", "core_course_get_contents")
+                            nav.message(if (finalSubmit) "Beadva." else "A piszkozat mentve.")
+                            onChanged()
+                        }
+                    }
+                }, enabled = !saving) { Text(if (saving) "Mentés" else if (finalSubmit) "Beadás" else "Mentés") }
+            },
+            dismissButton = { TextButton({ edit.draft = null }, enabled = !saving) { Text("Mégse") } },
+            containerColor = Bm.colors.elevated,
+        )
+    }
+}
+
+@Composable
+private fun WorkRow(f: WorkFile, enabled: Boolean, onToggle: () -> Unit) {
+    val removed = f is WorkFile.Existing && !f.keep
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).background(Bm.colors.surface, RoundedCornerShape(12.dp)).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (f is WorkFile.Added) Icons.Upload else Icons.File, null, Modifier.size(20.dp), tint = Bm.colors.muted)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                f.name, style = Bm.type.bodyMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                color = if (removed) Bm.colors.muted else Bm.colors.text, textDecoration = if (removed) TextDecoration.LineThrough else null,
+            )
+            val state = if (f is WorkFile.Added) "Új" else if (removed) "Törlődik mentéskor" else "Beadva"
+            Text(listOf(state, Format.size(f.size)).filter { it.isNotEmpty() }.joinToString(", "), style = Bm.type.bodySmall, color = if (f is WorkFile.Added) Bm.colors.accent else Bm.colors.muted)
+        }
+        IconAction(if (removed) Icons.Undo else Icons.Close, "${if (removed) "Visszaállítás" else "Eltávolítás"}: ${f.name}", enabled = enabled, onClick = onToggle)
+    }
+}
+
+/** Refuses to go on when the submission is no longer the one the user has been editing. */
+private suspend fun checkUnchanged(app: AppState, a: Assignment, edit: Edit, onChanged: () -> Unit) {
+    val now = Parse.submission(app.repo.fetch(Queries.submission(a.id)).data, a.team)
+    if (!edit.rebase(now)) return
+    onChanged()
+    throw MoodleException("changed", "A beadásod közben megváltozott a Moodle-ben, ezért még nem mentettünk semmit.")
+}
+
+private suspend fun upload(app: AppState, session: Session, edit: Edit, onProgress: (Float) -> Unit): Long {
+    val kept = Upload.kept(edit.files)
+    if (kept.isEmpty()) return when {
+        edit.base.files.isEmpty() -> 0L // no draft area: Moodle leaves the files alone
+        session.has(MoodleApi.UNUSED_DRAFT) -> app.api.emptyDraft()
+        else -> throw MoodleException("nodraft", "Az összes fájlt csak a weboldalon tudod eltávolítani.")
+    }
+    val dir = newUploadDir(app)
+    try {
+        return app.api.uploadDraft(kept.mapIndexed { i, f ->
+            f.name to when (f) {
+                is WorkFile.Added -> f.file
+                is WorkFile.Existing -> File(dir, "kept$i").also { app.api.fetchTo(f.file.url, it) }
+            }
+        }, onProgress)
+    } finally {
+        dir.deleteRecursively()
+    }
+}
+
+private suspend fun save(api: MoodleApi, a: Assignment, itemId: Long, text: String) {
+    val data = buildMap<String, Any> {
+        if (a.fileEnabled) put("files_filemanager", itemId)
+        if (a.textEnabled) put("onlinetext_editor", mapOf("text" to if (text.isBlank()) "" else Html.fromPlain(text), "format" to 1, "itemid" to 0))
+    }
+    val answer = api.call("mod_assign_save_submission", mapOf("assignmentid" to a.id, "plugindata" to data))
+    // Refusals come back as warnings in a normal answer.
+    val warnings = (answer as? JSONArray ?: (answer as? JSONObject)?.optJSONArray("warnings")).objects()
+    if (warnings.isNotEmpty()) throw MoodleException("notsaved", warnings.joinToString(" ") { Html.toText(it.optString("item") + " " + it.optString("message")) })
+}
+
+private fun newUploadDir(app: AppState) = File(app.uploadDir, UUID.randomUUID().toString()).apply { mkdirs() }
+
+/** Copies a picked file in: its permission may end, and Moodle needs to know the size up front. */
+private fun copyIn(app: AppState, uri: Uri): WorkFile.Added {
+    val context = app.context
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0) else null
+    } ?: uri.lastPathSegment ?: "fajl"
+    val target = File(newUploadDir(app), Downloads.cleanName(name))
+    val input = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+    input.use { from -> target.outputStream().use { from.copyTo(it) } }
+    return WorkFile.Added(target.name, target)
+}

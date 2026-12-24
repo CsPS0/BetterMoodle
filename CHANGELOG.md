@@ -2,6 +2,57 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
+## 1.3.0
+
+### What's new
+
+**Feladatok: every assignment in one list, in the app and in the extension.** No more searching course by course. The new **Feladatok** page shows the assignments of all your courses: overdue, coming up, without a deadline, and everything you have already handed in or missed. Each one shows its course, deadline and whether you handed it in, and opens with one tap. In a wide browser window a click first shows a preview beside the list: the description, the files, your submission and the feedback; a second click opens the task. You can search it and show only what is left to do. In the app it is a tab at the bottom; in the browser it is in BetterMoodle's side menu, in the popup and in the side panel.
+
+**Android app, rebuilt.** The app no longer shows the Moodle website with the extension on top. It is now a native app with its own screens, and it talks to your Moodle through the same mobile API as the official Moodle app.
+
+- **Kezdőlap** shows the next two weeks at a glance, then your deadlines, overdue ones first. **Naptár** shows any month.
+- **Kurzusok** has your courses with progress, course material, files, grades and manual completion.
+- Assignments: status, time left, feedback, and handing in files, photos or text. Nothing changes on Moodle until you confirm, and if your submission changed elsewhere in the meantime, the app stops and shows you the new state first.
+- Videos play in the app and continue where you left off. Forums, notifications (the bell on **Kezdőlap**), pages and folders have their own screens. Quizzes and other activities open on the Moodle website inside the app.
+- What you have already opened can be read without internet, and downloaded files are listed under **Profil**.
+- **Your sign-in is remembered.** The app keeps your school's address and your username, and, if you leave **Jelszó megjegyzése** on, your password, encrypted with a key that never leaves the phone. When Moodle ends the session, the app signs in again by itself. Signing out deletes the password.
+- Schools that sign in with Microsoft, Google or another account can do so in the browser.
+
+**Extension: Google Drive videos can be saved even when downloading is turned off.** **Letöltés** now saves the video your player shows, with sound, as one MP4, in the quality you pick. If the owner allows downloading, you still get the original file. This works for videos you can already watch; copy-protected videos are refused. Please respect your school's rules and the author's rights: keep the copies to yourself.
+
+**Extension: the same look as the app.** Moodle pages, the popup, the side panel, the settings and the download page now share the app's colours, rounded corners, line icons and wording.
+
+- Courses have the same colour in the calendar, the deadlines, **Feladatok** and the app.
+- One filled button per screen for the main action; the others are outlined.
+- Course material is a plain list with grey icons instead of boxes inside boxes.
+- **Közelgő határidők** shows the soonest first, with the date and the time left.
+- Themes are now called **Éjfél**, **Fekete (OLED)**, **Catppuccin** and **Világos**. If you set the corner rounding yourself, your value stays.
+
+**New website.** It has the same design, shows the app and the extension with new pictures, and explains how to install each.
+
+**Extension, smaller fixes.**
+
+- Course names with an "&" are no longer shown as `&amp;` in the side menu and the calendar.
+- The course's grades tab no longer gets the participants' icon.
+- In the light theme, the **Teljes méret** button under an enlarged picture is readable.
+- On phones, the buttons above a video fit in one row.
+- Moodle's original view stays on when you open another page.
+- Deadlines disappear from the lists once everything is handed in, and another student's courses no longer show after a change of account.
+- The calendar shows both when two courses have a task with the same name on the same day.
+- After a Drive video's link expires, the next download asks for a new one.
+
+### Known issues
+
+- **The extension's new look** was checked on a simulated Moodle, not on every page of a real one.
+- **Feladatok lists assignments only**, not quizzes or other activities.
+- **Feladatok in the browser** was tested on one school's Moodle (5.1 or later) and against a simulated 5.1 and 4.5; the preview only against a simulated one so far. Looking at a preview counts as viewing the assignment in Moodle. On older versions it reads Moodle's own list of each course, which Moodle counts as a visit to that course.
+- **Android app testing so far:** one phone (Samsung Galaxy A52s, Android 14) against one school's Moodle. Handing in an assignment has only been tested against a simulated Moodle.
+- **Drive download testing so far:** one real video with downloading turned off, saved in Brave at 720p with sound. Joining separate picture and sound has only been tested against a simulated Drive. The download may stop working when Google changes its player.
+- **Updating the Android app still needs an uninstall**, which also deletes the remembered sign-in: each APK is signed with a different, temporary key.
+- In the Android app, Drive videos shared only with school accounts do not play inside the app. **Megnyitás a Google Drive-ban** opens them where you are signed in.
+- YouTube videos still need an outside tool.
+- The Firefox build is untested and unsigned.
+
 ## 1.2.1
 
 ### What's new

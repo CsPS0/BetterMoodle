@@ -6,11 +6,12 @@
   <meta name="color-scheme" content="light dark" />
   <script>
     try {
-      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+      const scheme = localStorage.getItem("color-scheme");
+      if (scheme === "light" || scheme === "dark") document.documentElement.dataset.uiScheme = scheme;
     } catch (_) {}
   </script>
-  <title>BetterMoodle</title>
-  <meta name="description" content="Moodle felület-átalakító bővítmény Chrome-hoz és Firefoxhoz, Android alkalmazással és telepíthető webes alkalmazással." />
+  <title>BetterMoodle: minden Moodle-feladatod egy listában</title>
+  <meta name="description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
   <link rel="canonical" href="https://csps0.github.io/BetterMoodle/" />
 
   <!-- Open Graph (Discord, Facebook, Instagram, Messenger, WhatsApp, LinkedIn) -->
@@ -18,21 +19,21 @@
   <meta property="og:site_name" content="BetterMoodle" />
   <meta property="og:locale" content="hu_HU" />
   <meta property="og:url" content="https://csps0.github.io/BetterMoodle/" />
-  <meta property="og:title" content="BetterMoodle" />
-  <meta property="og:description" content="Moodle felület-átalakító bővítmény Chrome-hoz és Firefoxhoz, telepíthető webes alkalmazással." />
-  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=2" />
-  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=2" />
+  <meta property="og:title" content="Minden Moodle-feladatod egy listában" />
+  <meta property="og:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
+  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
+  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="BetterMoodle felület előnézet" />
+  <meta property="og:image:alt" content="A Feladatok oldal a BetterMoodle bővítményben és az androidos alkalmazásban" />
 
   <!-- Large preview card (X/Twitter; Discord also uses it to show the big image) -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BetterMoodle" />
-  <meta name="twitter:description" content="Moodle felület-átalakító bővítmény Chrome-hoz és Firefoxhoz, telepíthető webes alkalmazással." />
-  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=2" />
-  <meta name="twitter:image:alt" content="BetterMoodle felület előnézet" />
+  <meta name="twitter:title" content="Minden Moodle-feladatod egy listában" />
+  <meta name="twitter:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
+  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
+  <meta name="twitter:image:alt" content="A Feladatok oldal a BetterMoodle bővítményben és az androidos alkalmazásban" />
 
   <!-- Embed accent (Discord side stripe) and mobile browser UI -->
   <meta name="theme-color" content="#2563eb" />
@@ -43,246 +44,262 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="page-shell">
-    <!-- Top Control Bar -->
-    <header class="top-control-bar" aria-label="Fő vezérlők">
-      <div class="brand-group">
-        <img src="assets/logo.svg" alt="BetterMoodle logó" class="brand-logo" width="28" height="28" />
-        <div class="brand-meta">
-          <span class="brand-name" title="BetterMoodle">BetterMoodle</span>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <select id="schemeSelect" class="scheme-select" aria-label="Megjelenési színmód">
-          <option value="light dark">Rendszer</option>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="./">
+        <img src="assets/logo.svg" alt="" width="28" height="28" />
+        <span>BetterMoodle</span>
+      </a>
+      <nav class="site-nav" aria-label="Oldal részei">
+        <a href="#alkalmazas">Alkalmazás</a>
+        <a href="#bovitmeny">Bővítmény</a>
+        <a href="#telepites">Telepítés</a>
+      </nav>
+      <div class="header-tools">
+        <select id="schemeSelect" class="scheme-select" aria-label="Színmód">
+          <option value="auto">Rendszer</option>
           <option value="dark">Sötét</option>
           <option value="light">Világos</option>
         </select>
-
-        <a
-          href="https://github.com/CsPS0/BetterMoodle"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-icon"
-          title="BetterMoodle a GitHubon"
-          aria-label="BetterMoodle a GitHubon"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
-          </svg>
-        </a>
-
-        <a
-          href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip"
-          class="btn-primary"
-          title="Legújabb kiadás letöltése a GitHubról"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          <span>Letöltés (.zip)</span>
+        <a class="btn btn-icon" href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer" title="BetterMoodle a GitHubon" aria-label="BetterMoodle a GitHubon">
+          <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" /></svg>
         </a>
       </div>
     </header>
 
-    <!-- Introduction & Install Steps -->
-    <section class="section-block" aria-labelledby="intro-heading">
-      <div class="settings-group">
-        <div class="settings-row">
-          <div class="row-info">
-            <h1 class="intro-title" id="intro-heading">Moodle felület-átalakító bővítmény</h1>
-            <p class="intro-lead">
-              Átalakítja az alap Moodle 4.x és 5.x felületet: bal oldali kurzussáv, naptáras irányítópult, egységes sötét és világos témák, valamint közvetlen fájl- és videóletöltés.
-            </p>
-          </div>
+    <main>
+      <section class="hero" aria-labelledby="hero-heading">
+        <h1 id="hero-heading">Minden <span class="keep">Moodle-feladatod</span> egy listában</h1>
+        <p class="lead">A BetterMoodle egy androidos alkalmazás és egy böngészőbővítmény az iskolád Moodle-oldalához. Nem kell kurzusonként keresgélned: egy helyen látod, mit kell beadnod, meddig, és mi van már kész.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#android"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Telepítés telefonra</span></a>
+          <a class="btn" href="#bongeszo"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Telepítés böngészőbe</span></a>
         </div>
+        <p class="fine">Ingyenes és nyílt forráskódú.</p>
 
-        <div class="settings-row">
-          <div class="step-strip" aria-label="Telepítési lépések Chrome-ban">
-            <span class="step-item"><span class="step-num">1</span> ZIP kicsomagolása</span>
-            <span class="step-item"><span class="step-num">2</span> <code>chrome://extensions</code> · Fejlesztői mód</span>
-            <span class="step-item"><span class="step-num">3</span> Kicsomagolt betöltése</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Platforms -->
-    <section class="section-block" aria-labelledby="platforms-heading">
-      <div class="section-bar">
-        <h2 class="section-heading" id="platforms-heading">Elérhető változatok</h2>
-      </div>
-      <div class="settings-group">
-        <div class="settings-row">
-          <svg class="platform-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <line x1="8" y1="21" x2="16" y2="21" />
-            <line x1="12" y1="17" x2="12" y2="21" />
-          </svg>
-          <div class="row-info">
-            <span class="row-label">Chrome és Edge</span>
-            <span class="row-desc">Asztali bővítmény a teljes Moodle-felülethez. Letöltés fent, telepítés a fenti három lépéssel.</span>
-          </div>
-        </div>
-
-        <div class="settings-row">
-          <svg class="platform-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 3a9 9 0 0 0 0 18" />
-            <path d="M3.6 9h16.8" />
-            <path d="M3.6 15h16.8" />
-          </svg>
-          <div class="row-info">
-            <span class="row-label">Firefox <span class="version-pill">kísérleti</span></span>
-            <span class="row-desc"><code>about:debugging</code> · Ez a Firefox · Ideiglenes kiegészítő betöltése, majd a letöltött ZIP. A Firefox újraindításáig marad betöltve.</span>
-          </div>
-          <div class="row-control">
-            <a href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-firefox.zip" class="btn-secondary" title="Firefox-változat letöltése a GitHubról">Letöltés (.zip)</a>
-          </div>
-        </div>
-
-        <div class="settings-row">
-          <svg class="platform-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="2" width="12" height="20" rx="2" />
-            <line x1="11" y1="18" x2="13" y2="18" />
-          </svg>
-          <div class="row-info">
-            <span class="row-label">Webes alkalmazás</span>
-            <span class="row-desc">Határidők, kurzusok, fájlok és feladatbeadás a Moodle mobilos felületén keresztül. Nem kell letölteni: a Telepítés gomb megnyitja, és a böngésző felteszi a kezdőképernyőre (Android: Chrome, iPhone: Safari). Az iskolai Moodle-nek engedélyeznie kell a mobilalkalmazást.</span>
-          </div>
-          <div class="row-control">
-            <a href="app/#/install" class="btn-secondary" title="A webes alkalmazás telepítése a kezdőképernyőre">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12" />
-                <path d="M7 10l5 5 5-5" />
-                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-              </svg>
-              <span>Telepítés</span>
-            </a>
-            <a href="app/" class="btn-secondary" title="A webes alkalmazás megnyitása a böngészőben">Megnyitás</a>
-          </div>
-        </div>
-
-        <div class="settings-row">
-          <svg class="platform-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="2" width="12" height="20" rx="2" />
-            <path d="M9 7h6" />
-            <path d="M9 11h6" />
-          </svg>
-          <div class="row-info">
-            <span class="row-label">Android alkalmazás</span>
-            <span class="row-desc">A bővítmény teljes felülete telefonon, a saját Moodle-oldaladon. Nyisd meg a letöltött APK-t, és engedélyezd a telepítést, ha az Android rákérdez. Új verzió előtt töröld a régit (újra be kell jelentkezned).</span>
-          </div>
-          <div class="row-control">
-            <a href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-android.apk" class="btn-secondary" title="Android alkalmazás letöltése a GitHubról">Letöltés (.apk)</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Preview / Demo Screenshots -->
-    <section class="section-block" aria-labelledby="preview-heading">
-      <div class="section-bar">
-        <h2 class="section-heading" id="preview-heading">Előnézet és felületek</h2>
-
-        <div class="segment-tabs" role="tablist" aria-label="Előnézeti képernyők">
-          <button
-            type="button"
-            class="segment-btn active"
-            id="tab-dashboard"
-            role="tab"
-            aria-selected="true"
-            aria-controls="panel-dashboard"
-            data-target="dashboard"
-          >
-            Kurzus és Sáv
-          </button>
-          <button
-            type="button"
-            class="segment-btn"
-            id="tab-popup"
-            role="tab"
-            aria-selected="false"
-            aria-controls="panel-popup"
-            data-target="popup"
-          >
-            Popup és Panel
-          </button>
-          <button
-            type="button"
-            class="segment-btn"
-            id="tab-cinema"
-            role="tab"
-            aria-selected="false"
-            aria-controls="panel-cinema"
-            data-target="cinema"
-          >
-            Testreszabó
-          </button>
-        </div>
-      </div>
-
-      <div class="preview-card">
-        <div class="preview-viewport">
-          <div class="preview-panel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+        <div class="pair">
+          <div class="shot">
             <picture>
-              <source data-theme-source srcset="assets/preview-course-light.png" media="(prefers-color-scheme: light)" />
-              <img
-                src="assets/preview-course-dark.png"
-                alt="BetterMoodle kurzusoldal bal oldalsávval, ikon alapú kurzus navigációval és szűrőkkel"
-                class="preview-img"
-                width="1280"
-                height="800"
-                fetchpriority="high"
-              />
+              <source data-theme-source srcset="assets/ext-tasks-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/ext-tasks-dark.webp" alt="A Feladatok oldal a böngészőben: balra az összes kurzus feladatai, jobbra a kiválasztott feladat előnézete" width="1920" height="1200" fetchpriority="high" />
             </picture>
           </div>
-          <div class="preview-panel" id="panel-popup" role="tabpanel" aria-labelledby="tab-popup" hidden>
+          <div class="shot">
             <picture>
-              <source data-theme-source srcset="assets/preview-popup-light.png" media="(prefers-color-scheme: light)" />
-              <img
-                src="assets/preview-popup-dark.png"
-                alt="BetterMoodle bővítmény popup és oldalsó panel"
-                class="preview-img"
-                width="1024"
-                height="640"
-                loading="lazy"
-              />
-            </picture>
-          </div>
-          <div class="preview-panel" id="panel-cinema" role="tabpanel" aria-labelledby="tab-cinema" hidden>
-            <picture>
-              <source data-theme-source srcset="assets/preview-customizer-light.png" media="(prefers-color-scheme: light)" />
-              <img
-                src="assets/preview-customizer-dark.png"
-                alt="BetterMoodle naptáras irányítópult megnyitott Testreszabás panellel"
-                class="preview-img"
-                width="1280"
-                height="800"
-                loading="lazy"
-              />
+              <source data-theme-source srcset="assets/app-tasks-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/app-tasks-dark.webp" alt="Ugyanaz a feladatlista az androidos alkalmazásban" width="720" height="1524" fetchpriority="high" />
             </picture>
           </div>
         </div>
-        <div class="preview-caption">
-          <span id="previewCaptionText">Kurzusnézet bal oldalsávval, ikon alapú kurzus navigációval, kereséssel, típusszűrőkkel és helyben letölthető tananyagokkal.</span>
-          <span class="mono tabular" id="previewIndexText">1 / 3</span>
+      </section>
+
+      <section class="section" id="alkalmazas" aria-labelledby="app-heading">
+        <h2 id="app-heading">Az alkalmazás Androidra</h2>
+        <p class="lead">Telefonra tervezett képernyői vannak, és ugyanúgy kapcsolódik a Moodle-höz, mint a hivatalos alkalmazás.</p>
+
+        <div class="phones" tabindex="0" role="group" aria-label="Képek az alkalmazásról">
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/app-home-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/app-home-dark.webp" alt="Kezdőlap: a következő két hét naptára és alatta a határidők" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Kezdőlap</h3>A következő két hét naptára, alatta a határidőid. A lejártak vannak legfelül.</figcaption>
+        </figure>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/app-course-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/app-course-dark.webp" alt="Egy kurzus tananyagai és feladatai" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Kurzusok</h3>Tananyagok, mappák, fórumok és jegyek kurzusonként.</figcaption>
+        </figure>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/app-assign-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/app-assign-dark.webp" alt="Egy feladat leírása, a beadott fájl és a feltöltés gombjai" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Beadás</h3>Fájlt, fényképet vagy szöveget is beadhatsz. Mielőtt bármit elküldene, rákérdez.</figcaption>
+        </figure>
+        </div>
+
+        <dl class="facts">
+        <div>
+          <dt>Megjegyzi a bejelentkezésed</dt>
+          <dd>A jelszavadat titkosítva tárolja, csak a telefonodon. Ha a Moodle kiléptet, magától újra bejelentkezik. Ha ezt nem szeretnéd, kapcsold ki a <b>Jelszó megjegyzése</b> lehetőséget.</dd>
+        </div>
+        <div>
+          <dt>Videók az alkalmazásban</dt>
+          <dd>Az óravideókat az alkalmazásban nézheted, és onnan folytathatod, ahol abbahagytad.</dd>
+        </div>
+        <div>
+          <dt>Internet nélkül is olvasható</dt>
+          <dd>Amit egyszer megnyitottál, azt később net nélkül is elolvashatod.</dd>
+        </div>
+        <div>
+          <dt>Naptár, fórumok, értesítések</dt>
+          <dd>Ezeknek is saját képernyőjük van. A tesztek a Moodle weboldalán nyílnak meg, de ehhez sem kell kilépned az alkalmazásból.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="section" id="bovitmeny" aria-labelledby="ext-heading">
+        <h2 id="ext-heading">A bővítmény számítógépre</h2>
+        <p class="lead">Átalakítja a Moodle-oldalad kinézetét, ugyanazokkal a színekkel, mint az alkalmazás. Moodle 4-hez és 5-höz készült.</p>
+
+        <div class="tabs" role="tablist" aria-label="Képek a bővítményről">
+        <button type="button" class="tab" id="tab-course" role="tab" aria-selected="true" aria-controls="panel-course">Kurzusoldal</button>
+        <button type="button" class="tab" id="tab-dash" role="tab" aria-selected="false" aria-controls="panel-dash" tabindex="-1">Irányítópult</button>
+        <button type="button" class="tab" id="tab-popup" role="tab" aria-selected="false" aria-controls="panel-popup" tabindex="-1">Popup és panel</button>
+        <button type="button" class="tab" id="tab-custom" role="tab" aria-selected="false" aria-controls="panel-custom" tabindex="-1">Testreszabás</button>
+        </div>
+      <div class="panel" id="panel-course" role="tabpanel" aria-labelledby="tab-course">
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/ext-course-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/ext-course-dark.webp" alt="Kurzusoldal: a tananyagok listája keresővel, szűrőkkel, helyben lejátszható és letölthető fájlokkal" width="1920" height="1200" loading="lazy" />
+            </picture>
         </div>
       </div>
-    </section>
-
-    <footer class="page-footer">
-      <span>BetterMoodle · MIT Licenc</span>
-      <div class="footer-links">
-        <a href="https://github.com/CsPS0/BetterMoodle/releases" target="_blank" rel="noopener noreferrer" class="footer-link">Kiadások</a>
-        <a href="https://github.com/CsPS0/BetterMoodle/tree/main/docs" target="_blank" rel="noopener noreferrer" class="footer-link">Dokumentáció</a>
-        <a href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
+      <div class="panel" id="panel-dash" role="tabpanel" aria-labelledby="tab-dash" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/ext-dash-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/ext-dash-dark.webp" alt="Irányítópult: havi naptár a feladatokkal, mellette a közelgő határidők" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
       </div>
+      <div class="panel" id="panel-popup" role="tabpanel" aria-labelledby="tab-popup" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/ext-popup-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/ext-popup-dark.webp" alt="A bővítmény felugró ablaka és az oldalsó panel kurzusokkal, határidőkkel és beállításokkal" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+      <div class="panel" id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="assets/ext-custom-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="assets/ext-custom-dark.webp" alt="A Testreszabás panel: témák, színek, méret és elrendezés" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+
+        <dl class="facts">
+        <div>
+          <dt>Drive-videók mentése hanggal</dt>
+          <dd>Akkor is elmentheted a videót, ha a tulajdonosa kikapcsolta a letöltést. MP4-fájlt kapsz, a minőséget te választod. Csak olyan videóval működik, amelyet meg is tudsz nézni. Kérlek, ne add tovább a másolatot.</dd>
+        </div>
+        <div>
+          <dt>Feladatok előnézettel</dt>
+          <dd>Kattints egy feladatra, és mellette megjelenik a leírása, a fájljai, a beadásod és az értékelésed. Ha még egyszer rákattintasz, megnyílik.</dd>
+        </div>
+        <div>
+          <dt>Átlátható kurzusoldalak</dt>
+          <dd>Kereshetsz a tananyagok között, és szűrhetsz típusra. A videókat és a mappákat a kurzus oldalán is megnyithatod.</dd>
+        </div>
+        <div>
+          <dt>Négy téma</dt>
+          <dd>Éjfél, Fekete (OLED), Catppuccin és Világos. A kiemelő színt, a méretet és a háttérképet is átállíthatod.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="section" id="telepites" aria-labelledby="install-heading">
+        <h2 id="install-heading">Telepítés</h2>
+
+        <div class="installs">
+          <div class="install" id="android">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg>Android</h3>
+            <div>
+              <ol>
+                <li>Töltsd le az APK-fájlt, és nyisd meg.</li>
+                <li>Engedélyezd a telepítést, ha az Android rákérdez.</li>
+                <li>Add meg az iskolád Moodle-címét, és jelentkezz be.</li>
+              </ol>
+              <p class="fine">Frissítés előtt töröld a régi változatot, utána pedig jelentkezz be újra.</p>
+            </div>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-android.apk"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>APK letöltése</span></a>
+            </div>
+          </div>
+
+          <div class="install" id="bongeszo">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>Chrome, Edge, Brave</h3>
+            <ol>
+              <li>Töltsd le a ZIP-fájlt, és csomagold ki.</li>
+              <li>Nyisd meg a <code>chrome://extensions</code> oldalt, és kapcsold be a <b>Fejlesztői mód</b> kapcsolót.</li>
+              <li>Kattints a <b>Kicsomagolt bővítmény betöltése</b> gombra, és válaszd ki a kicsomagolt <b>BetterMoodle</b> mappát.</li>
+            </ol>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>ZIP letöltése</span></a>
+            </div>
+          </div>
+
+          <div class="install" id="firefox">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></svg>Firefox</h3>
+            <div>
+              <ol>
+                <li>Töltsd le a ZIP-fájlt.</li>
+                <li>Nyisd meg az <code>about:debugging</code> oldalt, és válaszd az <b>Ez a Firefox</b> pontot.</li>
+                <li>Az <b>Ideiglenes kiegészítő betöltése</b> gombbal nyisd meg a ZIP-et.</li>
+              </ol>
+              <p class="fine">Kísérleti változat. A Firefox bezárásakor eltűnik, utána újra be kell töltened.</p>
+            </div>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-firefox.zip"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>ZIP letöltése</span></a>
+            </div>
+          </div>
+
+          <div class="install" id="web">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4zM10 20v-6h4v6" /></svg>iPhone és más eszközök</h3>
+            <p>A webes alkalmazás a böngészőben fut, és kiteheted a kezdőképernyőre. Megnézheted benne a határidőidet, a kurzusaidat és a fájlokat, és feladatot is beadhatsz.</p>
+            <div class="install-actions">
+              <a class="btn" href="app/">Megnyitás</a>
+              <a class="btn" href="app/#/install">Kezdőképernyőre</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="know-heading">
+        <h2 id="know-heading">Jó tudni</h2>
+        <dl class="facts">
+        <div>
+          <dt>Hová kerülnek az adataid?</dt>
+          <dd>A BetterMoodle-nek nincs saját szervere, és nem gyűjt adatot. Az iskolád Moodle-oldalához kapcsolódik, Drive-videóknál a Google-höz is. A beállításaid az eszközödön maradnak.</dd>
+        </div>
+        <div>
+          <dt>Minden iskolában működik?</dt>
+          <dd>Az alkalmazás csak akkor, ha az iskolád engedélyezte a Moodle mobilos elérését. A bővítményhez ez nem kell.</dd>
+        </div>
+        <div>
+          <dt>Mi látszik a Feladatok között?</dt>
+          <dd>Minden kurzusod beadandói, a lejártak és az értékeltek is. A tesztek egyelőre nincsenek köztük.</dd>
+        </div>
+        <div>
+          <dt>Hivatalos Moodle-termék?</dt>
+          <dd>Nem, ez egy független projekt. A forráskódja nyílt, bárki megnézheti, mit csinál.</dd>
+        </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>BetterMoodle, MIT-licenc</span>
+      <nav aria-label="További linkek">
+        <a href="https://github.com/CsPS0/BetterMoodle/releases" target="_blank" rel="noopener noreferrer">Kiadások</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/tree/main/docs" target="_blank" rel="noopener noreferrer">Dokumentáció</a>
+        <a href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">Hibabejelentés</a>
+      </nav>
     </footer>
-  </main>
+  </div>
 
   <script src="script.js"></script>
 </body>

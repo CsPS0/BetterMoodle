@@ -7,10 +7,11 @@
 //   2. manifest.json validity and that every file it references exists
 //   3. No school/branding leaks and no raw emoji in extension + website sources
 //   4. Every selector in content.css is scoped under html[data-mp-active="true"]
-//   5. The website has one download, pointing at the latest GitHub release asset
+//   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
-//   8. The Android wrapper (android/app/src) gets the same syntax, leak and emoji checks
+//   8. The Android app (android/app/src) gets the same leak and emoji checks
+//   9. Every copy of the colour palette in the extension and the website is the one in the app's Theme.kt
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
@@ -41,12 +42,15 @@ const jsFiles = [
   ...walk(EXT).filter((p) => extname(p) === '.js'),
   ...walk(SITE).filter((p) => extname(p) === '.js'),
   ...webappFiles.filter((p) => extname(p) === '.js'),
-  ...androidFiles.filter((p) => extname(p) === '.js'),
   ...walk(join(ROOT, 'scripts')).filter((p) => ['.js', '.mjs'].includes(extname(p)))
 ];
 for (const file of jsFiles) {
   try {
-    execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    const source = readFileSync(file, 'utf8');
+    // A .js file does not say whether it is a module, so say it for those that are.
+    if (extname(file) === '.js' && /^(import|export)\s/m.test(source)) {
+      execFileSync(process.execPath, ['--input-type=module', '--check', '-'], { stdio: 'pipe', input: source });
+    } else execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
   } catch (err) {
     fail(`Syntax error in ${rel(file)}:\n${String(err.stderr || err.message).trim()}`);
   }
@@ -78,7 +82,7 @@ if (manifest) {
 }
 
 // 3. Leaks & emoji --------------------------------------------------------
-const TEXT_EXT = new Set(['.js', '.mjs', '.json', '.html', '.css', '.svg', '.md', '.webmanifest', '.java', '.xml', '.kts']);
+const TEXT_EXT = new Set(['.js', '.mjs', '.json', '.html', '.css', '.svg', '.md', '.webmanifest', '.kt', '.xml', '.kts']);
 const forbidden = new RegExp(['neu' + 'mann', 'njsz' + 'ki'].join('|'), 'i');
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 const textFiles = [...walk(EXT), ...walk(SITE), ...webappFiles, ...androidFiles].filter((p) => TEXT_EXT.has(extname(p)));
@@ -143,6 +147,9 @@ const LATEST_ZIP = 'https://github.com/CsPS0/BetterMoodle/releases/latest/downlo
 const siteHtml = readFileSync(join(SITE, 'index.html'), 'utf8');
 const downloadLinks = siteHtml.split(LATEST_ZIP).length - 1;
 if (downloadLinks !== 1) fail(`website/index.html must link the latest release ZIP exactly once (found ${downloadLinks})`);
+for (const [, asset] of siteHtml.matchAll(/(?:src|srcset|href)="(assets\/[^"?]+)/g)) {
+  if (!existsSync(join(SITE, asset))) fail(`website/index.html uses ${asset}, which does not exist`);
+}
 if (/href="[^"]*downloads\//.test(siteHtml) || existsSync(join(SITE, 'downloads'))) {
   fail('website must not host extension builds (releases are built by CI)');
 }
@@ -196,8 +203,82 @@ if (existsSync(WEBAPP)) {
   }
 }
 
+// 9. Colours --------------------------------------------------------------
+// Moodle pages, the panels on them, popup, side panel, options, download page and website each carry a copy.
+const themeFile = androidFiles.find((p) => p.endsWith('Theme.kt'));
+if (!themeFile) fail('Theme.kt is missing, so the colours cannot be compared');
+else {
+  const kotlin = readFileSync(themeFile, 'utf8');
+  const TOKENS = ['--bg-canvas', '--bg-surface', '--bg-elevated', '--bg-hover', '--text-primary', '--text-secondary', '--text-muted',
+    '--border-subtle', '--border-strong', '--accent', '--accent-fill', '--accent-fg', '--success', '--warning', '--danger'];
+  // #rrggbb or rgba() -> aarrggbb, as Kotlin writes it
+  const argb = (css) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(css);
+    if (hex) return `FF${hex[1].toUpperCase()}`;
+    const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(css);
+    return rgba ? [rgba[4] * 255, rgba[1], rgba[2], rgba[3]].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('').toUpperCase() : css;
+  };
+  const palettes = [...kotlin.matchAll(/^\s+(?:true|false), Color[\s\S]*?\n\)/gm)].map(([block]) =>
+    [...block.matchAll(/Color\(0x([0-9A-F]{8})\)|Color\.(Black|White)/g)].map((m) => m[1] || (m[2] === 'Black' ? 'FF000000' : 'FFFFFFFF')));
+  const [midnight, oled, catppuccin, light] = palettes;
+  if (palettes.length !== 4 || palettes.some((p) => p.length !== TOKENS.length)) fail('Theme.kt: the four palettes could not be read');
+  else {
+    const compare = (where, text, palette, base = '') => {
+      TOKENS.forEach((token, i) => {
+        const names = token === '--accent-fill' ? '(?:--mp-accent-fill|--accent-fill)' : token;
+        const read = (source) => new RegExp(`(?:^|[\\s'])${names}'?: '?([^;'\\n]+)`).exec(source)?.[1];
+        let value = read(text) ?? read(base);
+        if (value === 'var(--mp-accent)') value = read(text.replaceAll('--accent:', '--mp-accent-fill:').replace('--mp-accent-fill: var(--mp-accent)', ''));
+        if (!value) fail(`${where}: ${token} is missing`);
+        else if (argb(value) !== palette[i]) fail(`${where}: ${token} is ${value}, but the app has ${palette[i]}`);
+      });
+    };
+    const rule = (css, selector) => {
+      const start = css.indexOf(selector);
+      return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+    };
+    const page = readFileSync(join(EXT, 'content', 'content.css'), 'utf8');
+    const base = rule(page, 'html[data-mp-active="true"][data-mp-theme="midnight"] {');
+    compare('content.css (midnight)', base, midnight);
+    for (const [name, palette] of Object.entries({ oled, catppuccin, light })) {
+      compare(`content.css (${name})`, rule(page, `html[data-mp-active="true"][data-mp-theme="${name}"] {`), palette, base);
+    }
+    const sheets = ['popup', 'sidepanel', 'options', 'download'].map((name) => [name, join(EXT, name, `${name}.css`)]);
+    for (const [name, file] of [...sheets, ['website/styles', join(SITE, 'styles.css')]]) {
+      const css = readFileSync(file, 'utf8');
+      compare(`${name}.css (dark)`, rule(css, ':root {'), midnight);
+      compare(`${name}.css (light, system)`, rule(css, ':root:not([data-ui-scheme="dark"]) {'), light);
+      compare(`${name}.css (light, chosen)`, rule(css, ':root[data-ui-scheme="light"] {'), light);
+    }
+    const script = readFileSync(join(EXT, 'content', 'content.js'), 'utf8');
+    const shadow = script.slice(script.indexOf('const SHADOW_PALETTES'));
+    const accents = rule(shadow, 'const SHADOW_ACCENT_TOKENS');
+    compare('content.js SHADOW_PALETTES.dark', rule(shadow, 'dark: {'), midnight, accents);
+    // The accents there are only a fallback for midnight, so the light copy is read without them.
+    const lightAccents = "'--accent': '#2563eb', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'";
+    compare('content.js SHADOW_PALETTES.light', rule(shadow, 'light: {'), light, lightAccents);
+
+    // What the colour pickers show while nothing is chosen
+    const named = { midnight, oled, catppuccin, light };
+    const pickers = (file, constant, fields) => {
+      const source = readFileSync(join(EXT, ...file.split('/')), 'utf8');
+      const start = source.indexOf(`const ${constant} = {`);
+      const block = source.slice(start, source.indexOf('};', start));
+      for (const [name, palette] of Object.entries(named)) {
+        for (const [field, token] of Object.entries(fields)) {
+          const value = new RegExp(`${name}: ${field ? `\\{[^}]*${field}: ` : ''}'(#[0-9a-f]{6})'`).exec(block)?.[1];
+          const want = palette[TOKENS.indexOf(token)];
+          if (start < 0 || !value || argb(value) !== want) fail(`${file} ${constant}.${name}${field && `.${field}`} is ${value}, but the app has ${want}`);
+        }
+      }
+    };
+    pickers('options/options.js', 'THEME_COLOURS', { accent: '--accent', bg: '--bg-canvas', surface: '--bg-surface' });
+    pickers('popup/popup.js', 'THEME_SURFACE', { '': '--bg-surface' });
+  }
+}
+
 if (failures.length) {
   console.error(`Verification FAILED (${failures.length}):\n- ${failures.join('\n- ')}`);
   process.exit(1);
 }
-console.log(`Verification passed: ${jsFiles.length} JS files, ${textFiles.length} text files, manifest v${manifest.version}, content.css scoped, website download points at the latest release${existsSync(WEBAPP) ? ', web app shell complete' : ''}.`);
+console.log(`Verification passed: ${jsFiles.length} JS files, ${textFiles.length} text files, manifest v${manifest.version}, content.css scoped, colours as in the app, website download points at the latest release${existsSync(WEBAPP) ? ', web app shell complete' : ''}.`);

@@ -1,0 +1,207 @@
+/* ==========================================================================
+   BetterMoodle - Video Download Window
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #18181c;
+  --bg-hover: #222228;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #85858f;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #6ca8ff;
+  --accent-fg: #ffffff;
+  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
+
+  --radius-outer: 12px;
+  --radius-inner: 8px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-ui-scheme="dark"]) {
+    color-scheme: light;
+    --bg-canvas: #f4f4f5;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f8f8fa;
+    --bg-hover: #efeff2;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #6b6b75;
+    --border-subtle: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+    --success: #047857;
+    --warning: #b45309;
+    --danger: #dc2626;
+  }
+}
+
+:root[data-ui-scheme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f4f4f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8f8fa;
+  --bg-hover: #efeff2;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6b6b75;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+select {
+  min-width: 170px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+select:disabled {
+  color: var(--text-muted);
+}
+
+progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--bg-hover);
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+#status {
+  min-height: 38px;
+  color: var(--text-secondary);
+}
+
+#status[data-tone="error"] {
+  color: var(--danger);
+}
+
+#status[data-tone="done"] {
+  color: var(--success);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+}
+
+.btn-primary {
+  background: var(--accent-fill);
+  border-color: transparent;
+  color: var(--accent-fg);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

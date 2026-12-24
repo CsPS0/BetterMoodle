@@ -16,7 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     cachedCourses: [],
     pinnedCourses: [],
     lastMoodleOrigin: '',
-    lastMoodleWwwroot: ''
+    lastMoodleWwwroot: '',
+    overhaulMode: true
   };
 
   const hasChromeStorage = Boolean(
@@ -102,19 +103,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.close();
   });
 
+  function moodleRoot() {
+    const root = activePageContext?.wwwroot || activePageContext?.origin || settings.lastMoodleWwwroot || settings.lastMoodleOrigin || '';
+    return String(root).replace(/\/+$/, '');
+  }
+
+  document.getElementById('tasksBtn').addEventListener('click', () => {
+    chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-feladatok` });
+  });
+
   document.getElementById('primaryActionBtn').addEventListener('click', async () => {
     const downloadable = pageMediaItems.find((item) => item.downloadUrl);
     if (downloadable) {
-      await triggerDownload(downloadable.downloadUrl, downloadable.filename);
+      await triggerDownload(downloadable.downloadUrl, downloadable.filename, downloadable.title);
       return;
     }
     if (pageMediaItems[0]?.viewUrl) {
       chrome.tabs.create({ url: pageMediaItems[0].viewUrl });
       return;
     }
-    const targetRoot = activePageContext?.wwwroot || activePageContext?.origin || settings.lastMoodleWwwroot || settings.lastMoodleOrigin;
-    if (targetRoot) {
-      chrome.tabs.create({ url: `${String(targetRoot).replace(/\/+$/, '')}/my/` });
+    if (moodleRoot()) {
+      chrome.tabs.create({ url: `${moodleRoot()}/my/` });
     } else {
       chrome.runtime.openOptionsPage();
     }
@@ -187,10 +196,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     });
 
+    const THEME_SURFACE = { midnight: '#121215', oled: '#0a0a0c', catppuccin: '#181825', light: '#ffffff' };
     const cnavPicker = document.getElementById('courseNavBgPicker');
     const cnavReset = document.getElementById('courseNavBgReset');
     if (cnavPicker) {
-      cnavPicker.value = isHexColor(settings.courseNavBg) ? settings.courseNavBg : '#121215';
+      cnavPicker.value = isHexColor(settings.courseNavBg) ? settings.courseNavBg : THEME_SURFACE[settings.theme] || THEME_SURFACE.midnight;
       cnavPicker.addEventListener('input', async (e) => {
         settings.courseNavBg = e.target.value;
         await writeStorage({ courseNavBg: e.target.value });
@@ -199,7 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (cnavReset) {
       cnavReset.addEventListener('click', async () => {
         settings.courseNavBg = '';
-        if (cnavPicker) cnavPicker.value = '#121215';
+        if (cnavPicker) cnavPicker.value = THEME_SURFACE[settings.theme] || THEME_SURFACE.midnight;
         await writeStorage({ courseNavBg: '' });
       });
     }
@@ -275,8 +285,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       const host = activePageContext.hostname || 'Moodle';
-      const path = activePageContext.path || '/';
-      hostText.textContent = path === '/' ? host : `${host}${path}`;
+      hostText.textContent = host;
       hostText.title = urlStr;
 
       const downloadable = pageMediaItems.find((item) => item.downloadUrl);
@@ -287,7 +296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         primaryLabel.textContent = 'Megnyitás';
         primaryBtn.title = `Megnyitás: ${pageMediaItems[0].title}`;
       } else {
-        primaryLabel.textContent = 'Irányítópult';
+        primaryLabel.textContent = 'Moodle';
         primaryBtn.title = 'Moodle Irányítópult megnyitása';
       }
     } else {
@@ -297,16 +306,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       const savedHost = (() => {
         try { return settings.lastMoodleOrigin ? new URL(settings.lastMoodleOrigin).hostname : ''; } catch (_) { return ''; }
       })();
-      hostText.textContent = savedHost ? `Inaktív (${savedHost})` : 'Nincs aktív Moodle lap';
+      hostText.textContent = savedHost || 'Nincs aktív Moodle lap';
       hostText.title = settings.lastMoodleOrigin
-        ? `Legutóbbi Moodle: ${settings.lastMoodleOrigin}`
+        ? `Most nem ez van megnyitva. Legutóbbi Moodle: ${settings.lastMoodleOrigin}`
         : 'Nyisd meg az iskolád Moodle oldalát';
-      primaryLabel.textContent = settings.lastMoodleOrigin ? 'Moodle' : 'Beállítás';
+      primaryLabel.textContent = settings.lastMoodleOrigin ? 'Moodle' : 'Beállítások';
       primaryBtn.title = settings.lastMoodleOrigin
         ? `Irányítópult megnyitása: ${settings.lastMoodleOrigin}`
         : 'BetterMoodle beállítások megnyitása';
     }
+    // The page is part of the redesign, so without that there is nothing to open.
+    document.getElementById('tasksBtn').hidden = !moodleRoot() || !settings.overhaulMode;
   }
+
+  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   function renderExplorer() {
     const listEl = document.getElementById('explorerList');
@@ -357,7 +370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       main.className = 'row-main';
 
       const iconWrap = document.createElement('span');
-      iconWrap.className = `row-icon ${item.kind === 'media' ? 'is-media' : ''}`;
+      iconWrap.className = 'row-icon';
       iconWrap.setAttribute('aria-hidden', 'true');
       iconWrap.innerHTML = item.kind === 'media' ? getVideoSvg() : getBookSvg();
 
@@ -372,12 +385,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const metaEl = document.createElement('span');
       metaEl.className = 'row-meta tabular';
       metaEl.textContent = item.kind === 'media'
-        ? `${String(item.sourceType || 'Média').toUpperCase()}${item.canDownload ? ' • Letölthető' : ' • Külső'}`
-        : `${item.category || 'Kurzus'}${item.hasprogress && item.progress !== null ? ` • ${item.progress}%` : ''}`;
+        ? KINDS[item.sourceType] || 'Fájl'
+        : [item.category, item.hasprogress && item.progress !== null ? `${item.progress}% kész` : ''].filter(Boolean).join(', ');
       metaEl.title = metaEl.textContent;
 
       textCol.appendChild(titleEl);
-      textCol.appendChild(metaEl);
+      if (metaEl.textContent) textCol.appendChild(metaEl);
       main.appendChild(iconWrap);
       main.appendChild(textCol);
 
@@ -391,7 +404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         dlBtn.title = `Letöltés: ${item.title}`;
         dlBtn.setAttribute('aria-label', `Letöltés: ${item.title}`);
         dlBtn.innerHTML = getDownloadSvg();
-        dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename));
+        dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename, item.title));
         actions.appendChild(dlBtn);
       }
 
@@ -420,8 +433,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  async function triggerDownload(url, filename) {
+  async function triggerDownload(url, filename, title) {
     try {
+      // The page handles Drive videos: it may have to load the player first.
+      if (activeTab?.id && url.startsWith('https://drive.usercontent.google.com/')) {
+        await chrome.tabs.sendMessage(activeTab.id, { type: 'DOWNLOAD_DRIVE_VIDEO', url, title });
+        return;
+      }
       await chrome.runtime.sendMessage({ type: 'DOWNLOAD_FILE', url, filename });
     } catch (_) {
       chrome.downloads.download({ url, filename: filename || undefined });

@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     theme: 'midnight',
     customAccent: '',
     customBg: '',
-    cardRadius: 8,
+    cardRadius: 12,
     uiScale: 100,
     navStyle: 'sidebar',
     courseNavStyle: 'icons',
@@ -32,6 +32,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     cachedCourses: [],
     cachedDeadlines: [],
     pinnedCourses: []
+  };
+
+  const THEME_COLOURS = {
+    midnight: { accent: '#6ca8ff', bg: '#09090b', surface: '#121215' },
+    oled: { accent: '#34c796', bg: '#000000', surface: '#0a0a0c' },
+    catppuccin: { accent: '#89b4fa', bg: '#11111b', surface: '#181825' },
+    light: { accent: '#2563eb', bg: '#f4f4f5', surface: '#ffffff' }
   };
 
   const hasChromeStorage = Boolean(
@@ -113,21 +120,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     setSelectValue('optCourseNavStyle', s.courseNavStyle, DEFAULTS.courseNavStyle);
     setSelectValue('optDensity', s.density, DEFAULTS.density);
 
-    const cnavVal = s.courseNavBg || '#121215';
-    document.getElementById('optCourseNavBgPicker').value = isHexColor(cnavVal) ? cnavVal : '#121215';
     document.getElementById('optCourseNavBgHex').value = s.courseNavBg || '';
 
-    const accentVal = s.customAccent || '#3b82f6';
-    document.getElementById('optAccentPicker').value = isHexColor(accentVal) ? accentVal : '#3b82f6';
     document.getElementById('optAccentHex').value = s.customAccent || '';
 
-    const bgVal = s.customBg || '#09090b';
-    document.getElementById('optBgPicker').value = isHexColor(bgVal) ? bgVal : '#09090b';
     document.getElementById('optBgHex').value = s.customBg || '';
+    syncPickers();
 
-    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 8)));
+    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 12)));
     document.getElementById('optCardRadius').value = String(radius);
-    document.getElementById('optRadiusVal').textContent = `${radius}px`;
+    document.getElementById('optRadiusVal').textContent = `${radius} px`;
 
     const scale = Math.min(125, Math.max(85, Number(s.uiScale ?? 100)));
     document.getElementById('optUiScale').value = String(scale);
@@ -138,10 +140,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateCacheStats();
   }
 
+  // A colour that was not chosen shows as the one the theme has.
+  function syncPickers() {
+    const theme = THEME_COLOURS[settings.theme] || THEME_COLOURS.midnight;
+    const show = (id, chosen, fallback) => { document.getElementById(id).value = isHexColor(chosen) ? chosen : fallback; };
+    show('optAccentPicker', settings.customAccent, theme.accent);
+    show('optBgPicker', settings.customBg, theme.bg);
+    show('optCourseNavBgPicker', settings.courseNavBg, theme.surface);
+  }
+
   function updateCacheStats() {
     const cCount = (settings.cachedCourses || []).length;
     const dCount = (settings.cachedDeadlines || []).length;
-    document.getElementById('optCacheStats').textContent = `${cCount} kurzus, ${dCount} határidő tárolva`;
+    document.getElementById('optCacheStats').textContent = `${cCount} kurzus, ${dCount} határidő`;
   }
 
   function setSelectValue(id, value, fallback) {
@@ -168,6 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('optAccentHex').value = '';
       document.getElementById('optBgHex').value = '';
       persist({ theme: e.target.value, customAccent: '', customBg: '' });
+      syncPickers();
     });
 
     document.getElementById('optNavStyle').addEventListener('change', (e) => persist({ navStyle: e.target.value }));
@@ -190,8 +202,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.getElementById('optCourseNavBgReset').addEventListener('click', () => {
       cnavBgHex.value = '';
-      cnavBgPicker.value = '#121215';
       persist({ courseNavBg: '' });
+      syncPickers();
     });
 
     document.getElementById('optDensity').addEventListener('change', (e) => persist({ density: e.target.value }));
@@ -213,8 +225,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.getElementById('optAccentReset').addEventListener('click', () => {
       accentHex.value = '';
-      accentPicker.value = '#3b82f6';
       persist({ customAccent: '' });
+      syncPickers();
     });
 
     const bgPicker = document.getElementById('optBgPicker');
@@ -234,14 +246,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.getElementById('optBgReset').addEventListener('click', () => {
       bgHex.value = '';
-      bgPicker.value = '#09090b';
       persist({ customBg: '' });
+      syncPickers();
     });
 
     const radiusSlider = document.getElementById('optCardRadius');
     radiusSlider.addEventListener('input', (e) => {
       const val = Number(e.target.value);
-      document.getElementById('optRadiusVal').textContent = `${val}px`;
+      document.getElementById('optRadiusVal').textContent = `${val} px`;
       persist({ cardRadius: val });
     });
 
@@ -260,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('optClearCache').addEventListener('click', async () => {
       await persist({ cachedCourses: [], cachedDeadlines: [] });
       updateCacheStats();
-      flashSaved('Gyorsítótár törölve');
+      flashSaved('Törölve');
     });
 
     document.getElementById('optResetAll').addEventListener('click', async () => {
@@ -270,7 +282,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         theme: 'midnight',
         customAccent: '',
         customBg: '',
-        cardRadius: 8,
+        cardRadius: 12,
         uiScale: 100,
         navStyle: 'sidebar',
         courseNavStyle: 'icons',
@@ -283,7 +295,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
       await persist(resetPatch);
       hydrateForm(settings);
-      flashSaved('Alapértelmezés visszaállítva');
+      flashSaved('Visszaállítva');
     });
   }
 });

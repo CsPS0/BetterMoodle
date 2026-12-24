@@ -6,10 +6,14 @@
 BetterMoodle/
 ├── extension/              # The unpacked Manifest V3 extension (load this folder in chrome://extensions)
 │   ├── manifest.json
-│   ├── background.js       # Service worker: DOWNLOAD_FILE, OPEN_SIDE_PANEL
+│   ├── background.js       # Service worker: downloads, side panel, Drive stream lists
 │   ├── content/
+│   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
-│   │   └── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
+│   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
+│   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
+│   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
+│   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
 │   ├── popup/              # Action popup (320-400px wide, < 580px tall)
 │   ├── sidepanel/          # Side panel (fluid 280-420px)
 │   ├── options/            # Options page (max 680px)
@@ -35,7 +39,7 @@ The project has no build step and no runtime dependencies: `extension/` is exact
 1. `isMoodlePage()` checks generic Moodle markers (keywords meta, `body[id^="page-"][class*="path-"]`, login form, core asset URLs). Non-Moodle pages are left untouched.
 2. Settings load from `chrome.storage.local`; `applyVisualSettings()` sets `html[data-mp-active="true"]`, the theme preset, UI scale and, while the overhaul is active, a `darkreader-lock` meta so dark-mode extensions do not re-colour the page.
 3. The app shell (sidebar, mobile top bar, Shadow DOM customizer) is built, then the route-specific overhaul runs:
-   - `/my/` → calendar dashboard
+   - `/my/` → calendar dashboard, or with `#bm-feladatok` the assignments of every course; where the page is at least 820px wide, a preview reads the picked assignment's page (never one that was not picked: Moodle counts it as a view) and shows it through `cleanDescription()`, an attribute allowlist
    - `/course/view.php`, `/course/section.php` → course workspace (`body[data-mp-page="course"]`)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
    - `/login/*` → login card (keeps Moodle 5's split layout when present)
@@ -46,6 +50,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 ## Styling rules
 
 - Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity). `scripts/verify.mjs` enforces this.
+- The colours are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs.
 - Theme presets define tokens (`--mp-bg`, `--mp-surface`, `--mp-text`, `--mp-accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (customizer drawer, toasts, modals, the "Testreszabás" trigger) lives in open Shadow DOM roots with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
@@ -58,4 +63,18 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 | `PERFORM_SIGN_OUT` | popup / side panel | content script | – | `{ ok: true }` |
 | `TRIGGER_PRIMARY_DOWNLOAD` | popup | content script | – | `{ ok }` |
 | `DOWNLOAD_FILE` | any | background | `{ url, filename }` | `{ ok }` |
+| `DOWNLOAD_DRIVE_VIDEO` | popup / side panel | content script | `{ url, title }` | `{ ok }` |
+| `DOWNLOAD_DRIVE_VIDEO` | content script | background | `{ id, title, original }` | `{ ok, original?, needsPlayer? }` |
+| `DRIVE_STREAMS` | `drive-relay.js` | background | `{ id, title, streams }` | – |
 | `OPEN_SIDE_PANEL` | popup | background | `{ windowId }` | – |
+
+## Google Drive video download
+
+A Drive file whose owner turned off downloading has no download link, but its player still receives the video. The download button saves what the player is allowed to play:
+
+1. The background asks Drive for the original file. If the owner allows downloading, that is what gets saved.
+2. Otherwise it needs the player's stream list. The embedded player requests this list when it loads; `drive-player.js` copies the **answer** (never the request, which carries the sign-in), and the background keeps it in `chrome.storage.session` for at most 3 hours. If no player is open on the page, `content.js` loads one out of sight.
+3. `download/download.html` opens with the best quality selected. Up to 360p or 720p Google usually has a finished file with sound. Higher qualities come as separate picture and sound, which `mp4.js` joins without re-encoding into one ordinary MP4 with a full index.
+4. Data is written to the extension's private file storage while it downloads (a lecture does not fit in memory), then handed to the browser's download list and deleted from the private storage.
+
+Limits: only videos the user can already play; copy-protected (encrypted) streams are refused; a video Google is still processing has no streams yet. YouTube is not covered: its button still points to outside tools. The capture depends on how Google's player works today and may need changes when Google changes it.

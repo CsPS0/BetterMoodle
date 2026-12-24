@@ -1,80 +1,76 @@
-# Android app (WebView wrapper)
+# Android app
 
-`android/` is a small native Android app that opens your own Moodle site in a WebView and runs
-the extension's **unchanged** `extension/content/content.js` and `content.css` on it. There is no
-second copy of the UI: Gradle adds `extension/content/` to the APK assets at build time, and the
-app version is read from `extension/manifest.json`.
+`android/` is a native Android app (Kotlin, Jetpack Compose) for any Moodle site. It has its own screens and uses the Moodle mobile web service, the interface the official Moodle app uses. It shares no code with the extension; only the version number comes from `extension/manifest.json`.
 
-## What it does
+The site must have its mobile service enabled (most do). No school domain is built in, and only HTTPS addresses are accepted.
 
-| Extension piece | Android equivalent |
+## Screens
+
+| Tab | What it has |
 | --- | --- |
-| Content script (`document_end`, top frame) | `WebViewCompat.addDocumentStartJavaScript`, limited to the chosen Moodle origin. `content.css` is added at document start; `content.js` runs at `DOMContentLoaded`. Iframes are skipped. |
-| `chrome.storage.local` | Not shimmed. `content.js` already falls back to `localStorage`, which the WebView keeps. |
-| `chrome.runtime.getManifest()` | Shim in `android/app/src/main/assets/android-bridge.js` returns the APK `versionName`. |
-| `DOWNLOAD_FILE` message | Shim posts it to the app through an origin-restricted `WebMessageListener`; the app queues it in `DownloadManager` with the Moodle session cookie. Plain file links (`pluginfile.php`) go through the same path via the WebView `DownloadListener`. |
-| Popup, side panel, options page | Not ported. The in-page Shadow DOM customizer covers the same settings. |
+| Kezdőlap | Two-week strip with deadlines in each course's colour, overdue and upcoming items, and a bell with the unread notifications |
+| Naptár | Month view, with the chosen day's events |
+| Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
+| Kurzusok | Courses with progress; inside a course its material and grades |
+| Profil | All grades, downloaded files, the Moodle website, theme, sign-out |
 
-Other native pieces:
+**Feladatok** (`core/Tasks.kt`, `data/TaskLoader.kt`) reads the assignments of all courses in one call, then the state of each one separately, five at a time, because Moodle has no call for all states. Answers about finished work are kept for six hours; the rest is asked again after a minute. Pulling the list down asks for everything.
 
-- **First run:** `assets/setup.html` asks for the Moodle address. Any Moodle link works (login page, a
-  course link) and is trimmed to the site root. HTTPS only. No school domain is built in.
-- **Change site later:** long-press the launcher icon, then **Moodle-cím módosítása**.
-- **File uploads:** `<input type="file">` (the file picker's **Állomány feltöltése**) opens the Android
-  document picker; multi-select is supported.
-- **Links:** taps that leave the Moodle origin open in the system browser. Redirects and the
-  pages they lead to (SSO logins such as Microsoft or Google) stay inside the app so sign-in works.
-- **Back button:** first closes whatever is open on the page (Moodle's file picker or a dialog, a
-  Bootstrap modal, the BetterMoodle customizer, the slide-out menu) through `window.__bmAndroidBack`
-  in `android-bridge.js`, and only then goes back in history. A half-filled upload form is not lost.
-- **Fullscreen video**, edge-to-edge insets, cookies flushed on pause.
+Assignments, videos (SuperVideo and video files), files, folders, pages and forums have native screens. Everything else (quizzes, workshops, messages) opens on the Moodle website inside the app, already signed in when the site allows it.
 
-The extension's own phone layout (top bar, month calendar, full-screen file picker) lives in
-`content.css` under `max-width` media queries, so a narrow desktop window gets it too.
+Drive videos play in Google's embedded player. Google does not allow signing in to an account inside an app's web page, so a video shared only with school accounts does not play there; **Megnyitás a Google Drive-ban** opens it in the Drive app or the browser, where you are signed in.
+
+## Handing in an assignment
+
+1. Uploading puts files into a draft area on the server. The submission does not change yet.
+2. After the confirmation the app calls `mod_assign_save_submission`. Moodle replaces the submission's files with the draft's, so files that stay are uploaded again together with the new ones.
+
+Because everything is replaced, the app reads the submission again before the upload and before saving. If it is not the one the user started from (`Edit.rebase`), nothing is saved: the new state is merged into the editor and the user is told. Files go up one per request, because Moodle holds the size of a whole request against its limit for one file.
+
+If the assignment does not use drafts, saving also hands the work in, and the dialog says so. The app never presses the final **submit for grading**: that opens on the website. A submission that already has online text, or files in folders, is edited on the website too, so nothing of it is lost.
+
+## Sign-in and what is stored
+
+- With a username and password: the app gets a token from `login/token.php`.
+- With a school account (Microsoft, Google, ...): the site's sign-in page opens in the browser and returns to the app through `bettermoodle://`. Sites that force another app's address for this cannot be used this way.
+- The site address and the username are remembered, also after signing out.
+- **Jelszó megjegyzése** (on by default) keeps the password, encrypted with an AES key in the Android key store. When Moodle refuses the token, the app signs in again once with it and repeats the request. If Moodle refuses the password, the app deletes it and asks for it. Signing out deletes it too.
+- Backup and phone-to-phone transfer are turned off for all app data.
+- The token is sent only to the chosen site. The Moodle website inside the app is signed in with Moodle's one-time key (`tool_mobile_get_autologin_key`). Moodle gives that key only to clients that name themselves `MoodleMobile`, so the app does so for that one request.
 
 ## Build
 
-Requirements: JDK 17+ and an Android SDK with platform 36 (`ANDROID_HOME` set, or `sdk.dir` in
-`android/local.properties`).
+Requirements: JDK 17+ and an Android SDK with platform 36 (`ANDROID_HOME` set, or `sdk.dir` in `android/local.properties`).
 
 ```powershell
 cd android
 .\gradlew.bat assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A debug build scrolls less smoothly than the released one. It is called **BetterMoodle teszt** and installs next to a released app, with its own sign-in.
 
-## Install from a release
+## Test
 
-Download `BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest)
-(the website's Android row links it) and open it on the phone. Android asks you to allow installs
-from your browser or file manager the first time.
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
 
-Release APKs are currently debug-signed with a throwaway key on CI, so a newer APK cannot update an
-older one, or one you built yourself: uninstall the app first (you will need to log in again).
+The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, and `ScreensTest` walks through the real screens against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
 
-## Install a local build on a phone
+They do not cover the WebView screens, video playback, the camera, the file picker, `DownloadManager` or the key store. Those need a phone.
 
-1. On the phone: **Settings > About phone > Software information**, tap **Build number** seven
-   times, then turn on **Developer options > USB debugging**.
+## Install
+
+Download `BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest) and open it on the phone. Android asks you to allow installs from your browser or file manager the first time.
+
+Release APKs are signed with a throwaway key until a release key is stored in the repository secrets ([development.md](development.md#release)). A newer APK then cannot update an older one: uninstall the app first, which also deletes the remembered sign-in.
+
+To install a local build over USB:
+
+1. On the phone: **Settings > About phone > Software information**, tap **Build number** seven times, then turn on **Developer options > USB debugging**.
 2. Plug it in and accept the "Allow USB debugging" prompt.
 3. Install:
 
 ```powershell
 adb install -r android\app\build\outputs\apk\debug\app-debug.apk
 ```
-
-Or copy the APK to the phone and open it (allow installs from that app when Android asks).
-
-## Debugging
-
-With the phone connected, open `chrome://inspect/#devices` in desktop Chrome. The app's WebView is
-listed there (debug builds only), so you can inspect the Moodle page, the injected styles and
-console errors just like a desktop tab.
-
-## Not done yet
-
-- Release signing. CI builds the APK for every release (`release.yml`), but signs it with a
-  throwaway debug key until a release key is stored in the repository secrets, so updates need an
-  uninstall first.
-- The popup's media list and the side panel have no Android screen.

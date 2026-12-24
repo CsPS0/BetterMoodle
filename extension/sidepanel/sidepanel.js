@@ -8,7 +8,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     cachedCourses: [],
     cachedDeadlines: [],
     pinnedCourses: [],
-    lastMoodleOrigin: ''
+    lastMoodleOrigin: '',
+    lastMoodleWwwroot: '',
+    overhaulMode: true
   };
 
   const hasChromeStorage = Boolean(
@@ -69,6 +71,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('spRescanBtn').addEventListener('click', () => {
     scanActiveTab();
+  });
+
+  function moodleRoot() {
+    const root = pageContext?.wwwroot || pageContext?.origin || state.lastMoodleWwwroot || state.lastMoodleOrigin || '';
+    return String(root).replace(/\/+$/, '');
+  }
+
+  document.getElementById('spTasksBtn').addEventListener('click', () => {
+    chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-feladatok` });
   });
 
   document.getElementById('spCourseSearch').addEventListener('input', renderCourses);
@@ -162,8 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         signOutBtn.disabled = Boolean(pageContext.isLogin);
       }
       const host = pageContext.hostname || 'Moodle';
-      const path = pageContext.path || '/';
-      hostText.textContent = path === '/' ? host : `${host}${path}`;
+      hostText.textContent = host;
       hostText.title = urlStr;
     } else {
       dot.classList.remove('active');
@@ -171,12 +181,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       const savedHost = (() => {
         try { return state.lastMoodleOrigin ? new URL(state.lastMoodleOrigin).hostname : ''; } catch (_) { return ''; }
       })();
-      hostText.textContent = savedHost ? `Inaktív (${savedHost})` : 'Nem Moodle oldal';
-      hostText.title = urlStr || 'Nyiss meg egy Moodle oldalt';
+      hostText.textContent = savedHost || 'Nem Moodle oldal';
+      hostText.title = 'Most nem Moodle oldal van megnyitva';
     }
 
+    // The page is part of the redesign, so without that there is nothing to open.
+    document.getElementById('spTasksBtn').hidden = !moodleRoot() || !state.overhaulMode;
     renderMedia();
   }
+
+  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   function renderMedia() {
     const listEl = document.getElementById('spMediaList');
@@ -187,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (pageMedia.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'Nyiss meg egy videót vagy kurzust a média letöltéséhez.';
+      empty.textContent = 'Nyiss meg egy kurzust vagy videót, és itt letöltheted a fájljait.';
       listEl.appendChild(empty);
       return;
     }
@@ -207,7 +221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const meta = document.createElement('span');
       meta.className = 'row-meta tabular';
-      meta.textContent = `${String(item.sourceType || 'Média').toUpperCase()}${item.canDownload ? ' • Letölthető' : ' • Külső'}`;
+      meta.textContent = KINDS[item.sourceType] || 'Fájl';
       meta.title = meta.textContent;
 
       main.appendChild(title);
@@ -223,7 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         dlBtn.title = `Letöltés: ${item.title}`;
         dlBtn.setAttribute('aria-label', `Letöltés: ${item.title}`);
         dlBtn.innerHTML = getDownloadSvg();
-        dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename));
+        dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename, item.title));
         actions.appendChild(dlBtn);
       }
 
@@ -295,11 +309,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const meta = document.createElement('span');
       meta.className = 'row-meta tabular';
-      meta.textContent = `${course.category || 'Kurzus'}${course.hasprogress && course.progress !== null ? ` • ${course.progress}%` : ''}`;
+      meta.textContent = [course.category, course.hasprogress && course.progress !== null ? `${course.progress}% kész` : ''].filter(Boolean).join(', ');
       meta.title = meta.textContent;
 
       main.appendChild(link);
-      main.appendChild(meta);
+      if (meta.textContent) main.appendChild(meta);
 
       const actions = document.createElement('div');
       actions.className = 'row-actions';
@@ -329,7 +343,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderDeadlines() {
     const listEl = document.getElementById('spDeadlineList');
     const countEl = document.getElementById('spDeadlineCount');
-    const deadlines = state.cachedDeadlines || [];
+    const deadlines = [...(state.cachedDeadlines || [])].sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
 
     countEl.textContent = String(deadlines.length);
     listEl.innerHTML = '';
@@ -337,7 +351,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (deadlines.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'Nincs közelgő határidős feladat.';
+      empty.textContent = 'Nincs közelgő határidőd.';
       listEl.appendChild(empty);
       return;
     }
@@ -369,37 +383,40 @@ document.addEventListener('DOMContentLoaded', async () => {
       main.appendChild(link);
       main.appendChild(meta);
 
-      const badge = document.createElement('span');
-      let badgeText = 'Esedékes';
-      let badgeClass = 'deadline-badge';
-      if (d.timesort) {
-        const diffHours = Math.round((d.timesort * 1000 - Date.now()) / 3600000);
-        if (diffHours <= 0) {
-          badgeText = 'Lejárt';
-          badgeClass += ' urgent';
-        } else if (diffHours < 24) {
-          badgeText = `${diffHours}ó`;
-          badgeClass += ' urgent';
-        } else {
-          const days = Math.ceil(diffHours / 24);
-          badgeText = `${days} nap`;
-          if (days <= 3) badgeClass += ' soon';
-        }
-      }
-      badge.className = badgeClass;
-      badge.textContent = badgeText;
-      if (d.timesort) {
-        badge.title = new Date(d.timesort * 1000).toLocaleString('hu-HU');
-      }
-
+      const bar = document.createElement('span');
+      bar.className = 'course-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      const courseId = d.courseId || (state.cachedCourses || []).find((c) => c.title === d.courseName)?.id;
+      if (courseId) bar.dataset.colour = BetterMoodleTasks.colourOf(courseId);
+      row.appendChild(bar);
       row.appendChild(main);
-      row.appendChild(badge);
+
+      if (d.timesort) {
+        const date = new Date(d.timesort * 1000);
+        const now = Math.floor(Date.now() / 1000);
+        const remaining = d.timesort - now;
+        const side = document.createElement('span');
+        side.className = 'row-side';
+        side.title = date.toLocaleString('hu-HU');
+        const day = document.createElement('span');
+        day.textContent = BetterMoodleTasks.dayOf(d.timesort, now);
+        const left = document.createElement('span');
+        left.textContent = remaining < 0 ? 'Lejárt' : BetterMoodleTasks.timeLeft(remaining);
+        if (remaining < 86400) left.className = remaining < 0 ? 'urgent' : 'soon';
+        side.append(day, left);
+        row.appendChild(side);
+      }
       listEl.appendChild(row);
     });
   }
 
-  async function triggerDownload(url, filename) {
+  async function triggerDownload(url, filename, title) {
     try {
+      // The page handles Drive videos: it may have to load the player first.
+      if (activeTab?.id && url.startsWith('https://drive.usercontent.google.com/')) {
+        await chrome.tabs.sendMessage(activeTab.id, { type: 'DOWNLOAD_DRIVE_VIDEO', url, title });
+        return;
+      }
       await chrome.runtime.sendMessage({ type: 'DOWNLOAD_FILE', url, filename });
     } catch (_) {
       chrome.downloads.download({ url, filename: filename || undefined });

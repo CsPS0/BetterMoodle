@@ -1,0 +1,32 @@
+package io.github.csps0.bettermoodle.data
+
+import io.github.csps0.bettermoodle.core.Format
+import java.time.YearMonth
+
+/** Every read the app makes. */
+object Queries {
+    // returnusercount exists since Moodle 3.10; counting is slow on big sites and never shown here.
+    fun courses(s: Session) = Query(
+        "core_enrol_get_users_courses",
+        if (s.version >= 2021051700) mapOf("userid" to s.userId, "returnusercount" to false) else mapOf("userid" to s.userId),
+    )
+
+    fun deadlines() = Query(
+        "core_calendar_get_action_events_by_timesort",
+        mapOf("timesortfrom" to Format.now() - 14 * 86400, "limitnum" to 50), key = "deadlines",
+    )
+
+    fun month(m: YearMonth) = Query("core_calendar_get_calendar_monthly_view", mapOf("year" to m.year, "month" to m.monthValue, "includenavigation" to false))
+    fun contents(courseId: Long) = Query("core_course_get_contents", mapOf("courseid" to courseId))
+    fun module(cmid: Long) = Query("core_course_get_course_module", mapOf("cmid" to cmid))
+    fun assignments(courseId: Long) = Query("mod_assign_get_assignments", mapOf("courseids" to listOf(courseId)))
+    /** Of every course the user is enrolled in. */
+    fun allAssignments() = Query("mod_assign_get_assignments", key = "all-assignments")
+    fun submission(assignId: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId))
+    fun allGrades(s: Session) = Query("gradereport_overview_get_course_grades", mapOf("userid" to s.userId))
+    fun grades(s: Session, courseId: Long) = Query("gradereport_user_get_grade_items", mapOf("courseid" to courseId, "userid" to s.userId))
+    fun notifications(s: Session) = Query("message_popup_get_popup_notifications", mapOf("useridto" to s.userId, "newestfirst" to true, "limit" to 50, "offset" to 0))
+    fun discussions(forumId: Long) = Query("mod_forum_get_forum_discussions", mapOf("forumid" to forumId, "page" to 0, "perpage" to 50))
+    fun posts(discussionId: Long) = Query("mod_forum_get_discussion_posts", mapOf("discussionid" to discussionId, "sortby" to "created", "sortdirection" to "ASC"))
+    fun playback(cmid: Long) = Query("mod_supervideo_get_playback_data", mapOf("cmid" to cmid))
+}

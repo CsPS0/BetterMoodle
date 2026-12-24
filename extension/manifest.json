@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "BetterMoodle",
-  "version": "1.2.1",
-  "description": "Universal UI/UX overhaul, login & video workspace redesign, Shadow DOM customizer, and 1-click media downloader for any Moodle site.",
+  "version": "1.3.0",
+  "description": "Assignments of every course in one list, a new look, and video and file downloads for any Moodle site.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -44,9 +44,32 @@
         "content/content.css"
       ],
       "js": [
+        "content/tasks.js",
         "content/content.js"
       ],
       "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://drive.google.com/*file/d/*"
+      ],
+      "js": [
+        "content/drive-relay.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://drive.google.com/*file/d/*"
+      ],
+      "js": [
+        "content/drive-player.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
     }
-  ]
+  ],
+  "minimum_chrome_version": "114"
 }
