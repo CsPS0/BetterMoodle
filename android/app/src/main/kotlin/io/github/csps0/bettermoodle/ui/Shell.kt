@@ -5,16 +5,17 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,9 +32,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -89,10 +93,11 @@ fun BetterMoodleUi(app: AppState) = BmTheme(app.theme) {
 private fun SystemBars(app: AppState) {
     val activity = LocalActivity.current ?: return
     val dark = Bm.colors.dark
+    val coloured = app.colouredBars > 0
     val full = app.fullscreen
-    LaunchedEffect(dark, full) {
+    LaunchedEffect(dark, coloured, full) {
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        bars.isAppearanceLightStatusBars = !dark
+        bars.isAppearanceLightStatusBars = !dark || coloured
         bars.isAppearanceLightNavigationBars = !dark
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (full) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
@@ -118,12 +123,17 @@ private fun Shell(app: AppState) {
         } else null
         val unread = notifications?.data.orEmpty().count { !it.read }
 
+        val ink = Bm.colors.text
         Scaffold(
             containerColor = Bm.colors.canvas,
             contentWindowInsets = WindowInsets(0),
             snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
             bottomBar = {
-                if (tabs.any { it.route == route }) NavigationBar(containerColor = Bm.colors.surface, tonalElevation = 0.dp) {
+                if (tabs.any { it.route == route }) NavigationBar(
+                    Modifier.drawBehind { drawRect(ink, size = Size(size.width, 2.dp.toPx())) }.padding(top = 2.dp), Bm.colors.canvas, tonalElevation = 0.dp,
+                ) {
+                    // Five names share the width: they grow with the phone's text size only as far as they fit.
+                    val tabText = Bm.type.labelSmall.fontSize * (minOf(LocalDensity.current.fontScale, 1.15f) / LocalDensity.current.fontScale)
                     for (tab in tabs) NavigationBarItem(
                         selected = route == tab.route,
                         onClick = {
@@ -133,10 +143,12 @@ private fun Shell(app: AppState) {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(tab.icon, null, Modifier.size(23.dp)) },
-                        label = { Text(tab.label, style = Bm.type.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        icon = {
+                            Box(Modifier.background(if (route == tab.route) Bm.colors.accentFill else Color.Transparent, Bm.shape).padding(horizontal = 14.dp, vertical = 3.dp)) { Icon(tab.icon, null, Modifier.size(23.dp)) }
+                        },
+                        label = { Text(tab.label, style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Bm.colors.accent, selectedTextColor = Bm.colors.text, indicatorColor = Color.Transparent,
+                            selectedIconColor = Bm.colors.onAccent, selectedTextColor = Bm.colors.text, indicatorColor = Color.Transparent,
                             unselectedIconColor = Bm.colors.muted, unselectedTextColor = Bm.colors.muted,
                         ),
                     )

@@ -21,26 +21,28 @@
   <meta property="og:url" content="https://csps0.github.io/BetterMoodle/" />
   <meta property="og:title" content="Minden Moodle-feladatod egy listában" />
   <meta property="og:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
-  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
-  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
+  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
+  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A Feladatok oldal a BetterMoodle bővítményben és az androidos alkalmazásban" />
+  <meta property="og:image:alt" content="Órarend, amelyben a kurzusok színével jelölt feladatok állnak" />
 
   <!-- Large preview card (X/Twitter; Discord also uses it to show the big image) -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Minden Moodle-feladatod egy listában" />
   <meta name="twitter:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
-  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=3" />
-  <meta name="twitter:image:alt" content="A Feladatok oldal a BetterMoodle bővítményben és az androidos alkalmazásban" />
+  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
+  <meta name="twitter:image:alt" content="Órarend, amelyben a kurzusok színével jelölt feladatok állnak" />
 
-  <!-- Embed accent (Discord side stripe) and mobile browser UI -->
-  <meta name="theme-color" content="#2563eb" />
+  <!-- Mobile browser UI -->
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#171a26" media="(prefers-color-scheme: dark)" />
 
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -69,13 +71,22 @@
 
     <main>
       <section class="hero" aria-labelledby="hero-heading">
-        <h1 id="hero-heading">Minden <span class="keep">Moodle-feladatod</span> egy listában</h1>
-        <p class="lead">A BetterMoodle egy androidos alkalmazás és egy böngészőbővítmény az iskolád Moodle-oldalához. Nem kell kurzusonként keresgélned: egy helyen látod, mit kell beadnod, meddig, és mi van már kész.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="#android"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Telepítés telefonra</span></a>
-          <a class="btn" href="#bongeszo"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Telepítés böngészőbe</span></a>
+        <div class="board">
+          <div class="board-text">
+            <h1 id="hero-heading">Minden <span class="keep">Moodle-feladatod</span> egy listában</h1>
+            <p class="lead">A BetterMoodle egy androidos alkalmazás és egy böngészőbővítmény az iskolád Moodle-oldalához. Nem kell kurzusonként keresgélned: egy helyen látod, mit kell beadnod, meddig, és mi van már kész.</p>
+          </div>
+          <a class="board-link board-phone" id="phoneLink" href="#android"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Telepítés telefonra</span></a>
+          <a class="board-link board-browser" href="#bongeszo"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Telepítés böngészőbe</span></a>
+          <p class="board-fine">Ingyenes és nyílt forráskódú.</p>
+          <!-- A week with a few made-up deadlines: decoration, the pictures below show the real thing -->
+          <div class="board-days" aria-hidden="true"><b>Hétfő</b><b>Kedd</b><b>Szerda</b><b class="today">Csütörtök, ma</b><b>Péntek</b><b>Hétvége</b></div>
+          <div class="board-task t1" data-colour="5" aria-hidden="true"><b>20:00</b><span>Packet Tracer labor</span><small>Hálózat</small></div>
+          <div class="board-task t2" data-colour="2" aria-hidden="true"><b>23:59</b><span>3. házi feladat</span><small>Matek</small></div>
+          <div class="board-task t3" data-colour="7" aria-hidden="true"><b>10:15</b><span>Unit 5 test</span><small>Angol</small></div>
+          <div class="board-task t4" data-colour="4" aria-hidden="true"><b>23:59</b><span>Olvasónapló</span><small>Magyar</small></div>
+          <div class="board-task done t5" data-colour="2" aria-hidden="true"><b>Jegy: 5</b><span>1. házi feladat, kész</span><small>Ami kész, elveszti a színét</small></div>
         </div>
-        <p class="fine">Ingyenes és nyílt forráskódú.</p>
 
         <div class="pair">
           <div class="shot">
@@ -229,6 +240,15 @@
             </div>
           </div>
 
+          <div class="install" id="web">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4zM10 20v-6h4v6" /></svg>iPhone</h3>
+            <p>iPhone-ra webes alkalmazás van. A böngészőben fut, minden más eszközön is, és kiteheted a kezdőképernyőre. Megnézheted benne a határidőidet, a kurzusaidat és a fájlokat, és feladatot is beadhatsz.</p>
+            <div class="install-actions">
+              <a class="btn" href="app/">Megnyitás</a>
+              <a class="btn" href="app/#/install">Kezdőképernyőre</a>
+            </div>
+          </div>
+
           <div class="install" id="bongeszo">
             <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>Chrome, Edge, Brave</h3>
             <ol>
@@ -253,15 +273,6 @@
             </div>
             <div class="install-actions">
               <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-firefox.zip"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>ZIP letöltése</span></a>
-            </div>
-          </div>
-
-          <div class="install" id="web">
-            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4zM10 20v-6h4v6" /></svg>iPhone és más eszközök</h3>
-            <p>A webes alkalmazás a böngészőben fut, és kiteheted a kezdőképernyőre. Megnézheted benne a határidőidet, a kurzusaidat és a fájlokat, és feladatot is beadhatsz.</p>
-            <div class="install-actions">
-              <a class="btn" href="app/">Megnyitás</a>
-              <a class="btn" href="app/#/install">Kezdőképernyőre</a>
             </div>
           </div>
         </div>

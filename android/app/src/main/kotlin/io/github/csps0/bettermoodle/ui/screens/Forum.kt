@@ -51,7 +51,7 @@ fun ForumScreen(m: Module) {
         m.url?.let { IconAction(Icons.Globe, "Megnyitás a weboldalon") { nav.go(webRoute(it, m.name)) } }
     }) {
         LoadedList(loaded) {
-            if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) }
+            if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             val all = loaded.data.orEmpty()
             if (all.isEmpty()) item { Empty("Még nincs téma", "Az új bejegyzések itt jelennek meg.") }
             items(all.size, key = { all[it].id }) { DiscussionRow(all[it]) }
@@ -85,7 +85,7 @@ fun DiscussionScreen(id: Long) {
             val posts = loaded.data.orEmpty()
             items(posts.size, key = { posts[it].second.id }) { i ->
                 val (depth, post) = posts[i]
-                Column(Modifier.fillMaxWidth().padding(start = (20 + 14 * minOf(depth, 4)).dp, end = 20.dp, top = 14.dp, bottom = 6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(start = (16 + 14 * minOf(depth, 4)).dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (depth > 0) Icon(Icons.Reply, null, Modifier.padding(end = 6.dp).size(14.dp), tint = Bm.colors.muted)
                         Text(post.author.ifEmpty { "Ismeretlen" }, Modifier.weight(1f), style = Bm.type.labelLarge, color = Bm.colors.text)

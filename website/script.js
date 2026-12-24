@@ -32,6 +32,11 @@
   window.addEventListener('storage', (e) => { if (e.key === KEY) apply(stored()); });
   apply(stored());
 
+  // The Android file is no use on an iPhone; there the button leads to the web app. An iPad calls itself a Mac.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    document.getElementById('phoneLink').hash = '#web';
+  }
+
   // Pictures of the extension
   const tabs = [...document.querySelectorAll('.tab')];
   function show(tab) {

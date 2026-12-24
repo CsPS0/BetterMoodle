@@ -2,69 +2,77 @@
    BetterMoodle - Options Page Stylesheet
    ========================================================================== */
 
+@font-face {
+  font-family: "BM Archivo";
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: block;
+}
+
 :root {
   color-scheme: dark;
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #09090b;
-  --bg-surface: #121215;
-  --bg-elevated: #18181c;
-  --bg-hover: #222228;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #85858f;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --accent: #6ca8ff;
-  --accent-fg: #ffffff;
-  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
-  --success: #34c796;
-  --warning: #f5ae3d;
-  --danger: #f87171;
+  --bg-canvas: #171a26;
+  --bg-surface: #171a26;
+  --bg-elevated: #212536;
+  --bg-hover: #2c3145;
+  --text-primary: #f3f5fa;
+  --text-secondary: #b4bbcf;
+  --text-muted: #959db5;
+  --border-subtle: #383e54;
+  --border-strong: #6e7692;
+  --accent: #f3f5fa;
+  --accent-fg: #171a26;
+  --accent-fill: #f3f5fa;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
 
-  --radius-outer: 12px;
-  --radius-inner: 8px;
+  --radius-outer: 3px;
+  --radius-inner: 3px;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-ui-scheme="dark"]) {
     color-scheme: light;
-    --bg-canvas: #f4f4f5;
+    --bg-canvas: #ffffff;
     --bg-surface: #ffffff;
-    --bg-elevated: #f8f8fa;
-    --bg-hover: #efeff2;
-    --text-primary: #18181b;
-    --text-secondary: #52525b;
-    --text-muted: #6b6b75;
-    --border-subtle: #e4e4e7;
-    --border-strong: #d4d4d8;
-    --accent: #2563eb;
+    --bg-elevated: #eef0f4;
+    --bg-hover: #e4e7ee;
+    --text-primary: #12151f;
+    --text-secondary: #4a5266;
+    --text-muted: #5f677a;
+    --border-subtle: #d3d8e2;
+    --border-strong: #8a92a6;
+    --accent: #12151f;
     --accent-fg: #ffffff;
-    --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
-    --success: #047857;
-    --warning: #b45309;
-    --danger: #dc2626;
+    --accent-fill: #12151f;
+    --success: #0b7a4b;
+    --warning: #9a5b00;
+    --danger: #c4182e;
   }
 }
 
 :root[data-ui-scheme="light"] {
   color-scheme: light;
-  --bg-canvas: #f4f4f5;
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8f8fa;
-  --bg-hover: #efeff2;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #6b6b75;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --accent: #2563eb;
+  --bg-elevated: #eef0f4;
+  --bg-hover: #e4e7ee;
+  --text-primary: #12151f;
+  --text-secondary: #4a5266;
+  --text-muted: #5f677a;
+  --border-subtle: #d3d8e2;
+  --border-strong: #8a92a6;
+  --accent: #12151f;
   --accent-fg: #ffffff;
-  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
-  --success: #047857;
-  --warning: #b45309;
-  --danger: #dc2626;
+  --accent-fill: #12151f;
+  --success: #0b7a4b;
+  --warning: #9a5b00;
+  --danger: #c4182e;
 }
 
 * {
@@ -131,7 +139,6 @@ select {
   height: 28px;
   border-radius: var(--radius-inner);
   background-color: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
@@ -140,8 +147,10 @@ select {
 }
 
 .page-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -180,16 +189,18 @@ select {
 }
 
 .section-heading {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--text-primary);
 }
 
 
 .settings-group {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-outer);
+  border-top: 2px solid var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
 }
 
@@ -198,7 +209,7 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 16px;
+  padding: 8px 2px;
   min-height: 52px;
 }
 
@@ -276,12 +287,12 @@ select {
 
 .color-picker::-webkit-color-swatch {
   border: none;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .color-picker::-moz-color-swatch {
   border: none;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .range-control {
@@ -399,7 +410,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 11px;
   padding: 3px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);

@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     theme: 'midnight',
     customAccent: '',
     customBg: '',
-    cardRadius: 12,
+    cardRadius: 3,
     uiScale: 100,
     navStyle: 'sidebar',
     courseNavStyle: 'icons',
@@ -35,10 +35,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const THEME_COLOURS = {
-    midnight: { accent: '#6ca8ff', bg: '#09090b', surface: '#121215' },
-    oled: { accent: '#34c796', bg: '#000000', surface: '#0a0a0c' },
+    midnight: { accent: '#f3f5fa', bg: '#171a26', surface: '#171a26' },
+    oled: { accent: '#f8fafc', bg: '#000000', surface: '#000000' },
     catppuccin: { accent: '#89b4fa', bg: '#11111b', surface: '#181825' },
-    light: { accent: '#2563eb', bg: '#f4f4f5', surface: '#ffffff' }
+    light: { accent: '#12151f', bg: '#ffffff', surface: '#ffffff' }
   };
 
   const hasChromeStorage = Boolean(
@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('optBgHex').value = s.customBg || '';
     syncPickers();
 
-    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 12)));
+    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 3)));
     document.getElementById('optCardRadius').value = String(radius);
     document.getElementById('optRadiusVal').textContent = `${radius} px`;
 
@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         theme: 'midnight',
         customAccent: '',
         customBg: '',
-        cardRadius: 12,
+        cardRadius: 3,
         uiScale: 100,
         navStyle: 'sidebar',
         courseNavStyle: 'icons',

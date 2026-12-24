@@ -47,7 +47,7 @@
     courseNavStyle: 'icons', // 'icons' | 'both' | 'text'
     courseNavBg: '',     // custom hex background color for course secondary nav
     viewMode: 'grid',    // 'grid' | 'compact'
-    cardRadius: 12,
+    cardRadius: 3,
     density: 'normal',   // 'normal' | 'compact'
     autoUnwrap: true,
     hideCompletion: false,
@@ -354,7 +354,17 @@
     }
   }
 
+  // Declared here and not in content.css: an address in a content script's CSS belongs to the page.
+  function loadTypeface() {
+    if (!hasChromeStorage || document.documentElement.hasAttribute('data-mp-typeface')) return;
+    document.documentElement.setAttribute('data-mp-typeface', '');
+    const face = new FontFace('BM Archivo', `url("${chrome.runtime.getURL('fonts/archivo.woff2')}")`, { weight: '400 800', stretch: '75% 100%', display: 'swap' });
+    document.fonts.add(face);
+    face.load().catch(() => {}); // The system font takes over.
+  }
+
   function applyVisualSettings() {
+    loadTypeface();
     const html = document.documentElement;
     const body = document.body;
     const activeTheme = normalizeTheme(state.theme);
@@ -370,10 +380,10 @@
     body.setAttribute('data-mp-hide-completion', String(Boolean(state.hideCompletion)));
     body.setAttribute('data-mp-course-nav', courseNavStyle);
 
-    const clampedRadius = Math.min(16, Math.max(0, Number(state.cardRadius ?? 12)));
+    const clampedRadius = Math.min(16, Math.max(0, Number(state.cardRadius ?? 3)));
     html.style.setProperty('--mp-radius', `${clampedRadius}px`);
-    html.style.setProperty('--mp-radius-inner', `${Math.max(0, clampedRadius - 4)}px`);
-    html.style.setProperty('--mp-radius-small', `${Math.max(0, clampedRadius - 8)}px`);
+    html.style.setProperty('--mp-radius-inner', `${Math.min(clampedRadius, Math.max(3, clampedRadius - 4))}px`);
+    html.style.setProperty('--mp-radius-small', `${Math.min(clampedRadius, Math.max(2, clampedRadius - 8))}px`);
     html.style.setProperty('--mp-ui-scale', String(uiScale / 100));
     html.setAttribute('data-mp-scaled', String(uiScale !== 100));
 
@@ -454,21 +464,21 @@
   // win; built-in palettes fill gaps and supply an explicitly forced scheme.
   const SHADOW_PALETTES = {
     dark: {
-      '--bg-canvas': '#09090b', '--bg-surface': '#121215', '--bg-elevated': '#18181c', '--bg-hover': '#222228',
-      '--text-primary': '#f4f4f5', '--text-secondary': '#a1a1aa', '--text-muted': '#85858f',
-      '--border-subtle': 'rgba(255, 255, 255, 0.08)', '--border-strong': 'rgba(255, 255, 255, 0.16)',
-      '--success': '#34c796', '--warning': '#f5ae3d', '--danger': '#f87171'
+      '--bg-canvas': '#171a26', '--bg-surface': '#171a26', '--bg-elevated': '#212536', '--bg-hover': '#2c3145',
+      '--text-primary': '#f3f5fa', '--text-secondary': '#b4bbcf', '--text-muted': '#959db5',
+      '--border-subtle': '#383e54', '--border-strong': '#6e7692',
+      '--success': '#6fd9a4', '--warning': '#ffc04d', '--danger': '#ff8c96'
     },
     light: {
-      '--bg-canvas': '#f4f4f5', '--bg-surface': '#ffffff', '--bg-elevated': '#f8f8fa', '--bg-hover': '#efeff2',
-      '--text-primary': '#18181b', '--text-secondary': '#52525b', '--text-muted': '#6b6b75',
-      '--border-subtle': '#e4e4e7', '--border-strong': '#d4d4d8',
-      '--success': '#047857', '--warning': '#b45309', '--danger': '#dc2626'
+      '--bg-canvas': '#ffffff', '--bg-surface': '#ffffff', '--bg-elevated': '#eef0f4', '--bg-hover': '#e4e7ee',
+      '--text-primary': '#12151f', '--text-secondary': '#4a5266', '--text-muted': '#5f677a',
+      '--border-subtle': '#d3d8e2', '--border-strong': '#8a92a6',
+      '--success': '#0b7a4b', '--warning': '#9a5b00', '--danger': '#c4182e'
     }
   };
   const SHADOW_ACCENT_TOKENS = {
-    '--accent': '#6ca8ff', '--accent-fg': '#ffffff', '--mp-accent-fill': '#2563eb',
-    '--mp-radius': '12px', '--mp-radius-inner': '8px', '--mp-radius-small': '4px'
+    '--accent': '#f3f5fa', '--accent-fg': '#171a26', '--mp-accent-fill': '#f3f5fa',
+    '--mp-radius': '3px', '--mp-radius-inner': '3px', '--mp-radius-small': '2px'
   };
 
   function pinShadowPalette(host, explicit, effective) {
@@ -552,7 +562,7 @@
       <style>
         :host {
           all: initial;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+          font-family: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           display: inline-flex;
         }
         button {
@@ -578,6 +588,10 @@
         button:hover { background: var(--bg-hover); }
         button:active { transform: scale(0.97); }
         button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        /* On the coloured header of a course the text is ink in every theme. */
+        :host([data-on-course]) button { border-color: #12151f; color: #12151f; }
+        :host([data-on-course]) button:hover { background: rgba(18, 21, 31, 0.12); }
+        :host([data-on-course]) button:focus-visible { outline-color: #12151f; }
         :host([data-slot="fixed"]) button:not(:hover) { background: var(--bg-surface); }
       </style>
       <button type="button" id="mp-top-cust-btn" title="Megjelenés testreszabása (Alt+Shift+K)" aria-label="Testreszabás" aria-expanded="false">
@@ -617,6 +631,7 @@
 
     if (slot) {
       if (host.parentNode !== slot) slot.appendChild(host);
+      host.toggleAttribute('data-on-course', slot.matches('[data-colour]'));
       host.removeAttribute('data-slot');
       bar?.removeAttribute('data-slot');
       return;
@@ -624,6 +639,7 @@
 
     if (!bar) return;
     if (host.parentNode !== bar) bar.appendChild(host);
+    host.removeAttribute('data-on-course');
     host.setAttribute('data-slot', 'fixed');
     bar.setAttribute('data-slot', isLoginRoute() ? 'top-right' : (state.overhaulMode ? 'bottom-right' : 'bottom-left'));
   }
@@ -657,11 +673,11 @@
 
     const cnavPicker = shadowRoot.getElementById('mp-cust-cnav-bg');
     const cnavHex = shadowRoot.getElementById('mp-cust-cnav-bg-hex');
-    if (cnavPicker) cnavPicker.value = isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#121215');
+    if (cnavPicker) cnavPicker.value = isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#171a26');
     if (cnavHex) cnavHex.value = state.courseNavBg || '';
 
     const accentPicker = shadowRoot.getElementById('mp-cust-accent');
-    if (accentPicker) accentPicker.value = isHexColor(state.customAccent) ? state.customAccent : themeHex('--accent', '#6ca8ff');
+    if (accentPicker) accentPicker.value = isHexColor(state.customAccent) ? state.customAccent : themeHex('--accent', '#f3f5fa');
     const bgPicker = shadowRoot.getElementById('mp-cust-bg');
     if (bgPicker) bgPicker.value = isHexColor(state.customBg) ? state.customBg : themeHex('--bg-canvas', '#09090b');
 
@@ -681,7 +697,7 @@
     const radiusInput = shadowRoot.getElementById('mp-cust-radius');
     const radiusVal = shadowRoot.getElementById('mp-radius-val');
     if (radiusInput && radiusVal) {
-      const r = Math.min(16, Math.max(0, Number(state.cardRadius ?? 12)));
+      const r = Math.min(16, Math.max(0, Number(state.cardRadius ?? 3)));
       radiusInput.value = String(r);
       radiusVal.textContent = String(r);
     }
@@ -901,10 +917,10 @@
     return `
       :host {
         all: initial;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        font-family: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         font-size: 13px;
         line-height: 1.4;
-        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         --radius-outer: var(--mp-radius, 12px);
         --radius-inner: var(--mp-radius-inner, 8px);
@@ -974,7 +990,7 @@
         color: var(--accent-fg);
       }
       .mp-btn-primary:hover {
-        filter: brightness(1.08);
+        opacity: 0.88;
         background: var(--mp-accent-fill, var(--accent));
       }
       .mp-btn-icon {
@@ -1491,6 +1507,10 @@
     });
   }
 
+  function courseTile(id, title) {
+    return `<span class="mp-course-tile" data-colour="${BetterMoodleTasks.colourOf(id)}" aria-hidden="true">${escapeHtml(BetterMoodleTasks.letterOf(title))}</span>`;
+  }
+
   function renderSidebarCourses() {
     const list = document.getElementById('mp-sidebar-courses');
     const countEl = document.getElementById('mp-sb-course-count');
@@ -1516,7 +1536,7 @@
       const row = document.createElement('div');
       row.className = `mp-sb-course-item ${isActive ? 'active' : ''}`;
       row.innerHTML = `
-        <a href="${escapeAttr(c.url)}" class="mp-sb-course-link" title="${escapeAttr(c.title)}"${isActive ? ' aria-current="page"' : ''}>${escapeHtml(c.title)}</a>
+        <a href="${escapeAttr(c.url)}" class="mp-sb-course-link" title="${escapeAttr(c.title)}"${isActive ? ' aria-current="page"' : ''}>${courseTile(c.id, c.title)}<span>${escapeHtml(c.title)}</span></a>
         <button type="button" class="mp-sb-pin ${isPinned ? 'pinned' : ''}" title="${isPinned ? 'Kitűzés levétele' : 'Kitűzés'}" aria-label="${isPinned ? 'Kitűzés levétele' : 'Kitűzés'}: ${escapeAttr(c.title)}">${svgIcon(isPinned ? 'star-filled' : 'star', 13)}</button>
       `;
       row.querySelector('.mp-sb-pin').addEventListener('click', (e) => {
@@ -1547,13 +1567,13 @@
     if (!drawer) return;
 
     const themes = [
-      { id: 'midnight', name: 'Éjfél', color: '#6ca8ff', bg: '#09090b' },
-      { id: 'oled', name: 'Fekete (OLED)', color: '#34c796', bg: '#000000' },
+      { id: 'midnight', name: 'Éjfél', color: '#f3f5fa', bg: '#171a26' },
+      { id: 'oled', name: 'Fekete (OLED)', color: '#f8fafc', bg: '#000000' },
       { id: 'catppuccin', name: 'Catppuccin', color: '#89b4fa', bg: '#11111b' },
-      { id: 'light', name: 'Világos', color: '#2563eb', bg: '#f4f4f5' }
+      { id: 'light', name: 'Világos', color: '#12151f', bg: '#ffffff' }
     ];
     const activeTheme = normalizeTheme(state.theme);
-    const radiusVal = Math.min(16, Math.max(0, Number(state.cardRadius ?? 12)));
+    const radiusVal = Math.min(16, Math.max(0, Number(state.cardRadius ?? 3)));
     const scaleVal = clampUiScale(state.uiScale);
 
     drawer.innerHTML = `
@@ -1590,7 +1610,7 @@
             <div class="mp-cust-row">
               <span>Kiemelő szín</span>
               <div class="mp-cust-controls">
-                <input type="color" id="mp-cust-accent" value="${escapeAttr(state.customAccent || themeHex('--accent', '#6ca8ff'))}" aria-label="Egyéni kiemelő szín" />
+                <input type="color" id="mp-cust-accent" value="${escapeAttr(state.customAccent || themeHex('--accent', '#f3f5fa'))}" aria-label="Egyéni kiemelő szín" />
                 <button type="button" class="mp-btn" id="mp-cust-accent-reset">Alap</button>
               </div>
             </div>
@@ -1653,7 +1673,7 @@
             <div class="mp-cust-row">
               <span>Háttérszín</span>
               <div class="mp-cust-controls">
-                <input type="color" id="mp-cust-cnav-bg" value="${isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#121215')}" aria-label="Kurzus navigációs sáv háttérszín" />
+                <input type="color" id="mp-cust-cnav-bg" value="${isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#171a26')}" aria-label="Kurzus navigációs sáv háttérszín" />
                 <input type="text" id="mp-cust-cnav-bg-hex" class="mp-cust-input mono" value="${escapeAttr(state.courseNavBg || '')}" placeholder="Alap" maxlength="7" style="width:76px;" aria-label="Kurzus sáv hex kód" />
                 <button type="button" class="mp-btn" id="mp-cust-cnav-bg-reset">Alap</button>
               </div>
@@ -1804,7 +1824,7 @@
     });
     drawer.querySelector('#mp-cust-cnav-bg-reset').addEventListener('click', () => {
       cnavHex.value = '';
-      cnavPicker.value = themeHex('--bg-surface', '#121215');
+      cnavPicker.value = themeHex('--bg-surface', '#171a26');
       saveState({ courseNavBg: '' });
       applyVisualSettings();
     });
@@ -2010,9 +2030,10 @@
   }
 
   // The bar in the colour its course has in the task list and in the app.
-  function courseBarHtml(item) {
+  /** The attribute that gives an element the colour of its course (--course in content.css). */
+  function courseColour(item) {
     const id = item.courseId || (state.cachedCourses || []).find((c) => c.title === item.courseName)?.id;
-    return `<span class="mp-task-bar" data-colour="${id ? BetterMoodleTasks.colourOf(id) : 'none'}" aria-hidden="true"></span>`;
+    return `data-colour="${id ? BetterMoodleTasks.colourOf(id) : 'none'}"`;
   }
 
   function parseMoodleMonthlyAjax(data) {
@@ -2222,7 +2243,7 @@
 
     hub.innerHTML = `
       <div class="mp-tasks-top">
-        <div class="mp-tasks-heading">${svgIcon('home', 16)}<h1 class="mp-cal-title">Irányítópult</h1></div>
+        <div class="mp-tasks-heading"><h1 class="mp-cal-title">Irányítópult</h1></div>
       </div>
       <div class="mp-dash-layout">
         <div class="mp-dash-main">
@@ -2261,7 +2282,7 @@
             : deadlineParts.filter(([, , items]) => items.length > 0).map(([key, title, items]) => `
               <section class="mp-tasks-part" data-part="${key}">
                 <h3 class="mp-tasks-part-title"><span>${title}</span><span class="mp-search-badge tabular">${items.length}</span></h3>
-                <div>${items.map((d) => renderDeadlineRowHtml(d)).join('')}</div>
+                <div class="mp-tasks-rows">${items.map((d, i) => renderDeadlineRowHtml(d, key === 'coming' && i === 0)).join('')}</div>
               </section>`).join('')
           }
           <a href="${TASKS_HASH}" class="mp-btn">Minden feladat</a>
@@ -2392,9 +2413,9 @@
               const tStr = calFormatTimeHu(ev.timestamp);
               const tip = `${tStr ? tStr + ' ' : ''}${ev.name}${ev.courseName ? ' (' + ev.courseName + ')' : ''}`;
               return `
-                <a href="${escapeAttr(ev.url)}" class="mp-cal-event-pill" title="${escapeAttr(tip)}">
-                  ${courseBarHtml(ev)}
+                <a href="${escapeAttr(ev.url)}" class="mp-cal-event-pill" ${courseColour(ev)} title="${escapeAttr(tip)}">
                   <span class="mp-cal-ev-name">${escapeHtml(ev.name)}</span>
+                  ${tStr ? `<span class="mp-cal-ev-time">${escapeHtml(tStr)}</span>` : ''}
                 </a>
               `;
             }).join('')}
@@ -2461,24 +2482,23 @@
   function renderCalendarDetailItemHtml(ev) {
     const tStr = calFormatTimeHu(ev.timestamp);
     return `
-      <a href="${escapeAttr(ev.url)}" class="mp-cal-detail-item" title="${escapeAttr(ev.name)}">
-        <span class="mp-cal-detail-time tabular">${escapeHtml(tStr)}</span>
-        ${courseBarHtml(ev)}
-        <span class="mp-cal-detail-info">
-          <span class="mp-cal-detail-link">${escapeHtml(ev.name)}</span>
-          ${ev.courseName ? `<span class="mp-cal-detail-course">${escapeHtml(ev.courseName)}</span>` : ''}
+      <a href="${escapeAttr(ev.url)}" class="mp-task-row" ${courseColour(ev)} title="${escapeAttr(ev.name)}">
+        <span class="mp-task-time">${escapeHtml(tStr)}</span>
+        <span class="mp-task-main">
+          <span class="mp-task-name">${escapeHtml(ev.name)}</span>
+          ${ev.courseName ? `<span class="mp-task-course">${escapeHtml(ev.courseName)}</span>` : ''}
         </span>
       </a>
     `;
   }
 
-  function renderDeadlineRowHtml(d) {
+  function renderDeadlineRowHtml(d, isNext) {
     const date = d.timesort ? new Date(d.timesort * 1000) : null;
     const now = Math.floor(Date.now() / 1000);
     const left = d.timesort - now;
     return `
-      <a href="${escapeAttr(d.url || d.actionUrl)}" class="mp-task-row" title="${escapeAttr(d.name)}">
-        ${courseBarHtml(d)}
+      <a href="${escapeAttr(d.url || d.actionUrl)}" class="mp-task-row" ${courseColour(d)} ${isNext ? 'data-next="true"' : ''} title="${escapeAttr(d.name)}">
+        ${date ? `<span class="mp-task-time">${calFormatTimeHu(d.timesort)}</span>` : ''}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(d.name)}</span>
           ${d.courseName ? `<span class="mp-task-course" title="${escapeAttr(d.courseName)}">${escapeHtml(d.courseName)}</span>` : ''}
@@ -2504,7 +2524,7 @@
       hub.innerHTML = `
         <section class="mp-tasks" aria-label="Feladatok">
           <div class="mp-course-hero-top mp-tasks-top">
-            <div class="mp-tasks-heading">${svgIcon('tasks', 16)}<h1 class="mp-cal-title">Feladatok</h1></div>
+            <div class="mp-tasks-heading"><h1 class="mp-cal-title">Feladatok</h1></div>
             <button type="button" class="mp-btn" id="mp-tasks-refresh">${svgIcon('refresh', 13)}<span>Frissítés</span></button>
           </div>
           <div class="mp-course-controls">
@@ -2518,6 +2538,7 @@
           <div class="mp-tasks-warning" id="mp-tasks-warning" role="alert" hidden>
             ${svgIcon('alert-circle', 16)}<span></span><button type="button" class="mp-btn">Újra</button>
           </div>
+          <ol class="mp-weeks" id="mp-tasks-weeks" aria-label="Ez a hét és a következő" hidden></ol>
           <div class="mp-tasks-columns">
             <div id="mp-tasks-list"></div>
             <aside id="mp-task-preview" aria-label="A kiválasztott feladat"></aside>
@@ -2531,8 +2552,8 @@
       };
       hub.querySelector('#mp-tasks-refresh').addEventListener('click', refreshTasks);
       hub.querySelector('#mp-tasks-warning button').addEventListener('click', refreshTasks);
-      hub.querySelector('#mp-tasks-list').addEventListener('click', (e) => {
-        const row = e.target.closest('.mp-task-row');
+      hub.querySelector('.mp-tasks').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-task-id]');
         // A plain click shows the preview where there is room for it. On the row already shown it opens the task.
         if (!row || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || row.dataset.taskId === tasks.selected) return;
         if (!document.getElementById('mp-task-preview').offsetWidth) return;
@@ -2602,12 +2623,39 @@
         <div class="mp-tasks-rows">${part.tasks.map((t) => renderTaskRowHtml(t, part.key, now)).join('')}</div>
       </section>
     `).join('');
+    renderTaskWeeks(shown, now);
     markSelectedTask();
     renderTaskPreview();
   }
 
+  // This week and the next as a timetable: when it all falls due is seen before it is read.
+  function renderTaskWeeks(shown, now) {
+    const weeks = document.getElementById('mp-tasks-weeks');
+    const today = calNoon(new Date(now * 1000));
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7), 12);
+    const days = Array.from({ length: 14 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i, 12));
+    const byDay = new Map(days.map((d) => [calDayKey(d), []]));
+    shown.filter((t) => t.due).sort((a, b) => a.due - b.due).forEach((t) => byDay.get(calDayKey(new Date(t.due * 1000)))?.push(t));
+    weeks.hidden = !tasks.all?.length;
+    weeks.innerHTML = days.map((d, i) => {
+      const key = calDayKey(d);
+      const isToday = key === calDayKey(today);
+      const label = d.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' });
+      return `
+        <li class="mp-weeks-day ${isToday ? 'is-today' : d < today ? 'is-past' : ''}" ${isToday ? 'aria-current="date"' : ''}>
+          <span class="mp-weeks-date" title="${escapeAttr(label)}"><b>${d.getDate()}</b><span>${CAL_WEEKDAY_SHORT[i % 7]}</span></span>
+          ${byDay.get(key).map((t) => {
+            const done = ['submitted', 'graded'].includes(t.state);
+            const time = calFormatTimeHu(t.due);
+            const tip = `${t.name} (${t.courseName}), ${time}${done ? ', kész' : ''}`;
+            return `<a href="${escapeAttr(t.url)}" class="mp-weeks-block" data-task-id="${escapeAttr(t.id)}" data-colour="${BetterMoodleTasks.colourOf(t.courseId)}" data-done="${done}" title="${escapeAttr(tip)}" aria-label="${escapeAttr(tip)}"><span class="mp-weeks-letter">${escapeHtml(BetterMoodleTasks.letterOf(t.courseName))}</span><span class="mp-weeks-name">${escapeHtml(t.name)}</span><small>${done ? 'Kész' : time}</small></a>`;
+          }).join('')}
+        </li>`;
+    }).join('');
+  }
+
   function markSelectedTask() {
-    document.querySelectorAll('.mp-task-row').forEach((row) => {
+    document.querySelectorAll('.mp-tasks [data-task-id]').forEach((row) => {
       if (row.dataset.taskId === tasks.selected) row.setAttribute('aria-current', 'true');
       else row.removeAttribute('aria-current');
     });
@@ -2624,16 +2672,22 @@
       const due = t.due
         ? new Date(t.due * 1000).toLocaleString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })
         : (t.dueText || 'Nincs határidő');
+      // The time left leads while there is something to do; after that, the state does.
+      const left = t.due > now && !['submitted', 'graded'].includes(t.state) ? BetterMoodleTasks.timeLeft(t.due - now) : '';
+      const big = left || state || 'Nincs beadva';
+      const rest = left && (state === left ? 'még nincs beadva' : state.toLocaleLowerCase('hu'));
       html = `
-        <div class="mp-preview-head">
-          <span class="mp-task-bar" data-colour="${BetterMoodleTasks.colourOf(t.courseId)}" aria-hidden="true"></span>
-          <div class="mp-task-main">
-            <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(t.courseName)}</span>
-          </div>
-          <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary">${svgIcon('arrow-right', 13)}<span>Feladat megnyitása</span></a>
+        <div class="mp-preview-head" data-colour="${BetterMoodleTasks.colourOf(t.courseId)}">
+          <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
+          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(t.courseName)}</span>
         </div>
-        <p class="mp-preview-due tabular"><span>${escapeHtml(due)}</span>${state ? `<span class="mp-task-state" data-tone="${tone}">${escapeHtml(state)}</span>` : ''}</p>
+        <div class="mp-preview-due tabular">
+          <div>
+            <p class="mp-preview-left">${escapeHtml(big)}</p>
+            <p class="mp-preview-when">${escapeHtml(due)}${rest ? `, <span class="mp-task-state" data-tone="${tone}">${escapeHtml(rest)}</span>` : ''}</p>
+          </div>
+          <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary"><span>Feladat megnyitása</span></a>
+        </div>
         <div id="mp-preview-body">${renderTaskPageHtml(tasks.pages.get(t.id))}</div>
       `;
     } else {
@@ -2751,20 +2805,18 @@
 
   function renderTaskRowHtml(t, part, now) {
     const { state, tone } = describeTask(t, part, now);
-    let when = t.dueText;
-    if (t.due) {
-      when = BetterMoodleTasks.dayOf(t.due, now);
-      if (part === 'coming') when += ` ${new Date(t.due * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}`;
-    }
+    const done = t.state === 'submitted' || t.state === 'graded';
+    const day = t.due ? BetterMoodleTasks.dayOf(t.due, now) : t.dueText;
+    const time = part === 'past' || !t.due ? '' : calFormatTimeHu(t.due);
     return `
-      <a href="${escapeAttr(t.url)}" class="mp-task-row" data-task-id="${escapeAttr(t.id)}" title="${escapeAttr(t.name)}">
-        <span class="mp-task-bar" data-colour="${BetterMoodleTasks.colourOf(t.courseId)}" aria-hidden="true"></span>
+      <a href="${escapeAttr(t.url)}" class="mp-task-row" data-task-id="${escapeAttr(t.id)}" data-colour="${BetterMoodleTasks.colourOf(t.courseId)}" data-done="${done}" title="${escapeAttr(t.name)}">
+        ${time ? `<span class="mp-task-time">${time}</span>` : ''}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(t.name)}</span>
           <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(t.courseName)}</span>
         </span>
         <span class="mp-task-side">
-          ${when ? `<span class="mp-task-when">${escapeHtml(when)}</span>` : ''}
+          ${day ? `<span class="mp-task-when">${escapeHtml(day)}</span>` : ''}
           ${state ? `<span class="mp-task-state" data-tone="${tone}">${escapeHtml(state)}</span>` : ''}
         </span>
       </a>
@@ -2857,6 +2909,11 @@
   // --------------------------------------------------------------------------
   // 8. Course Page Overhaul & Deep Activity Unwrapper (/course/view.php)
   // --------------------------------------------------------------------------
+  function currentColour() {
+    const id = getCurrentCourseId();
+    return id ? BetterMoodleTasks.colourOf(id) : 'none';
+  }
+
   function initCourseOverhaul() {
     const regionMain = document.getElementById('region-main');
     if (!regionMain) return;
@@ -2869,7 +2926,7 @@
       const hero = document.createElement('div');
       hero.id = 'mp-course-hero';
       hero.innerHTML = `
-        <div class="mp-course-hero-top">
+        <div class="mp-course-hero-top" data-colour="${currentColour()}">
           <div>
             <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-back-link">${svgIcon('arrow-left', 13)}<span>Irányítópult</span></a>
             <h1 class="mp-course-hero-title">${escapeHtml(courseTitle)}</h1>
@@ -3314,7 +3371,7 @@
       const modHdr = document.createElement('div');
       modHdr.id = 'mp-module-header';
       modHdr.innerHTML = `
-        <div class="mp-course-hero-top">
+        <div class="mp-course-hero-top" data-colour="${currentColour()}">
           <div style="min-width:0;flex:1;">
             <a href="${escapeAttr(backHref)}" class="mp-back-link" title="Vissza ide: ${escapeAttr(backLabel)}">${svgIcon('arrow-left', 13)}<span>${escapeHtml(backLabel)}</span></a>
             <div class="mp-mod-title-row">

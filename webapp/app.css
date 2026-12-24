@@ -4,43 +4,54 @@
    catppuccin, light). "Automatikus" follows prefers-color-scheme.
    ========================================================================== */
 
+@font-face {
+  font-family: "BM Archivo";
+  src: url("archivo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
 :root,
 :root[data-theme="midnight"] {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --bg-canvas: #09090b;
-  --bg-surface: #121215;
-  --bg-elevated: #18181c;
-  --bg-hover: #222228;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --accent: #3b82f6;
-  --accent-fill: #2563eb;
-  --accent-fg: #ffffff;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --radius: 8px;
-  --radius-inner: 4px;
+  --bg-canvas: #171a26;
+  --bg-surface: #171a26;
+  --bg-elevated: #212536;
+  --bg-hover: #2c3145;
+  --text-primary: #f3f5fa;
+  --text-secondary: #b4bbcf;
+  --text-muted: #959db5;
+  --border-subtle: #383e54;
+  --border-strong: #6e7692;
+  --accent: #f3f5fa;
+  --accent-fill: #f3f5fa;
+  --accent-fg: #171a26;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
+  --radius: 3px;
+  --radius-inner: 3px;
   color-scheme: dark;
 }
 
 :root[data-theme="oled"] {
   --bg-canvas: #000000;
-  --bg-surface: #0a0a0c;
-  --bg-elevated: #131317;
-  --bg-hover: #1c1c22;
+  --bg-surface: #000000;
+  --bg-elevated: #12141c;
+  --bg-hover: #1e2230;
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --accent: #10b981;
-  --accent-fill: #10b981;
-  --accent-fg: #03140d;
+  --text-secondary: #b0b7c9;
+  --text-muted: #8d95ab;
+  --border-subtle: #2a2f40;
+  --border-strong: #646c86;
+  --accent: #f8fafc;
+  --accent-fill: #f8fafc;
+  --accent-fg: #000000;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
 }
 
 :root[data-theme="catppuccin"] {
@@ -50,50 +61,53 @@
   --bg-hover: #313244;
   --text-primary: #cdd6f4;
   --text-secondary: #a6adc8;
-  --text-muted: #7f849c;
+  --text-muted: #8e94ae;
   --border-subtle: #313244;
-  --border-strong: #45475a;
+  --border-strong: #6c7086;
   --accent: #89b4fa;
   --accent-fill: #89b4fa;
   --accent-fg: #11111b;
+  --success: #a6e3a1;
+  --warning: #f9e2af;
+  --danger: #f38ba8;
 }
 
 :root[data-theme="light"] {
-  --bg-canvas: #f4f4f5;
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8f8fa;
-  --bg-hover: #efeff2;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --accent: #2563eb;
-  --accent-fill: #2563eb;
+  --bg-elevated: #eef0f4;
+  --bg-hover: #e4e7ee;
+  --text-primary: #12151f;
+  --text-secondary: #4a5266;
+  --text-muted: #5f677a;
+  --border-subtle: #d3d8e2;
+  --border-strong: #8a92a6;
+  --accent: #12151f;
+  --accent-fill: #12151f;
   --accent-fg: #ffffff;
-  --success: #047857;
-  --warning: #b45309;
-  --danger: #dc2626;
+  --success: #0b7a4b;
+  --warning: #9a5b00;
+  --danger: #c4182e;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --bg-canvas: #f4f4f5;
+    --bg-canvas: #ffffff;
     --bg-surface: #ffffff;
-    --bg-elevated: #f8f8fa;
-    --bg-hover: #efeff2;
-    --text-primary: #18181b;
-    --text-secondary: #52525b;
-    --text-muted: #71717a;
-    --border-subtle: #e4e4e7;
-    --border-strong: #d4d4d8;
-    --accent: #2563eb;
-    --accent-fill: #2563eb;
+    --bg-elevated: #eef0f4;
+    --bg-hover: #e4e7ee;
+    --text-primary: #12151f;
+    --text-secondary: #4a5266;
+    --text-muted: #5f677a;
+    --border-subtle: #d3d8e2;
+    --border-strong: #8a92a6;
+    --accent: #12151f;
+    --accent-fill: #12151f;
     --accent-fg: #ffffff;
-    --success: #047857;
-    --warning: #b45309;
-    --danger: #dc2626;
+    --success: #0b7a4b;
+    --warning: #9a5b00;
+    --danger: #c4182e;
     color-scheme: light;
   }
 }
@@ -127,11 +141,13 @@ body {
 h1,
 h2 {
   margin: 0;
-  font-weight: 700;
-  line-height: 1.25;
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
-h1 { font-size: 15px; }
-h2 { font-size: 14px; }
+h1 { font-size: 20px; }
+h2 { font-size: 16px; }
 
 p { margin: 0; }
 
@@ -239,7 +255,7 @@ input {
   border-color: var(--accent-fill);
   color: var(--accent-fg);
 }
-.btn-primary:hover { background: var(--accent-fill); filter: brightness(1.08); }
+.btn-primary:hover { background: var(--accent-fill); opacity: 0.88; }
 .btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
 .btn-danger:hover { background: var(--danger); filter: brightness(1.08); }
 .btn-block { width: 100%; }
@@ -589,7 +605,7 @@ details > summary::-webkit-details-marker { display: none; }
   text-align: center;
 }
 .login-logo { width: 56px; height: 56px; margin-bottom: 4px; }
-.login h1 { font-size: 15px; }
+.login h1 { font-size: 20px; }
 .form {
   display: flex;
   flex-direction: column;

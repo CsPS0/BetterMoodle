@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,8 +43,8 @@ import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.Submission
 import io.github.csps0.bettermoodle.core.Tasks
-import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.core.Upload
+import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.core.WorkFile
 import io.github.csps0.bettermoodle.core.objects
 import io.github.csps0.bettermoodle.data.Downloads
@@ -59,24 +58,26 @@ import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
+import io.github.csps0.bettermoodle.ui.LocalCourse
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.MainButton
 import io.github.csps0.bettermoodle.ui.Notice
+import io.github.csps0.bettermoodle.ui.Palette
 import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.SideButton
 import io.github.csps0.bettermoodle.ui.attempt
 import io.github.csps0.bettermoodle.ui.rememberLoaded
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.util.UUID
 
 @Composable
 fun AssignScreen(courseId: Long, m: Module) {
@@ -97,22 +98,22 @@ fun AssignScreen(courseId: Long, m: Module) {
                 item { Empty("Ez a feladat nem érhető el", "Lehet, hogy a tanár elrejtette vagy törölte.") }
                 return@LoadedList
             }
-            item(key = "status") { StatusCard(m.name, a, s, status.error) }
+            item(key = "status") { Status(m.name, a, s, status.error) }
             if (s != null && (s.grade.isNotEmpty() || s.feedback.isNotEmpty() || s.feedbackFiles.isNotEmpty())) {
                 item(key = "grade") {
                     SectionTitle("Értékelés")
-                    if (s.grade.isNotEmpty()) Text(s.grade, Modifier.padding(horizontal = 20.dp), style = Bm.type.headlineMedium, color = Bm.colors.text)
-                    if (s.feedback.isNotEmpty()) Text(s.feedback, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                    if (s.grade.isNotEmpty()) Text(s.grade, Modifier.padding(horizontal = 16.dp), style = Bm.type.displayMedium, color = Bm.colors.text)
+                    if (s.feedback.isNotEmpty()) Text(s.feedback, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
                 }
                 items(s.feedbackFiles.size) { FileRow(s.feedbackFiles[it]) }
             }
             if (Html.toText(a.intro).isNotEmpty() || Html.hasMedia(a.intro) || a.introFiles.isNotEmpty()) item(key = "intro") {
                 SectionTitle("Leírás")
-                RichText(a.intro, a.name, Modifier.padding(horizontal = 20.dp))
+                RichText(a.intro, a.name, Modifier.padding(horizontal = 16.dp))
             }
             items(a.introFiles.size) { FileRow(a.introFiles[it]) }
             if (edit != null) item(key = "work") {
-                SectionTitle("Megoldásom")
+                SectionTitle("Beadásom")
                 Answer(a, edit, m, onChanged = status::refresh)
             }
         }
@@ -122,7 +123,7 @@ fun AssignScreen(courseId: Long, m: Module) {
 }
 
 @Composable
-private fun StatusCard(name: String, a: Assignment, s: Submission?, error: MoodleException?) {
+private fun Status(name: String, a: Assignment, s: Submission?, error: MoodleException?) {
     val now = Format.now()
     val due = Tasks.due(a, s)
     val work = Tasks.work(a, s)
@@ -138,9 +139,13 @@ private fun StatusCard(name: String, a: Assignment, s: Submission?, error: Moodl
         work == Work.Unknown -> "Az állapot nem elérhető" to Bm.colors.secondary
         else -> "Nincs beadva" to Bm.colors.text
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text(name, Modifier.padding(bottom = 12.dp).semantics { heading() }, style = Bm.type.titleLarge, color = Bm.colors.text)
-        Text(headline, style = Bm.type.headlineMedium, color = tone)
+    // Goes on where the title bar ends, so the name stands on the course's colour too.
+    Text(
+        name, Modifier.fillMaxWidth().background(Bm.colors.course(LocalCourse.current)).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 18.dp).semantics { heading() },
+        style = Bm.type.headlineSmall, color = Palette.onCourse,
+    )
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp)) {
+        Text(headline, style = Bm.type.displayMedium, color = tone)
         val facts = listOfNotNull(
             if (work == Work.Todo && due > 0) "Még nincs beadva" else null,
             if (due > 0) "Határidő: ${Format.dateTime(due)}" + (if ((s?.extensionDue ?: 0) > 0) " (hosszabbítva)" else "") else "Nincs határidő",
@@ -176,14 +181,14 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
         s.files.any { it.folder != "/" } -> "A beadásodban mappák is vannak. Hogy megmaradjanak, a weboldalon szerkeszd."
         else -> null
     }
-    if (s.text.isNotEmpty()) RichText(s.text, a.name, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+    if (s.text.isNotEmpty()) RichText(s.text, a.name, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
     if (websiteOnly != null || !s.canEdit) {
         s.files.forEach { FileRow(it) }
         if (s.files.isEmpty() && s.text.isEmpty()) Quiet("Még nem adtál be semmit.")
         if (!s.canEdit) Quiet(if (s.locked) "A tanár lezárta a beadást." else "A beadás most nem szerkeszthető.")
         else {
             Notice(websiteOnly.orEmpty())
-            m.url?.let { SideButton("Megnyitás a weboldalon", Modifier.padding(horizontal = 20.dp), Icons.Globe) { nav.go(webRoute(it, m.name)) } }
+            m.url?.let { SideButton("Megnyitás a weboldalon", Modifier.padding(horizontal = 16.dp), Icons.Globe) { nav.go(webRoute(it, m.name)) } }
         }
         return
     }
@@ -217,8 +222,8 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
             }
         }
         val limits = Upload.limits(a)
-        if (limits.isNotEmpty()) Text(limits, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (limits.isNotEmpty()) Text(limits, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SideButton("Fájl", Modifier.weight(1f), Icons.File, enabled = !busy) {
                 try {
                     pick.launch("*/*")
@@ -238,13 +243,13 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
             }
         }
     }
-    if (a.textEnabled) Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    if (a.textEnabled) Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         Field(edit.text, { edit.change(text = it) }, "Szöveges megoldás", singleLine = false, minLines = 4)
     }
 
     if (!edit.changed) return
     val finalSubmit = !a.draftsEnabled
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         edit.progress?.let {
             Text("Feltöltés, ${(it * 100).toInt()}%", style = Bm.type.bodySmall, color = Bm.colors.secondary)
             LinearProgressIndicator({ it }, Modifier.fillMaxWidth())
@@ -321,7 +326,7 @@ private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
 private fun WorkRow(f: WorkFile, handedIn: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val removed = f is WorkFile.Existing && !f.keep
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).background(Bm.colors.surface, RoundedCornerShape(12.dp)).padding(start = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).background(Bm.colors.elevated, Bm.shape).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(if (f is WorkFile.Added) Icons.Upload else Icons.File, null, Modifier.size(20.dp), tint = Bm.colors.muted)

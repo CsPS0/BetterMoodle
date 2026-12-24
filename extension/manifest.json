@@ -71,5 +71,15 @@
       "world": "MAIN"
     }
   ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/archivo.woff2"
+      ],
+      "matches": [
+        "*://*/*"
+      ]
+    }
+  ],
   "minimum_chrome_version": "114"
 }

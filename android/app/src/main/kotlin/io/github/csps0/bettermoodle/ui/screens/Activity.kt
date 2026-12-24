@@ -3,6 +3,7 @@ package io.github.csps0.bettermoodle.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +23,7 @@ import io.github.csps0.bettermoodle.ui.HtmlView
 import io.github.csps0.bettermoodle.ui.Loaded
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
+import io.github.csps0.bettermoodle.ui.LocalCourse
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
@@ -33,11 +35,14 @@ import org.json.JSONObject
 /** Opens one activity. A link or notification may only know the activity, so its course is looked up. */
 @Composable
 fun ActivityScreen(courseId: Long, cmid: Long) {
-    if (courseId > 0) return ActivityIn(courseId, cmid)
+    if (courseId > 0) return InCourse(courseId, cmid)
     val found = rememberLoaded(remember(cmid) { Queries.module(cmid) }) { ((it as? JSONObject)?.optJSONObject("cm")?.optLong("course") ?: 0) }
     val id = found.data
-    if (id != null && id > 0) ActivityIn(id, cmid) else Screen("") { LoadedList(found) { item { Missing() } } }
+    if (id != null && id > 0) InCourse(id, cmid) else Screen("") { LoadedList(found) { item { Missing() } } }
 }
+
+@Composable
+private fun InCourse(courseId: Long, cmid: Long) = CompositionLocalProvider(LocalCourse provides courseId) { ActivityIn(courseId, cmid) }
 
 @Composable
 private fun Missing() = Empty("Ez az anyag nem érhető el", "Lehet, hogy a tanár elrejtette vagy törölte.")
@@ -62,7 +67,7 @@ private fun ActivityIn(courseId: Long, cmid: Long) {
         module.type == "page" && module.files.any { it.name == "index.html" } -> PageScreen(module)
         module.type == "forum" && session.has("mod_forum_get_forum_discussions") -> ForumScreen(module)
         module.url != null -> WebScreen(module.url, module.name)
-        else -> Screen(module.name) { LoadedList(contents) { item { RichText(module.description, module.name, Modifier.padding(20.dp)) } } }
+        else -> Screen(module.name) { LoadedList(contents) { item { RichText(module.description, module.name, Modifier.padding(16.dp)) } } }
     }
 }
 
@@ -90,7 +95,7 @@ private suspend fun recordView(app: AppState, m: Module) {
 private fun FilesScreen(m: Module) = Screen(m.name) {
     val app = LocalApp.current
     LoadedList(remember(m.id) { Loaded.of(m) }) {
-        if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) }
+        if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
         if (m.files.isEmpty()) item { Empty("Nincs benne fájl", "A tanár még nem töltött fel semmit.") }
         for ((folder, files) in m.files.groupBy { it.folder }.toSortedMap()) {
             if (folder != "/") item(key = "d$folder") { SectionTitle(folder.trim('/')) }

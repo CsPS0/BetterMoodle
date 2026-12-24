@@ -292,7 +292,7 @@
     if (theme && theme !== 'auto') document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#09090b'));
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#171a26'));
   }
 
   async function openThemeDialog() {

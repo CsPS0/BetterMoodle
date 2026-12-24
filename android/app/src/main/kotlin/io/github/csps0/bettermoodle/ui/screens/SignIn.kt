@@ -162,7 +162,7 @@ fun SignInScreen() {
                         trailing = { IconAction(Icons.Eye, if (showPassword) "Jelszó elrejtése" else "Jelszó megjelenítése", if (showPassword) Bm.colors.accent else Bm.colors.muted) { showPassword = !showPassword } },
                     )
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(keepPassword, role = Role.Checkbox) { keepPassword = it }.padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().clip(Bm.shape).toggleable(keepPassword, role = Role.Checkbox) { keepPassword = it }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(keepPassword, null, Modifier.padding(horizontal = 12.dp))
@@ -194,7 +194,7 @@ fun Field(
     value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = placeholder?.let { { Text(it, color = Bm.colors.muted) } },
     singleLine = singleLine, minLines = minLines, keyboardOptions = options, visualTransformation = transformation, trailingIcon = trailing,
     keyboardActions = if (options.imeAction == ImeAction.Go) KeyboardActions(onGo = { onDone() }) else KeyboardActions.Default,
-    shape = RoundedCornerShape(12.dp), textStyle = Bm.type.bodyLarge,
+    shape = Bm.shape, textStyle = Bm.type.bodyLarge,
     colors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = Bm.colors.accent, unfocusedBorderColor = Bm.colors.lineStrong, focusedLabelColor = Bm.colors.accent,
         unfocusedLabelColor = Bm.colors.muted, cursorColor = Bm.colors.accent,

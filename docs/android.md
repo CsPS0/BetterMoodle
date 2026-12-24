@@ -8,7 +8,7 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 | Tab | What it has |
 | --- | --- |
-| Kezdőlap | Two-week strip with deadlines in each course's colour, overdue and upcoming items, and a bell with the unread notifications |
+| Kezdőlap | Two-week timetable with deadlines in each course's colour, overdue and upcoming items, and a bell with the unread notifications |
 | Naptár | Month view, with the chosen day's events |
 | Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
 | Kurzusok | Courses with progress; inside a course its material and grades |

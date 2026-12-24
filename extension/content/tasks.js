@@ -149,6 +149,9 @@ globalThis.BetterMoodleTasks = (() => {
   /** The same course has the same colour here and in the Android app (Palette.course in Theme.kt). */
   const colourOf = (courseId) => Math.floor((Number(courseId) * 2654435761) / 256) % 8;
 
+  /** The letter that stands for a course where its name does not fit; the same as in the Android app. */
+  const letterOf = (title) => (/\p{L}|\p{N}/u.exec(plain(title))?.[0] || '?').toLocaleUpperCase('hu');
+
   /** "Holnap", "Dec. 22.", "2025. nov. 3.": the same words as Format.listDay() in the Android app. */
   function dayOf(seconds, now) {
     const date = new Date(seconds * 1000);
@@ -171,5 +174,23 @@ globalThis.BetterMoodleTasks = (() => {
     return `Még ${minutes} perc`;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, parts, colourOf, dayOf, timeLeft };
+  /** A deadline in the popup and the side panel. Built from nodes, because its words come from the school. */
+  function deadlineRow(d, courses, now) {
+    const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
+    const url = d.actionUrl && d.actionUrl !== '#' ? d.actionUrl : d.url;
+    const courseId = d.courseId || (courses || []).find((c) => c.title === d.courseName)?.id;
+    const left = d.timesort - now;
+    const row = make('a', 'due-row', '');
+    row.href = /^https?:/.test(url) ? url : '#';
+    row.title = `${d.name}, ${new Date(d.timesort * 1000).toLocaleString('hu-HU')}`;
+    if (courseId) row.dataset.colour = colourOf(courseId);
+    const main = make('span', 'due-main', '');
+    main.append(make('span', 'due-name', d.name || 'Feladat'), make('span', 'due-course', d.courseName || 'Határidő'));
+    const side = make('span', 'due-side', '');
+    side.append(make('span', '', dayOf(d.timesort, now)), make('b', '', left < 0 ? 'Lejárt' : timeLeft(left)));
+    row.append(make('span', 'due-time', new Date(d.timesort * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })), main, side);
+    return row;
+  }
+
+  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, parts, colourOf, letterOf, dayOf, timeLeft, deadlineRow };
 })();

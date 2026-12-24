@@ -103,7 +103,7 @@ private fun VideoPage(m: Module, p: Playback) {
         }
         if (!full) Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 32.dp)) {
             p.file?.let { FileRow(it, title = "Letöltés a telefonra", icon = Icons.Video) }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (embed != null) MainButton("Teljes képernyő", Modifier.fillMaxWidth(), Icons.Fullscreen) { app.fullscreen = true }
                 watchPage(p)?.let { (label, url) -> SideButton(label, Modifier.fillMaxWidth(), Icons.External) { nav.external(url) } }
                 if (m.description.isNotEmpty()) RichText(m.description, m.name)

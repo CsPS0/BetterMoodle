@@ -8,23 +8,23 @@
    -------------------------------------------------------------------------- */
 html[data-mp-active="true"],
 html[data-mp-active="true"][data-mp-theme="midnight"] {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #09090b;
-  --bg-surface: #121215;
-  --bg-elevated: #18181c;
-  --bg-hover: #222228;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #85858f;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --accent: #6ca8ff;
-  --accent-fg: #ffffff;
-  --success: #34c796;
-  --warning: #f5ae3d;
-  --danger: #f87171;
+  --bg-canvas: #171a26;
+  --bg-surface: #171a26;
+  --bg-elevated: #212536;
+  --bg-hover: #2c3145;
+  --text-primary: #f3f5fa;
+  --text-secondary: #b4bbcf;
+  --text-muted: #959db5;
+  --border-subtle: #383e54;
+  --border-strong: #6e7692;
+  --accent: #f3f5fa;
+  --accent-fg: #171a26;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
 
   --mp-bg: var(--bg-canvas);
   --mp-surface: var(--bg-surface);
@@ -38,36 +38,39 @@ html[data-mp-active="true"][data-mp-theme="midnight"] {
   --mp-success: var(--success);
   --mp-warning: var(--warning);
   --mp-danger: var(--danger);
-  --mp-accent-fill: #2563eb;
-  --mp-text-rgb: 244, 244, 245;
-  --mp-surface-rgb: 18, 18, 21;
+  --mp-accent-fill: #f3f5fa;
+  --mp-text-rgb: 243, 245, 250;
+  --mp-surface-rgb: 23, 26, 38;
   --mp-accent-tint: color-mix(in srgb, var(--mp-accent) 9%, transparent);
   --mp-success-tint: color-mix(in srgb, var(--mp-success) 10%, transparent);
   --mp-warning-tint: color-mix(in srgb, var(--mp-warning) 12%, transparent);
   --mp-danger-tint: color-mix(in srgb, var(--mp-danger) 12%, transparent);
-  --mp-wallpaper-scrim: rgba(9, 9, 11, 0.82);
-  --mp-radius: 12px;
-  --mp-radius-inner: 8px;
-  --mp-radius-small: 4px;
+  --mp-wallpaper-scrim: rgba(23, 26, 38, 0.86);
+  --mp-radius: 3px;
+  --mp-radius-inner: 3px;
+  --mp-radius-small: 2px;
   --mp-font: var(--font-sans);
   --mp-ui-scale: 1;
 }
 
 html[data-mp-active="true"][data-mp-theme="oled"] {
   --bg-canvas: #000000;
-  --bg-surface: #0a0a0c;
-  --bg-elevated: #131317;
-  --bg-hover: #1c1c22;
+  --bg-surface: #000000;
+  --bg-elevated: #12141c;
+  --bg-hover: #1e2230;
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #7a889c;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --accent: #34c796;
-  --accent-fg: #03140d;
-  --mp-accent-fill: #10b981;
+  --text-secondary: #b0b7c9;
+  --text-muted: #8d95ab;
+  --border-subtle: #2a2f40;
+  --border-strong: #646c86;
+  --accent: #f8fafc;
+  --accent-fg: #000000;
+  --mp-accent-fill: #f8fafc;
   --mp-text-rgb: 248, 250, 252;
-  --mp-surface-rgb: 10, 10, 12;
+  --mp-surface-rgb: 0, 0, 0;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
 }
 
 html[data-mp-active="true"][data-mp-theme="catppuccin"] {
@@ -79,36 +82,36 @@ html[data-mp-active="true"][data-mp-theme="catppuccin"] {
   --text-secondary: #a6adc8;
   --text-muted: #8e94ae;
   --border-subtle: #313244;
-  --border-strong: #45475a;
+  --border-strong: #6c7086;
   --accent: #89b4fa;
   --accent-fg: #11111b;
   --success: #a6e3a1;
   --warning: #f9e2af;
   --danger: #f38ba8;
-  --mp-accent-fill: var(--mp-accent);
+  --mp-accent-fill: #89b4fa;
   --mp-text-rgb: 205, 214, 244;
   --mp-surface-rgb: 24, 24, 37;
 }
 
 html[data-mp-active="true"][data-mp-theme="light"] {
-  --bg-canvas: #f4f4f5;
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8f8fa;
-  --bg-hover: #efeff2;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #6b6b75;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --accent: #2563eb;
+  --bg-elevated: #eef0f4;
+  --bg-hover: #e4e7ee;
+  --text-primary: #12151f;
+  --text-secondary: #4a5266;
+  --text-muted: #5f677a;
+  --border-subtle: #d3d8e2;
+  --border-strong: #8a92a6;
+  --accent: #12151f;
   --accent-fg: #ffffff;
-  --success: #047857;
-  --warning: #b45309;
-  --danger: #dc2626;
-  --mp-accent-fill: var(--mp-accent);
-  --mp-text-rgb: 24, 24, 27;
+  --success: #0b7a4b;
+  --warning: #9a5b00;
+  --danger: #c4182e;
+  --mp-accent-fill: #12151f;
+  --mp-text-rgb: 18, 21, 31;
   --mp-surface-rgb: 255, 255, 255;
-  --mp-wallpaper-scrim: rgba(244, 244, 245, 0.86);
+  --mp-wallpaper-scrim: rgba(255, 255, 255, 0.86);
 }
 
 /* Native controls, scrollbars and form widgets follow the active preset (overhaul only) */
@@ -254,8 +257,20 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
   color: var(--mp-text) !important;
 }
 
+:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(h1, h2, h3, .h1, .h2, .h3) {
+  font-stretch: 88%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
 :where(html[data-mp-active="true"]) body.mp-overhaul-active a {
   color: var(--mp-accent);
+}
+
+/* The accent is ink, so a link inside a text needs its line to be seen as one. */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.no-overflow, .activity-description, .post-content-container, .box.generalbox) :is(p, li, td) a:not(.btn, .mp-btn) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .text-muted,
@@ -1323,7 +1338,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   height: calc(100vh / var(--mp-ui-scale, 1));
   zoom: var(--mp-ui-scale, 1);
   background: var(--mp-surface);
-  border-right: 1px solid var(--mp-border);
+  border-right: 2px solid var(--mp-text);
   display: flex;
   flex-direction: column;
   z-index: 10000;
@@ -1343,7 +1358,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   height: 48px;
   zoom: var(--mp-ui-scale, 1);
   background: var(--mp-surface);
-  border-bottom: 1px solid var(--mp-border);
+  border-bottom: 2px solid var(--mp-text);
   z-index: 10001;
   padding: 0 12px;
   align-items: center;
@@ -1402,11 +1417,10 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-brand {
-  padding: 12px;
+  padding: 16px 16px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--mp-border);
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-left {
@@ -1422,7 +1436,6 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   height: 26px;
   border-radius: var(--mp-radius-inner);
   background: var(--mp-surface-2);
-  border: 1px solid var(--mp-border-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1440,8 +1453,10 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-title {
-  font-weight: 700;
-  font-size: 13px;
+  font-weight: 800;
+  font-size: 16px;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
   color: var(--mp-text);
   line-height: 1.2;
   white-space: nowrap;
@@ -1458,21 +1473,19 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-nav {
-  padding: 8px;
+  padding: 0 0 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  border-bottom: 1px solid var(--mp-border);
+  gap: 0;
 }
 
 :where(html[data-mp-active="true"]) .mp-nav-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border-radius: var(--mp-radius-inner);
-  color: var(--mp-text-muted) !important;
-  font-weight: 500;
+  gap: 10px;
+  padding: 9px 16px;
+  color: var(--mp-text) !important;
+  font-weight: 600;
   font-size: 13px;
   text-decoration: none !important;
   transition: background-color 120ms ease-out, color 120ms ease-out;
@@ -1484,23 +1497,17 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   text-align: left;
 }
 
-:where(html[data-mp-active="true"]) .mp-nav-link:hover,
-:where(html[data-mp-active="true"]) .mp-nav-link.active {
+:where(html[data-mp-active="true"]) .mp-nav-link:hover {
   background: var(--mp-surface-hover);
-  color: var(--mp-text) !important;
 }
 
 :where(html[data-mp-active="true"]) .mp-nav-link.active {
-  color: var(--mp-text) !important;
-  font-weight: 600;
-}
-
-:where(html[data-mp-active="true"]) .mp-nav-link.active svg {
-  color: var(--mp-accent);
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg) !important;
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-courses-hdr {
-  padding: 10px 12px 6px;
+  padding: 12px 16px 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--mp-text-muted);
@@ -1517,40 +1524,61 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) .mp-sidebar-courses {
   flex: 1;
   overflow-y: auto;
-  padding: 0 8px 8px;
+  padding: 0 0 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: var(--mp-radius-inner);
-  color: var(--mp-text-muted);
+  gap: 8px;
+  padding: 3px 12px 3px 16px;
+  color: var(--mp-text);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
-:where(html[data-mp-active="true"]) .mp-sb-course-item:hover,
-:where(html[data-mp-active="true"]) .mp-sb-course-item.active {
+:where(html[data-mp-active="true"]) .mp-sb-course-item:hover {
   background: var(--mp-surface-hover);
-  color: var(--mp-text);
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-item.active {
-  font-weight: 600;
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
+}
+
+/* A course is known by its colour and its first letter wherever there is room for no more. */
+:where(html[data-mp-active="true"]) .mp-course-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mp-radius-small);
+  background: var(--course);
+  color: var(--on-course);
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1;
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-link {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   color: inherit !important;
   text-decoration: none !important;
+  line-height: 1.25;
+}
+
+:where(html[data-mp-active="true"]) .mp-sb-course-link > span:last-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1564,19 +1592,18 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--mp-text-muted);
-  opacity: 0.7;
+  color: inherit;
+  opacity: 0.45;
   border-radius: var(--mp-radius-small);
   flex-shrink: 0;
 }
 :where(html[data-mp-active="true"]) .mp-sb-pin:hover,
 :where(html[data-mp-active="true"]) .mp-sb-pin.pinned {
   opacity: 1;
-  color: var(--mp-warning);
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-footer {
-  padding: 8px;
+  padding: 0;
   border-top: 1px solid var(--mp-border);
   display: flex;
   flex-direction: column;
@@ -1609,11 +1636,10 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) .mp-view-toggles {
   display: inline-flex;
   align-items: center;
-  background: var(--mp-surface-2);
-  padding: 2px;
+  background: transparent;
   border-radius: var(--mp-radius-inner);
-  border: 1px solid var(--mp-border);
-  gap: 2px;
+  border: 1px solid var(--mp-text);
+  overflow: hidden;
 }
 
 :where(html[data-mp-active="true"]) .mp-view-btn {
@@ -1622,26 +1648,27 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   justify-content: center;
   background: transparent;
   border: none;
-  color: var(--mp-text-muted);
-  min-width: 28px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: calc(var(--mp-radius-inner) - 2px);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--mp-text);
+  min-width: 30px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
 
 :where(html[data-mp-active="true"]) .mp-view-btn:hover {
-  color: var(--mp-text);
+  background: var(--mp-surface-hover);
 }
 
 :where(html[data-mp-active="true"]) .mp-view-btn:active {
   transform: scale(0.97);
 }
 
-:where(html[data-mp-active="true"]) .mp-view-btn.active {
+:where(html[data-mp-active="true"]) .mp-view-btn.active,
+:where(html[data-mp-active="true"]) .mp-view-btn.active:hover {
   background: var(--mp-accent-fill);
   color: var(--accent-fg);
 }
@@ -1698,12 +1725,12 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-
 :where(html[data-mp-active="true"]) .mp-chip {
   background: transparent;
   border: 1px solid var(--mp-border-strong);
-  color: var(--mp-text-muted);
-  min-height: 30px;
+  color: var(--mp-text);
+  min-height: 32px;
   padding: 0 12px;
   border-radius: var(--mp-radius-inner);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: border-color 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out, transform 60ms ease-out;
 }
@@ -1723,16 +1750,34 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-
   color: var(--accent-fg);
 }
 
+:where(html[data-mp-active="true"]) #mp-tasks-filters {
+  flex-wrap: nowrap;
+  gap: 0;
+  border: 1px solid var(--mp-text);
+  border-radius: var(--mp-radius-inner);
+  overflow: hidden;
+}
+
+:where(html[data-mp-active="true"]) #mp-tasks-filters .mp-chip {
+  border: none;
+  border-radius: 0;
+  min-height: 34px;
+}
+
+:where(html[data-mp-active="true"]) #mp-tasks-filters .mp-chip:focus-visible {
+  outline-offset: -4px !important;
+}
+
 html[data-mp-active="true"] .mp-dash-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
   align-items: start;
 }
 
 @media (max-width: 1180px) {
   html[data-mp-active="true"] .mp-dash-layout {
-    grid-template-columns: minmax(0, 1fr) 268px;
+    grid-template-columns: minmax(0, 1fr) 288px;
   }
 }
 
@@ -1748,17 +1793,12 @@ html[data-mp-active="true"] .mp-dash-main {
 
 
 html[data-mp-active="true"] .mp-calendar-card {
-  background: var(--mp-surface);
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
 html[data-mp-active="true"] .mp-cal-header {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--mp-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1767,10 +1807,12 @@ html[data-mp-active="true"] .mp-cal-header {
 }
 
 html[data-mp-active="true"] .mp-cal-title {
-  line-height: 1.35;
-  font-size: 16px;
-  font-weight: 700;
   margin: 0;
+  font-size: 30px;
+  font-stretch: 88%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
   color: var(--mp-text);
 }
 
@@ -1784,6 +1826,8 @@ html[data-mp-active="true"] .mp-cal-period-row {
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-dash-calendar h2.mp-cal-period {
   margin: 0 !important;
+  font-size: 19px !important;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1793,7 +1837,8 @@ html[data-mp-active="true"] .mp-cal-ext-link {
   gap: 4px;
   font-size: 12px;
   color: var(--mp-text-muted) !important;
-  text-decoration: none !important;
+  text-decoration: underline !important;
+  text-underline-offset: 0.15em;
   font-weight: 500;
   transition: color 120ms ease-out;
 }
@@ -1811,11 +1856,10 @@ html[data-mp-active="true"] .mp-cal-controls {
 html[data-mp-active="true"] .mp-cal-nav {
   display: inline-flex;
   align-items: center;
-  background: var(--mp-surface-2);
-  padding: 2px;
+  background: transparent;
   border-radius: var(--mp-radius-inner);
-  border: 1px solid var(--mp-border);
-  gap: 2px;
+  border: 1px solid var(--mp-text);
+  overflow: hidden;
 }
 
 html[data-mp-active="true"] .mp-cal-nav-btn {
@@ -1824,13 +1868,13 @@ html[data-mp-active="true"] .mp-cal-nav-btn {
   justify-content: center;
   background: transparent;
   border: none;
-  color: var(--mp-text-muted);
-  min-width: 28px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: calc(var(--mp-radius-inner) - 2px);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--mp-text);
+  min-width: 30px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
@@ -1846,16 +1890,14 @@ html[data-mp-active="true"] .mp-cal-nav-btn:active {
 }
 
 html[data-mp-active="true"] .mp-cal-body {
-  padding: 12px;
+  min-width: 0;
 }
 
 html[data-mp-active="true"] .mp-cal-month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--mp-border);
+  border-top: 2px solid var(--mp-text);
   border-left: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius-inner);
-  overflow: hidden;
 }
 
 html[data-mp-active="true"] .mp-cal-weekday {
@@ -1869,8 +1911,8 @@ html[data-mp-active="true"] .mp-cal-weekday {
 }
 
 html[data-mp-active="true"] .mp-cal-day-cell {
-  min-height: 92px;
-  padding: 6px;
+  min-height: 104px;
+  padding: 3px;
   background: var(--mp-surface);
   border-right: 1px solid var(--mp-border);
   border-bottom: 1px solid var(--mp-border);
@@ -1881,13 +1923,12 @@ html[data-mp-active="true"] .mp-cal-day-cell {
 }
 
 html[data-mp-active="true"] body[data-mp-density="compact"] .mp-cal-day-cell {
-  min-height: 76px;
-  padding: 5px;
+  min-height: 82px;
+  padding: 3px;
 }
 
 html[data-mp-active="true"] .mp-cal-day-cell.is-outside {
-  background: var(--mp-bg);
-  opacity: 0.58;
+  opacity: 0.55;
 }
 
 html[data-mp-active="true"] .mp-cal-day-top {
@@ -1901,24 +1942,28 @@ html[data-mp-active="true"] .mp-cal-day-num {
   background: transparent;
   border: none;
   color: var(--mp-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 800;
+  font-stretch: 75%;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
   min-width: 24px;
   height: 24px;
   padding: 0 4px;
-  border-radius: 99px;
+  border-radius: var(--mp-radius-small);
   cursor: pointer;
   line-height: 1.2;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
 html[data-mp-active="true"] .mp-cal-day-num:hover {
   background: var(--mp-surface-hover);
-  color: var(--mp-accent);
 }
 html[data-mp-active="true"] .mp-cal-day-num:active {
   transform: scale(0.97);
+}
+html[data-mp-active="true"] .mp-cal-day-cell.is-today .mp-cal-day-top {
+  background: var(--mp-accent-fill);
+  border-radius: var(--mp-radius-small);
 }
 html[data-mp-active="true"] .mp-cal-day-cell.is-today .mp-cal-day-num {
   background: var(--mp-accent-fill);
@@ -1942,35 +1987,35 @@ html[data-mp-active="true"] .mp-cal-day-events {
 }
 
 html[data-mp-active="true"] .mp-cal-event-pill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 20px;
-  padding: 0 4px 0 2px;
+  display: block;
+  padding: 4px 6px;
   border-radius: var(--mp-radius-small);
-  color: var(--mp-text) !important;
+  background: var(--course);
+  color: var(--on-course) !important;
   font-size: 12px;
-  line-height: 1.35;
+  font-weight: 700;
+  font-stretch: 80%;
+  line-height: 1.15;
   text-decoration: none !important;
   min-width: 0;
-  transition: background-color 120ms ease-out;
 }
 html[data-mp-active="true"] .mp-cal-event-pill:hover {
-  background: var(--mp-surface-hover);
-}
-
-html[data-mp-active="true"] .mp-cal-event-pill .mp-task-bar {
-  align-self: center;
-  width: 3px;
-  height: 14px;
+  text-decoration: underline !important;
 }
 
 html[data-mp-active="true"] .mp-cal-ev-name {
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+html[data-mp-active="true"] .mp-cal-ev-time {
+  display: block;
+  margin-top: 1px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 html[data-mp-active="true"] .mp-cal-more-btn {
@@ -1997,9 +2042,8 @@ html[data-mp-active="true"] .mp-cal-more-btn:active {
 html[data-mp-active="true"] .mp-cal-week-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius-inner);
-  overflow: hidden;
+  border-top: 2px solid var(--mp-text);
+  border-bottom: 1px solid var(--mp-border);
 }
 
 html[data-mp-active="true"] .mp-cal-week-row {
@@ -2044,7 +2088,7 @@ html[data-mp-active="true"] .mp-cal-week-row + .mp-cal-week-row {
 }
 
 html[data-mp-active="true"] .mp-cal-week-day-col {
-  padding: 8px 10px;
+  padding: 4px;
   border-right: 1px solid var(--mp-border);
 }
 
@@ -2052,7 +2096,7 @@ html[data-mp-active="true"] .mp-cal-week-day-btn {
   width: 100%;
   background: transparent;
   border: none;
-  padding: 2px 4px;
+  padding: 6px 8px;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -2069,12 +2113,16 @@ html[data-mp-active="true"] .mp-cal-week-day-btn:active {
 }
 
 html[data-mp-active="true"] .mp-cal-week-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--mp-text);
 }
-html[data-mp-active="true"] .mp-cal-week-row.is-today .mp-cal-week-name {
-  color: var(--mp-accent);
+html[data-mp-active="true"] .mp-cal-week-row.is-today .mp-cal-week-day-btn,
+html[data-mp-active="true"] .mp-cal-week-row.is-today .mp-cal-week-day-btn:hover {
+  background: var(--mp-accent-fill);
+}
+html[data-mp-active="true"] .mp-cal-week-row.is-today :is(.mp-cal-week-name, .mp-cal-week-date) {
+  color: var(--accent-fg);
 }
 
 html[data-mp-active="true"] .mp-cal-week-date {
@@ -2084,7 +2132,8 @@ html[data-mp-active="true"] .mp-cal-week-date {
 }
 
 html[data-mp-active="true"] .mp-cal-week-events {
-  padding: 4px 12px;
+  padding: 4px;
+  gap: 4px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2092,6 +2141,7 @@ html[data-mp-active="true"] .mp-cal-week-events {
 }
 
 html[data-mp-active="true"] .mp-cal-no-ev {
+  padding: 0 8px;
   font-size: 12px;
   color: var(--mp-text-muted);
 }
@@ -2099,63 +2149,11 @@ html[data-mp-active="true"] .mp-cal-no-ev {
 html[data-mp-active="true"] .mp-cal-detail-list {
   display: flex;
   flex-direction: column;
-}
-
-html[data-mp-active="true"] .mp-cal-detail-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  box-sizing: border-box;
-  padding: 6px 0;
-  color: var(--mp-text) !important;
-  text-decoration: none !important;
-  min-width: 0;
-}
-html[data-mp-active="true"] .mp-cal-detail-item + .mp-cal-detail-item {
-  border-top: 1px solid var(--mp-border);
-}
-
-html[data-mp-active="true"] .mp-cal-detail-time {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--mp-text-muted);
-  min-width: 42px;
-  flex-shrink: 0;
-}
-
-html[data-mp-active="true"] .mp-cal-detail-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-html[data-mp-active="true"] .mp-cal-detail-link {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-html[data-mp-active="true"] .mp-cal-detail-item:hover .mp-cal-detail-link {
-  text-decoration: underline;
-}
-
-html[data-mp-active="true"] .mp-cal-detail-course {
-  font-size: 12px;
-  color: var(--mp-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 4px;
 }
 
 html[data-mp-active="true"] .mp-deadlines-hdr {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 html[data-mp-active="true"] .mp-cal-empty-note {
@@ -2168,27 +2166,50 @@ html[data-mp-active="true"] .mp-cal-empty-note {
 html[data-mp-active="true"] #mp-deadlines-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px 16px;
-  background: var(--mp-surface);
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius);
+  gap: 14px;
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-deadlines-panel h2 {
   margin: 0 !important;
+  min-height: 32px;
+  font-size: 19px !important;
+  line-height: 32px;
 }
 
 html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row {
-  padding: 8px 0;
+  grid-template-columns: 56px minmax(0, 1fr);
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row:hover {
-  background: transparent;
+html[data-mp-active="true"] #mp-deadlines-panel .mp-task-side {
+  grid-column: 2;
+  margin-top: 2px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  text-align: left;
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row:hover .mp-task-name {
-  text-decoration: underline;
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row:not([data-next="true"]) .mp-task-time {
+  grid-row: 1 / span 2;
+}
+
+/* What is due next is what this column is for. */
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 14px 14px;
+}
+
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-time {
+  font-size: 44px;
+}
+
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-name {
+  white-space: normal;
+  font-size: 16px;
+}
+
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-side {
+  grid-column: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -2220,13 +2241,11 @@ html[data-mp-active="true"] #mp-task-preview {
     position: sticky;
     top: var(--mp-preview-top);
     /* In line with the first row of the list, below its heading */
-    margin-top: 28px;
+    margin-top: 30px;
     box-sizing: border-box;
     max-height: calc(100vh / var(--mp-ui-scale, 1) - var(--mp-preview-top) - 16px);
     overflow-y: auto;
-    padding: 16px;
-    background: var(--mp-surface);
-    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-2);
     border-radius: var(--mp-radius);
     color: var(--mp-text);
     font-size: 13px;
@@ -2254,30 +2273,50 @@ html[data-mp-active="true"] #mp-task-preview.is-empty {
 }
 
 html[data-mp-active="true"] .mp-preview-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-html[data-mp-active="true"] .mp-preview-head .mp-btn {
-  flex: none;
+  padding: 16px 18px;
+  background: var(--course);
+  color: var(--on-course);
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-task-preview h2.mp-preview-title {
   margin: 0 !important;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 23px !important;
+  font-stretch: 88%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
   overflow-wrap: anywhere;
-  color: var(--mp-text);
+  color: inherit !important;
 }
 
 html[data-mp-active="true"] .mp-preview-due {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 10px 0 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 18px 0;
+}
+
+html[data-mp-active="true"] .mp-preview-left {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-text);
+}
+
+html[data-mp-active="true"] .mp-preview-when {
+  margin: 4px 0 0;
   font-size: 13px;
+  color: var(--mp-text-muted);
+}
+
+html[data-mp-active="true"] #mp-preview-body {
+  padding: 0 18px 18px;
 }
 
 html[data-mp-active="true"] .mp-preview-hint {
@@ -2365,7 +2404,7 @@ html[data-mp-active="true"] .mp-preview-rows {
 html[data-mp-active="true"] .mp-preview-rows :is(dt, dd) {
   margin: 0;
   padding: 7px 0;
-  border-top: 1px solid var(--mp-border);
+  border-top: 1px solid var(--mp-border-strong);
   overflow-wrap: anywhere;
 }
 
@@ -2387,10 +2426,7 @@ html[data-mp-active="true"] .mp-tasks-top {
 
 html[data-mp-active="true"] .mp-tasks-heading {
   flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mp-text);
+  min-width: 0;
 }
 
 html[data-mp-active="true"] #mp-tasks-refresh:disabled {
@@ -2410,15 +2446,13 @@ html[data-mp-active="true"] #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-pa
   align-items: center;
   justify-content: space-between;
   height: 22px;
-  margin: 0 0 6px !important;
-  font-size: 14px;
-  font-weight: 700;
+  margin: 0 0 8px !important;
+  font-size: 17px !important;
   color: var(--mp-text);
 }
 
-html[data-mp-active="true"] [data-part="late"] .mp-tasks-part-title > span:first-child,
-html[data-mp-active="true"] .mp-task-state[data-tone="late"] {
-  color: var(--mp-danger);
+html[data-mp-active="true"] [data-part="late"] .mp-tasks-part-title > span:first-child {
+  color: var(--mp-danger) !important;
 }
 
 html[data-mp-active="true"] .mp-tasks-warning {
@@ -2427,7 +2461,7 @@ html[data-mp-active="true"] .mp-tasks-warning {
   gap: 10px;
   padding: 10px 12px;
   background: var(--mp-warning-tint);
-  border: 1px solid var(--mp-warning);
+  border: 2px solid var(--mp-warning);
   border-radius: var(--mp-radius-inner);
   color: var(--mp-text);
 }
@@ -2444,59 +2478,216 @@ html[data-mp-active="true"] .mp-tasks-warning > svg {
 }
 
 html[data-mp-active="true"] .mp-tasks-rows {
-  background: var(--mp-surface);
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius);
-  overflow: hidden;
-}
-
-html[data-mp-active="true"] a.mp-task-row {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A task is a solid block in the colour of its course. What is done keeps only the outline. */
+html[data-mp-active="true"] a.mp-task-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
   min-height: 52px;
-  padding: 8px 12px;
+  padding: 8px 14px;
+  border-radius: var(--mp-radius-inner);
+  background: var(--course);
+  color: var(--on-course) !important;
+  text-decoration: none !important;
+}
+
+html[data-mp-active="true"] a.mp-task-row[data-done="true"] {
+  background: transparent;
+  color: var(--mp-text) !important;
+  box-shadow: inset 0 0 0 2px var(--course);
+}
+
+html[data-mp-active="true"] a.mp-task-row:hover .mp-task-name {
+  text-decoration: underline;
+}
+
+html[data-mp-active="true"] a.mp-task-row:is([aria-current="true"], :focus-visible) {
+  outline: 3px solid var(--mp-text) !important;
+  outline-offset: 2px !important;
+  z-index: 1;
+}
+
+html[data-mp-active="true"] a.mp-task-row[aria-current="true"] {
+  margin: 4px 0;
+}
+
+html[data-mp-active="true"] .mp-task-time {
+  font-size: 23px;
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-mp-active="true"] [data-done="true"] .mp-task-time {
+  font-size: 15px;
+}
+
+html[data-mp-active="true"] .mp-tasks-part a.mp-task-row:not(:has(.mp-task-time)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Two weeks at a glance, as a timetable: a column is a day, a block is a task. */
+html[data-mp-active="true"] .mp-weeks {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--mp-text);
+  border-left: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"] .mp-weeks[hidden] {
+  display: none;
+}
+
+html[data-mp-active="true"] .mp-weeks-day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 72px;
+  margin: 0;
+  padding: 3px;
+  border-right: 1px solid var(--mp-border);
+  border-bottom: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"] .mp-weeks-date {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1px 4px;
+  border-radius: var(--mp-radius-small);
+  font-size: 11px;
+  color: var(--mp-text-muted);
+}
+
+html[data-mp-active="true"] .mp-weeks-date b {
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   color: var(--mp-text);
-  text-decoration: none;
 }
 
-html[data-mp-active="true"] a.mp-task-row + a.mp-task-row {
-  border-top: 1px solid var(--mp-border);
+html[data-mp-active="true"] .mp-weeks-day.is-past .mp-weeks-date b {
+  font-weight: 600;
+  color: var(--mp-text-muted);
 }
 
-html[data-mp-active="true"] a.mp-task-row:is(:hover, [aria-current="true"]) {
-  background: var(--mp-surface-hover);
+html[data-mp-active="true"] .mp-weeks-day.is-today .mp-weeks-date,
+html[data-mp-active="true"] .mp-weeks-day.is-today .mp-weeks-date b {
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
 }
 
-html[data-mp-active="true"] a.mp-task-row:focus-visible {
-  outline: 2px solid var(--mp-accent);
-  outline-offset: -2px;
+html[data-mp-active="true"] a.mp-weeks-block {
+  flex: 1 0 auto;
+  display: block;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 5px 6px;
+  border-radius: var(--mp-radius-small);
+  background: var(--course);
+  color: var(--on-course) !important;
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: 78%;
+  line-height: 1.12;
+  text-decoration: none !important;
 }
 
-html[data-mp-active="true"] .mp-task-bar {
-  flex: none;
-  align-self: stretch;
-  width: 4px;
-  border-radius: 99px;
+html[data-mp-active="true"] a.mp-weeks-block[data-done="true"] {
+  background: transparent;
+  color: var(--mp-text) !important;
+  box-shadow: inset 0 0 0 2px var(--course);
 }
 
-/* The course colours of the Android app (Palette in Theme.kt) */
-html[data-mp-active="true"] .mp-task-bar[data-colour="0"] { background: #6ca8ff; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="1"] { background: #4fcb9c; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="2"] { background: #f0b24b; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="3"] { background: #f58a8a; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="4"] { background: #b79bff; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="5"] { background: #4cc7db; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="6"] { background: #f08fc4; }
-html[data-mp-active="true"] .mp-task-bar[data-colour="7"] { background: #a5cc5a; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="0"] { background: #2563eb; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="1"] { background: #07805a; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="2"] { background: #b26a00; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="3"] { background: #cf3f3f; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="4"] { background: #7446d8; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="5"] { background: #0b7d94; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="6"] { background: #bd3480; }
-html[data-mp-active="true"][data-mp-theme="light"] .mp-task-bar[data-colour="7"] { background: #567d10; }
+html[data-mp-active="true"] a.mp-weeks-block:hover {
+  text-decoration: underline !important;
+}
+
+html[data-mp-active="true"] a.mp-weeks-block:is([aria-current="true"], :focus-visible) {
+  outline: 3px solid var(--mp-text) !important;
+  outline-offset: 1px !important;
+  z-index: 1;
+}
+
+html[data-mp-active="true"] .mp-weeks-block small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-mp-active="true"] .mp-weeks-letter {
+  display: none;
+}
+
+@container (min-width: 1040px) {
+  html[data-mp-active="true"] .mp-weeks {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+
+  html[data-mp-active="true"] .mp-weeks-day {
+    min-height: 128px;
+  }
+}
+
+/* No room for a name in a seventh of a phone: the letter of the course stands for it. */
+@container (max-width: 560px) {
+  html[data-mp-active="true"] .mp-weeks-day {
+    min-height: 58px;
+    padding: 2px;
+  }
+
+  html[data-mp-active="true"] .mp-weeks-date {
+    justify-content: center;
+    padding: 0;
+  }
+
+  html[data-mp-active="true"] .mp-weeks-date span,
+  html[data-mp-active="true"] .mp-weeks-name,
+  html[data-mp-active="true"] .mp-weeks-block small {
+    display: none;
+  }
+
+  html[data-mp-active="true"] a.mp-weeks-block {
+    display: grid;
+    place-items: center;
+    min-height: 24px;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  html[data-mp-active="true"] .mp-weeks-letter {
+    display: block;
+  }
+}
+
+/* The course colours of the Android app (Palette in Theme.kt). Their text is always ink. */
+html[data-mp-active="true"] [data-colour="0"] { --course: #52c3f0; }
+html[data-mp-active="true"] [data-colour="1"] { --course: #8fd660; }
+html[data-mp-active="true"] [data-colour="2"] { --course: #ffc21f; }
+html[data-mp-active="true"] [data-colour="3"] { --course: #ff8fb8; }
+html[data-mp-active="true"] [data-colour="4"] { --course: #b9a2ff; }
+html[data-mp-active="true"] [data-colour="5"] { --course: #3fd0b6; }
+html[data-mp-active="true"] [data-colour="6"] { --course: #ff9f5a; }
+html[data-mp-active="true"] [data-colour="7"] { --course: #c6d23a; }
+html[data-mp-active="true"] [data-colour] { --on-course: #12151f; }
+html[data-mp-active="true"] [data-colour="none"] { --course: var(--mp-surface-2); --on-course: var(--mp-text); }
 
 html[data-mp-active="true"] .mp-task-main {
   flex: 1;
@@ -2514,19 +2705,20 @@ html[data-mp-active="true"] .mp-task-course {
 }
 
 html[data-mp-active="true"] .mp-task-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 html[data-mp-active="true"] .mp-task-course,
 html[data-mp-active="true"] .mp-task-side {
   font-size: 12px;
-  color: var(--mp-text-muted);
+  font-weight: 500;
 }
 
 html[data-mp-active="true"] .mp-task-side {
   flex: none;
-  max-width: 45%;
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -2535,8 +2727,38 @@ html[data-mp-active="true"] .mp-task-side {
   font-variant-numeric: tabular-nums;
 }
 
-html[data-mp-active="true"] .mp-task-state[data-tone="done"] { color: var(--mp-success); }
-html[data-mp-active="true"] .mp-task-state[data-tone="soon"] { color: var(--mp-warning); }
+/* No room beside the name on a phone, so the day and the state go under it. */
+@container (max-width: 560px) {
+  html[data-mp-active="true"] .mp-tasks-part a.mp-task-row {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  html[data-mp-active="true"] .mp-tasks-part a.mp-task-row:not(:has(.mp-task-time)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-mp-active="true"] .mp-tasks-part .mp-task-side {
+    grid-column: -2;
+    margin-top: 2px;
+    flex-flow: row wrap;
+    gap: 0 6px;
+    text-align: left;
+  }
+
+  html[data-mp-active="true"] .mp-tasks-part .mp-task-time {
+    grid-row: 1 / span 2;
+  }
+}
+
+/* On a block the text is ink; the state is said in words, heavier when it is urgent. */
+html[data-mp-active="true"] .mp-task-state {
+  font-weight: 700;
+}
+
+html[data-mp-active="true"] [data-done="true"] .mp-task-state[data-tone="done"] { color: var(--mp-success); }
+html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="late"] { color: var(--mp-danger); }
+html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="soon"] { color: var(--mp-warning); }
+html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="done"] { color: var(--mp-success); }
 
 /* --------------------------------------------------------------------------
    5. Course Page Workspace, Module Pages (/mod/*) & Deep Activity Unwrapper
@@ -2551,15 +2773,36 @@ html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header .activity-
 
 html[data-mp-active="true"] #mp-course-hero,
 html[data-mp-active="true"] #mp-module-header {
-  background: var(--mp-surface);
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius);
-  padding: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
+
+/* The page of a course opens in the colour that the course has everywhere else. */
+html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
+  padding: 18px 20px 20px;
+  border-radius: var(--mp-radius);
+  background: var(--course);
+  color: var(--on-course);
+}
+
+html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top :is(.mp-back-link, .mp-back-link:hover, .mp-btn, .mp-course-hero-title, .mp-act-icon-badge) {
+  color: inherit !important;
+}
+
+html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top .mp-btn {
+  border-color: currentColor;
+}
+
+html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top .mp-btn:hover {
+  background: rgba(18, 21, 31, 0.12);
+}
+
+html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top :focus-visible {
+  outline-color: var(--on-course) !important;
+}
+
 
 
 html[data-mp-active="true"] .mp-course-hero-top {
@@ -2611,8 +2854,11 @@ html[data-mp-active="true"] .mp-back-link:hover {
 
 html[data-mp-active="true"] .mp-course-hero-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
   color: var(--mp-text);
   min-width: 0;
 }
@@ -3345,7 +3591,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 :where(html[data-mp-active="true"]) .mp-btn-primary:hover {
   background: var(--mp-accent-fill);
-  filter: brightness(1.08);
+  opacity: 0.88;
   color: var(--accent-fg) !important;
 }
 
@@ -3673,7 +3919,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn:hover,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #notice .btn-primary:hover {
-  filter: brightness(1.08);
+  opacity: 0.88;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn:active,

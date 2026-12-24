@@ -20,15 +20,17 @@ Each release's section below is also used as its GitHub release notes (`release.
 
 **Extension: Google Drive videos can be saved even when downloading is turned off.** **Letöltés** now saves the video your player shows, with sound, as one MP4, in the quality you pick. If the owner allows downloading, you still get the original file. This works for videos you can already watch; copy-protected videos are refused. Please respect your school's rules and the author's rights: keep the copies to yourself.
 
-**Extension: the same look as the app.** Moodle pages, the popup, the side panel, the settings and the download page now share the app's colours, rounded corners, line icons and wording.
+**A new look, the same in the app, the extension and on the website.** Everything is laid out like a school timetable.
 
-- Courses have the same colour in the calendar, the deadlines, **Feladatok** and the app.
-- One filled button per screen for the main action; the others are outlined.
-- Course material is a plain list with grey icons instead of boxes inside boxes.
-- **Közelgő határidők** shows the soonest first, with the date and the time left.
+- Every course has its own colour, and only courses have colour. A task is a solid block in its course's colour, with the time in large figures. What you have finished keeps only the outline.
+- The calendar, the deadlines, **Feladatok**, course pages and the app use the same colour for the same course.
+- Buttons and the selected menu item are black on light themes and white on dark ones, unless you set your own accent colour.
+- The deadlines beside the calendar show overdue tasks first, then what is due next, with the date and the time left.
+- The popup is shorter: the settings are now only on the settings page and in **Testreszabás**.
+- New typeface: Archivo, bundled, so nothing is loaded from another server.
 - Themes are now called **Éjfél**, **Fekete (OLED)**, **Catppuccin** and **Világos**. If you set the corner rounding yourself, your value stays.
 
-**New website.** It has the same design, shows the app and the extension with new pictures, and explains how to install each.
+**New website.** It shows the app and the extension with new pictures, and explains how to install each.
 
 **Extension, smaller fixes.**
 

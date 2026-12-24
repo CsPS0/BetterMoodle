@@ -43,19 +43,14 @@
     </div>
   </header>
 
-  <!-- Live Detected Media & Files -->
-  <section class="sp-section" aria-label="Aktív lapon észlelt média és fájlok">
+  <!-- Deadlines -->
+  <section class="sp-section" aria-label="Határidők">
     <div class="sp-section-hdr">
-      <h2 class="sp-section-title">Videók és fájlok</h2>
-      <button type="button" class="btn-icon" id="spRescanBtn" title="Aktív oldal médiafájljainak frissítése" aria-label="Aktív oldal médiafájljainak frissítése">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="23 4 23 10 17 10" />
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-        </svg>
-      </button>
-      <span class="count-badge tabular" id="spMediaCount">0</span>
+      <h2 class="sp-section-title">Határidők</h2>
+      <span class="count-badge tabular" id="spDeadlineCount">0</span>
     </div>
-    <div class="list-group list-scroll" id="spMediaList" role="list"></div>
+    <div class="due-list" id="spDeadlineList"></div>
+    <button type="button" class="btn-compact" id="spTasksBtn" title="Minden kurzus feladatai egy helyen" hidden>Minden feladat</button>
   </section>
 
   <!-- Filterable Course Switcher -->
@@ -80,14 +75,19 @@
     <div class="list-group list-scroll" id="spCourseList" role="list"></div>
   </section>
 
-  <!-- Upcoming Deadlines -->
-  <section class="sp-section" aria-label="Közelgő határidők">
+  <!-- Live Detected Media & Files -->
+  <section class="sp-section" aria-label="Aktív lapon észlelt média és fájlok">
     <div class="sp-section-hdr">
-      <h2 class="sp-section-title">Közelgő határidők</h2>
-      <span class="count-badge tabular" id="spDeadlineCount">0</span>
+      <h2 class="sp-section-title">Videók és fájlok</h2>
+      <button type="button" class="btn-icon" id="spRescanBtn" title="Aktív oldal médiafájljainak frissítése" aria-label="Aktív oldal médiafájljainak frissítése">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+      </button>
+      <span class="count-badge tabular" id="spMediaCount">0</span>
     </div>
-    <div class="list-group list-scroll" id="spDeadlineList" role="list"></div>
-    <button type="button" class="btn-compact" id="spTasksBtn" title="Minden kurzus feladatai egy helyen" hidden>Minden feladat</button>
+    <div class="list-group list-scroll" id="spMediaList" role="list"></div>
   </section>
 
   <footer class="sp-footer">

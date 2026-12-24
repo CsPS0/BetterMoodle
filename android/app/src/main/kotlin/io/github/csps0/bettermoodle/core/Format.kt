@@ -32,6 +32,9 @@ object Format {
         else -> if (date.year == today.year) date.format(monthDay).replaceFirstChar { it.titlecase(hu) } else date.format(DateTimeFormatter.ofPattern("yyyy. MMMM d.", hu))
     }
 
+    /** The first letter or digit of a course's name, for its square and its blocks. */
+    fun letter(name: String) = name.firstOrNull { it.isLetterOrDigit() }?.toString()?.uppercase(hu).orEmpty()
+
     /** Fits a narrow column: "Tegnap", "Dec. 22." */
     fun shortDay(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         if (ChronoUnit.DAYS.between(today, date) in -1..1) day(date, today) else date.format(shortMonthDay).replaceFirstChar { it.titlecase(hu) }

@@ -1,10 +1,8 @@
 package io.github.csps0.bettermoodle.ui.screens
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,19 +46,14 @@ fun CalendarScreen() {
             IconAction(Icons.Left, "Előző hónap") { move(-1) }
             IconAction(Icons.Right, "Következő hónap") { move(1) }
         }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            WeekdayNames()
-            val lead = month.atDay(1).dayOfWeek.value - 1
-            for (week in 0 until (lead + month.lengthOfMonth() + 6) / 7) Row(Modifier.fillMaxWidth()) {
-                for (d in 0..6) {
-                    val n = week * 7 + d - lead + 1
-                    if (n in 1..month.lengthOfMonth()) {
-                        val date = month.atDay(n)
-                        DayCell(date, today, events.data?.get(n).orEmpty(), date == selected, false, Modifier.weight(1f)) { day = date.toEpochDay() }
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
+        val lead = month.atDay(1).dayOfWeek.value - 1
+        DayGrid((lead + month.lengthOfMonth() + 6) / 7) { cell, modifier ->
+            val n = cell - lead + 1
+            if (n in 1..month.lengthOfMonth()) {
+                val date = month.atDay(n)
+                DayCell(date, today, events.data?.get(n).orEmpty(), date == selected, false, 50, modifier) { day = date.toEpochDay() }
+            } else {
+                Spacer(modifier.height(dayHeight(50)))
             }
         }
         LoadedList(events) {

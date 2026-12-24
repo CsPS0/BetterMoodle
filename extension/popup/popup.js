@@ -6,14 +6,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const DEFAULT_VALUES = {
     uiScheme: 'auto',
     theme: 'midnight',
-    density: 'normal',
-    navStyle: 'sidebar',
-    courseNavStyle: 'icons',
-    courseNavBg: '',
     uiScale: 100,
-    autoUnwrap: true,
-    hideCompletion: false,
     cachedCourses: [],
+    cachedDeadlines: [],
     pinnedCourses: [],
     lastMoodleOrigin: '',
     lastMoodleWwwroot: '',
@@ -71,6 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (_) {}
 
   await refreshActiveTabContext();
+  renderDeadlines();
   renderExplorer();
 
   // Bind quick filter & segment tabs
@@ -164,22 +160,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  function isHexColor(str) {
-    return /^#[0-9a-fA-F]{6}$/.test(String(str || '').trim());
-  }
 
   function bindSettingsControls() {
-    ['autoUnwrap', 'hideCompletion'].forEach((id) => {
-      const input = document.getElementById(id);
-      if (!input) return;
-      input.checked = Boolean(settings[id]);
-      input.addEventListener('change', async () => {
-        settings[id] = input.checked;
-        await writeStorage({ [id]: input.checked });
-      });
-    });
-
-    ['uiScheme', 'theme', 'density', 'navStyle', 'courseNavStyle'].forEach((id) => {
+    ['uiScheme', 'theme'].forEach((id) => {
       const select = document.getElementById(id);
       if (!select) return;
       const val = settings[id] || DEFAULT_VALUES[id];
@@ -195,24 +178,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         await writeStorage({ [id]: select.value });
       });
     });
-
-    const THEME_SURFACE = { midnight: '#121215', oled: '#0a0a0c', catppuccin: '#181825', light: '#ffffff' };
-    const cnavPicker = document.getElementById('courseNavBgPicker');
-    const cnavReset = document.getElementById('courseNavBgReset');
-    if (cnavPicker) {
-      cnavPicker.value = isHexColor(settings.courseNavBg) ? settings.courseNavBg : THEME_SURFACE[settings.theme] || THEME_SURFACE.midnight;
-      cnavPicker.addEventListener('input', async (e) => {
-        settings.courseNavBg = e.target.value;
-        await writeStorage({ courseNavBg: e.target.value });
-      });
-    }
-    if (cnavReset) {
-      cnavReset.addEventListener('click', async () => {
-        settings.courseNavBg = '';
-        if (cnavPicker) cnavPicker.value = THEME_SURFACE[settings.theme] || THEME_SURFACE.midnight;
-        await writeStorage({ courseNavBg: '' });
-      });
-    }
 
     const decBtn = document.getElementById('popupScaleDec');
     const incBtn = document.getElementById('popupScaleInc');
@@ -321,6 +286,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
+  // Three rows: what is late and not done, then what is due next.
+  function renderDeadlines() {
+    const now = Math.floor(Date.now() / 1000);
+    // The list is part of the redesign, so without that there is nothing to open.
+    document.getElementById('dueSection').hidden = !moodleRoot() || !settings.overhaulMode;
+    const sorted = [...(settings.cachedDeadlines || [])].filter((d) => d.timesort).sort((a, b) => a.timesort - b.timesort);
+    const coming = sorted.filter((d) => d.timesort >= now);
+    // Many late ones must not hide what is still ahead.
+    const late = sorted.filter((d) => d.timesort < now).slice(coming.length > 0 ? -2 : -3);
+    const next = [...late, ...coming].slice(0, 3);
+    document.getElementById('dueEmpty').hidden = next.length > 0;
+    document.getElementById('dueList').replaceChildren(...next.map((d) => {
+      const row = BetterMoodleTasks.deadlineRow(d, settings.cachedCourses, now);
+      row.addEventListener('click', (e) => {
+        e.preventDefault();
+        chrome.tabs.create({ url: row.href });
+      });
+      return row;
+    }));
+  }
+
   function renderExplorer() {
     const listEl = document.getElementById('explorerList');
     const countEl = document.getElementById('explorerCount');
@@ -370,9 +356,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       main.className = 'row-main';
 
       const iconWrap = document.createElement('span');
-      iconWrap.className = 'row-icon';
+      iconWrap.className = item.kind === 'media' ? 'row-icon' : 'course-tile';
       iconWrap.setAttribute('aria-hidden', 'true');
-      iconWrap.innerHTML = item.kind === 'media' ? getVideoSvg() : getBookSvg();
+      if (item.kind === 'media') {
+        iconWrap.innerHTML = getVideoSvg();
+      } else {
+        iconWrap.dataset.colour = BetterMoodleTasks.colourOf(item.id);
+        iconWrap.textContent = BetterMoodleTasks.letterOf(item.title);
+      }
 
       const textCol = document.createElement('div');
       textCol.className = 'row-text';
@@ -448,10 +439,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function getVideoSvg() {
     return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3" /></svg>';
-  }
-
-  function getBookSvg() {
-    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>';
   }
 
   function getDownloadSvg() {

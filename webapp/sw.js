@@ -12,6 +12,7 @@ const SHELL = [
   './',
   './index.html',
   './app.css',
+  './archivo.woff2',
   './manifest.webmanifest',
   './js/site.js',
   './js/api.js',

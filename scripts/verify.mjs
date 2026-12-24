@@ -255,8 +255,17 @@ else {
     const accents = rule(shadow, 'const SHADOW_ACCENT_TOKENS');
     compare('content.js SHADOW_PALETTES.dark', rule(shadow, 'dark: {'), midnight, accents);
     // The accents there are only a fallback for midnight, so the light copy is read without them.
-    const lightAccents = "'--accent': '#2563eb', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'";
+    const lightAccents = "'--accent': '#12151f', '--mp-accent-fill': '#12151f', '--accent-fg': '#ffffff'";
     compare('content.js SHADOW_PALETTES.light', rule(shadow, 'light: {'), light, lightAccents);
+
+    const courses = (/courseColours = listOf\(([^)]*)\)/.exec(kotlin)?.[1] || '').split(', ').map((c) => `#${c.slice(4).toLowerCase()}`);
+    if (courses.length !== 8) fail('Theme.kt: the eight course colours could not be read');
+    for (const file of [join(EXT, 'content', 'content.css'), join(EXT, 'popup', 'popup.css'), join(EXT, 'sidepanel', 'sidepanel.css'), join(SITE, 'styles.css')]) {
+      const css = readFileSync(file, 'utf8');
+      courses.forEach((colour, i) => {
+        if (!css.includes(`[data-colour="${i}"] { --course: ${colour}; }`)) fail(`${rel(file)}: course colour ${i} is not ${colour}, as in the app`);
+      });
+    }
 
     // What the colour pickers show while nothing is chosen
     const named = { midnight, oled, catppuccin, light };
@@ -266,14 +275,13 @@ else {
       const block = source.slice(start, source.indexOf('};', start));
       for (const [name, palette] of Object.entries(named)) {
         for (const [field, token] of Object.entries(fields)) {
-          const value = new RegExp(`${name}: ${field ? `\\{[^}]*${field}: ` : ''}'(#[0-9a-f]{6})'`).exec(block)?.[1];
+          const value = new RegExp(`${name}: \\{[^}]*${field}: '(#[0-9a-f]{6})'`).exec(block)?.[1];
           const want = palette[TOKENS.indexOf(token)];
-          if (start < 0 || !value || argb(value) !== want) fail(`${file} ${constant}.${name}${field && `.${field}`} is ${value}, but the app has ${want}`);
+          if (start < 0 || !value || argb(value) !== want) fail(`${file} ${constant}.${name}.${field} is ${value}, but the app has ${want}`);
         }
       }
     };
     pickers('options/options.js', 'THEME_COLOURS', { accent: '--accent', bg: '--bg-canvas', surface: '--bg-surface' });
-    pickers('popup/popup.js', 'THEME_SURFACE', { '': '--bg-surface' });
   }
 }
 

@@ -6,21 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,26 +26,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Bm
-import io.github.csps0.bettermoodle.ui.CourseBar
 import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalNav
+import io.github.csps0.bettermoodle.ui.Palette
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.TabTitle
+import io.github.csps0.bettermoodle.ui.TimeBlock
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -110,76 +111,75 @@ private fun Bell(unread: Int) {
 }
 
 @Composable
-fun Quiet(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = Bm.type.bodyMedium, color = Bm.colors.muted)
+fun Quiet(text: String) = Text(text, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = Bm.type.bodyMedium, color = Bm.colors.muted)
 
-/** This week and the next. Each deadline is a bar in its course's colour under its day. */
+/** This week and the next as a timetable. Each deadline is a block of its course's colour under its day. */
 @Composable
 private fun TwoWeeks(byDay: Map<LocalDate, List<Event>>, today: LocalDate, picked: LocalDate?, onPick: (LocalDate) -> Unit) {
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    Column(Modifier.padding(horizontal = 16.dp).background(Bm.colors.surface, RoundedCornerShape(20.dp)).border(1.dp, Bm.colors.line, RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 12.dp)) {
-        WeekdayNames()
-        for (week in 0L..1L) Row(Modifier.fillMaxWidth()) {
-            for (d in 0L..6L) {
-                val date = monday.plusDays(week * 7 + d)
-                DayCell(date, today, byDay[date].orEmpty(), date == picked, date < today, Modifier.weight(1f)) { onPick(date) }
-            }
+    DayGrid(2) { n, modifier ->
+        val date = monday.plusDays(n.toLong())
+        DayCell(date, today, byDay[date].orEmpty(), date == picked, date < today, 66, modifier) { onPick(date) }
+    }
+}
+
+/** Weekday names over rows of seven days, with a strong line on top as on a printed timetable. */
+@Composable
+fun DayGrid(weeks: Int, day: @Composable (Int, Modifier) -> Unit) = Column(Modifier.padding(horizontal = 16.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        for (name in Format.weekdays) Text(name, Modifier.weight(1f), style = Bm.type.labelMedium, color = Bm.colors.muted, textAlign = TextAlign.Center)
+    }
+    HorizontalDivider(thickness = 2.dp, color = Bm.colors.text)
+    val line = Bm.colors.line
+    Column(Modifier.drawBehind { drawRect(line, size = Size(1.dp.toPx(), size.height)) }) {
+        for (week in 0 until weeks) Row(Modifier.fillMaxWidth()) {
+            for (d in 0..6) day(week * 7 + d, Modifier.weight(1f).drawBehind {
+                val w = 1.dp.toPx()
+                drawRect(line, Offset(size.width - w, 0f), Size(w, size.height))
+                drawRect(line, Offset(0f, size.height - w), Size(size.width, w))
+            })
         }
     }
 }
 
+/** A day's height in the grid; it grows with the phone's text size. */
 @Composable
-fun WeekdayNames() = Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-    for (name in Format.weekdays) Text(name, Modifier.weight(1f), style = Bm.type.labelMedium, color = Bm.colors.muted, textAlign = TextAlign.Center)
-}
+fun dayHeight(height: Int) = with(LocalDensity.current) { maxOf(height.dp, height.sp.toDp()) }
 
 @Composable
-fun DayCell(date: LocalDate, today: LocalDate, events: List<Event>, selected: Boolean, dim: Boolean, modifier: Modifier, onClick: () -> Unit) {
+fun DayCell(date: LocalDate, today: LocalDate, events: List<Event>, selected: Boolean, dim: Boolean, height: Int, modifier: Modifier, onClick: () -> Unit) {
     val colors = Bm.colors
     val label = Format.longDay(date, today) + if (events.isEmpty()) ", nincs esemény" else ", ${events.size} esemény"
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(if (selected) colors.hover else Color.Transparent).clickable(onClick = onClick)
+        modifier.height(dayHeight(height)).clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected }
-            .heightIn(min = 58.dp).padding(vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .then(if (selected) Modifier.border(3.dp, colors.text) else Modifier).padding(if (selected) 4.dp else 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(Modifier.size(30.dp).background(if (date == today) colors.accentFill else Color.Transparent, CircleShape), Alignment.Center) {
-            Text(
-                "${date.dayOfMonth}", style = if (date == today) Bm.type.labelLarge else Bm.type.bodyMedium,
-                color = if (date == today) colors.onAccent else if (dim) colors.muted else colors.text,
-            )
+        Box(Modifier.fillMaxWidth().background(if (date == today) colors.accentFill else Color.Transparent), Alignment.Center) {
+            Text("${date.dayOfMonth}", style = dayNumber(), color = if (date == today) colors.onAccent else if (dim) colors.muted else colors.text)
         }
-        Spacer(Modifier.height(3.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (e in events.take(3)) Box(Modifier.width(20.dp).height(4.dp).background(colors.course(e.courseId).copy(alpha = if (dim) 0.45f else 1f), CircleShape))
+        val shown = events.take(3)
+        for (e in shown) Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(2.dp)).background(colors.course(e.courseId)), Alignment.Center) {
+            // Three in a day leave no room for letters; the row below the grid has them.
+            if (shown.size < 3 && e.courseName.isNotEmpty()) Text(
+                Format.letter(e.courseName), Modifier.wrapContentHeight(unbounded = true),
+                style = if (shown.size == 1) dayNumber() else Bm.type.labelSmall.copy(fontWeight = FontWeight.ExtraBold), color = Palette.onCourse,
+            )
         }
     }
 }
+
+@Composable
+private fun dayNumber() = Bm.type.displaySmall.copy(fontSize = 16.sp, lineHeight = 19.sp)
 
 @Composable
 fun EventRow(event: Event, now: Long, showDay: Boolean = false) {
     val nav = LocalNav.current
-    val late = event.time < now
-    Row(
-        Modifier.fillMaxWidth()
-            .clickable {
-                when {
-                    event.cmid != null -> nav.go("module/${event.courseId}/${event.cmid}")
-                    event.url != null -> nav.link(event.url)
-                }
-            }
-            .padding(start = 20.dp, end = 16.dp, top = 9.dp, bottom = 9.dp).height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.width(if (showDay) 78.dp else 46.dp)) {
-            if (showDay) Text(Format.shortDay(Format.date(event.time)), style = Bm.type.bodySmall, color = Bm.colors.danger, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(Format.time(event.time), style = Bm.type.bodySmall, color = if (late && showDay) Bm.colors.danger else Bm.colors.secondary)
+    TimeBlock(event.courseId, event.name, event.courseName, time = Format.time(event.time), day = if (showDay) Format.shortDay(Format.date(event.time)) else "", state = if (event.time < now) "Lejárt" else "") {
+        when {
+            event.cmid != null -> nav.go("module/${event.courseId}/${event.cmid}")
+            event.url != null -> nav.link(event.url)
         }
-        CourseBar(event.courseId)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
-            Text(event.name, style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (event.courseName.isNotEmpty()) Text(event.courseName, style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (event.module.isNotEmpty()) Icon(Icons.module(event.module), null, Modifier.padding(start = 8.dp).size(18.dp), tint = Bm.colors.muted)
     }
 }

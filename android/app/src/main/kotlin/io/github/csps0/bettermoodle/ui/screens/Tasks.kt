@@ -1,41 +1,25 @@
 package io.github.csps0.bettermoodle.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.ui.Bm
-import io.github.csps0.bettermoodle.ui.CourseBar
+import io.github.csps0.bettermoodle.ui.Choice
 import io.github.csps0.bettermoodle.ui.Empty
 import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
@@ -44,6 +28,7 @@ import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.TabTitle
+import io.github.csps0.bettermoodle.ui.TimeBlock
 import io.github.csps0.bettermoodle.ui.rememberTasks
 
 private enum class Show(val label: String) { All("Mind"), Open("Teendő"), Past("Korábbi") }
@@ -61,19 +46,14 @@ fun TasksScreen() {
         TabTitle("Feladatok")
         val all = tasks.data.orEmpty()
         if (all.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = 20.dp)) {
+            Box(Modifier.padding(horizontal = 16.dp)) {
                 Field(query, { query = it }, "Feladat vagy kurzus keresése", trailing = {
                     if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                     else IconAction(Icons.Close, "Keresés törlése") { query = "" }
                 })
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (s in Show.entries) FilterChip(
-                    show == s, { show = s }, { Text("${s.label} (${all.count { s.has(it, now) }})", style = Bm.type.bodySmall) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        labelColor = Bm.colors.secondary, selectedContainerColor = Bm.colors.accentFill, selectedLabelColor = Bm.colors.onAccent,
-                    ),
-                )
+            Box(Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)) {
+                Choice(Show.entries.map { s -> s to "${s.label} (${all.count { s.has(it, now) }})" }, show) { show = it }
             }
         }
         LoadedList(tasks) {
@@ -117,23 +97,8 @@ private fun TaskRow(t: Task, part: Tasks.Part, now: Long) {
         }
     }
     val time = if (part == Tasks.Part.Later) a.opens else t.due
-    Row(
-        Modifier.fillMaxWidth().clickable { nav.go("module/${a.courseId}/${a.cmid}") }.heightIn(min = 60.dp)
-            .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 9.dp).height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CourseBar(a.courseId)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
-            Text(a.name, style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (a.courseName.isNotEmpty()) Text(a.courseName, style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Column(Modifier.padding(start = 12.dp).widthIn(max = 130.dp), horizontalAlignment = Alignment.End) {
-            if (time > 0) {
-                val day = Format.listDay(Format.date(time))
-                Text(if (part == Tasks.Part.Coming || part == Tasks.Part.Later) "$day ${Format.time(time)}" else day, style = Bm.type.bodySmall, color = Bm.colors.secondary, textAlign = TextAlign.End)
-            }
-            if (state.isNotEmpty()) Text(state, style = Bm.type.bodySmall, color = tone, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    TimeBlock(
+        a.courseId, a.name, a.courseName, time = if (time > 0 && part != Tasks.Part.Past) Format.time(time) else "",
+        day = if (time > 0) Format.listDay(Format.date(time)) else "", state = state, stateColour = tone, done = t.work == Work.Graded || t.work == Work.HandedIn,
+    ) { nav.go("module/${a.courseId}/${a.cmid}") }
 }

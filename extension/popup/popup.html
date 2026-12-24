@@ -27,13 +27,6 @@
     </div>
 
     <div class="top-actions">
-      <button type="button" class="btn-icon" id="tasksBtn" title="Feladatok: minden kurzus feladatai egy helyen" aria-label="Feladatok" hidden>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="3" width="6" height="4" />
-          <path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" />
-          <path d="m8.5 14.5 2.5 2.5 4.5-5" />
-        </svg>
-      </button>
       <button type="button" class="btn-icon" id="signOutBtn" title="Kijelentkezés a Moodle fiókból" aria-label="Kijelentkezés a Moodle fiókból" disabled>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -52,7 +45,17 @@
     </div>
   </header>
 
-  <!-- Core Control 2: Live media/files + course quick filter & status list -->
+  <!-- Core Control 2: what is due next, and the way to every task -->
+  <section class="due" id="dueSection" aria-labelledby="dueTitle" hidden>
+    <div class="due-head">
+      <h2 class="due-title" id="dueTitle">Határidők</h2>
+      <button type="button" class="btn-outline" id="tasksBtn" title="Minden kurzus feladatai egy helyen">Minden feladat</button>
+    </div>
+    <p class="due-empty" id="dueEmpty">Nincs közelgő határidőd.</p>
+    <div class="due-list" id="dueList"></div>
+  </section>
+
+  <!-- Core Control 3: Live media/files + course quick filter & status list -->
   <section class="quick-explorer" aria-label="Gyors elérés és aktív média">
     <div class="explorer-toolbar">
       <div class="search-box">
@@ -81,7 +84,7 @@
     <div class="explorer-list" id="explorerList" role="list" aria-label="Média és kurzus lista"></div>
   </section>
 
-  <!-- Core Control 3: Compact grouped 1px-bordered settings -->
+  <!-- Core Control 4: the settings that change most often; the rest are on the options page -->
   <section aria-label="Gyors beállítások">
     <div class="settings-group">
       <div class="settings-row">
@@ -107,67 +110,12 @@
       </div>
 
       <div class="settings-row">
-        <div class="row-pair">
-          <div class="field-inline">
-            <label for="density" class="field-label" title="Naptár és listák sűrűsége">Sűrűség</label>
-            <select id="density" class="compact-select" aria-label="Felület sűrűsége">
-              <option value="normal">Normál</option>
-              <option value="compact">Kompakt</option>
-            </select>
-          </div>
-          <div class="field-inline">
-            <label for="navStyle" class="field-label" title="A menü helye a Moodle oldalon">Menü</label>
-            <select id="navStyle" class="compact-select" aria-label="Navigációs sáv típusa">
-              <option value="sidebar">Oldalsáv</option>
-              <option value="topbar">Felső sáv</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-row">
-        <div class="row-pair">
-          <div class="field-inline">
-            <label for="courseNavStyle" class="field-label" title="A kurzusok menüsorának elemei">Kurzusmenü</label>
-            <select id="courseNavStyle" class="compact-select" aria-label="Kurzus navigáció stílusa">
-              <option value="icons">Ikonok</option>
-              <option value="both">Mindkettő</option>
-              <option value="text">Szöveg</option>
-            </select>
-          </div>
-          <div class="field-inline">
-            <label for="courseNavBgPicker" class="field-label" title="A kurzusok menüsorának háttérszíne">Színe</label>
-            <div class="color-mini-pair">
-              <input type="color" id="courseNavBgPicker" class="compact-color" value="#121215" aria-label="Kurzus navigációs sáv színe" />
-              <button type="button" class="btn-mini-reset" id="courseNavBgReset" title="Vissza az eredeti színre">Alap</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-row">
         <span class="field-label" title="A Moodle oldal nagyítása vagy kicsinyítése (85% és 125% között)">Méret</span>
         <div class="scale-stepper" role="group" aria-label="Felület méret beállítása">
           <button type="button" class="scale-btn" id="popupScaleDec" aria-label="Felület kicsinyítése" title="Kisebb (-5%)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
           <span class="scale-value tabular" id="popupScaleVal" title="Aktuális nagyítás">100%</span>
           <button type="button" class="scale-btn" id="popupScaleInc" aria-label="Felület nagyítása" title="Nagyobb (+5%)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
         </div>
-      </div>
-
-      <div class="settings-row">
-        <label for="autoUnwrap" class="field-label">Videók és mappák kibontása helyben</label>
-        <span class="switch">
-          <input type="checkbox" id="autoUnwrap" />
-          <span class="switch-track"></span>
-        </span>
-      </div>
-
-      <div class="settings-row">
-        <label for="hideCompletion" class="field-label">Teljesítési feltételek elrejtése</label>
-        <span class="switch">
-          <input type="checkbox" id="hideCompletion" />
-          <span class="switch-track"></span>
-        </span>
       </div>
     </div>
   </section>
@@ -211,6 +159,7 @@
     </div>
   </footer>
 
+  <script src="../content/tasks.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

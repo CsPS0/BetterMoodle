@@ -3,22 +3,20 @@ package io.github.csps0.bettermoodle.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +39,7 @@ import io.github.csps0.bettermoodle.core.Section
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Bm
 import io.github.csps0.bettermoodle.ui.Chevron
-import io.github.csps0.bettermoodle.ui.CourseBar
+import io.github.csps0.bettermoodle.ui.CourseTile
 import io.github.csps0.bettermoodle.ui.Empty
 import io.github.csps0.bettermoodle.ui.FileRow
 import io.github.csps0.bettermoodle.ui.IconAction
@@ -50,6 +48,7 @@ import io.github.csps0.bettermoodle.ui.ItemRow
 import io.github.csps0.bettermoodle.ui.Line
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
+import io.github.csps0.bettermoodle.ui.LocalCourse
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
@@ -68,7 +67,7 @@ fun CoursesScreen() {
 
     Column {
         TabTitle("Kurzusok")
-        if ((courses.data?.size ?: 0) > 5) Box(Modifier.padding(horizontal = 20.dp)) {
+        if ((courses.data?.size ?: 0) > 5) Box(Modifier.padding(horizontal = 16.dp)) {
             Field(query, { query = it }, "Kurzus keresése", trailing = {
                 if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                 else IconAction(Icons.Close, "Keresés törlése") { query = "" }
@@ -102,24 +101,20 @@ fun CoursesScreen() {
 fun CourseRow(course: Course) {
     val nav = LocalNav.current
     Row(
-        Modifier.fillMaxWidth().clickable { nav.go("course/${course.id}") }.heightIn(min = 64.dp)
-            .padding(start = 20.dp, end = 16.dp, top = 9.dp, bottom = 9.dp).height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().clickable { nav.go("course/${course.id}") }.heightIn(min = 60.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CourseBar(course.id)
+        CourseTile(course.id, course.name)
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
-            Text(course.name, style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f)) {
+            Text(course.name, style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (course.shortName.isNotEmpty() && course.shortName != course.name) {
                 Text(course.shortName, style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (course.favourite) Icon(Icons.Star, "Kedvenc", Modifier.padding(start = 8.dp).size(16.dp), tint = Bm.colors.warning)
-        if (course.progress != null) Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${course.progress}%", style = Bm.type.bodySmall, color = Bm.colors.secondary)
-            Spacer(Modifier.width(8.dp))
-            CircularProgressIndicator({ course.progress / 100f }, Modifier.size(18.dp), color = Bm.colors.course(course.id), trackColor = Bm.colors.hover, strokeWidth = 3.dp, gapSize = 0.dp)
-        }
+        if (course.progress != null) Text("${course.progress}%", Modifier.padding(start = 12.dp), style = Bm.type.titleMedium, color = Bm.colors.text)
     }
 }
 
@@ -131,13 +126,15 @@ fun CourseScreen(courseId: Long, startTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val hasGrades = session.has("gradereport_user_get_grade_items")
 
-    Screen(course?.name ?: "Kurzus") {
-        if (hasGrades) SecondaryTabRow(tab, containerColor = Bm.colors.canvas, contentColor = Bm.colors.text, divider = { Line(0) }) {
-            listOf("Tananyag", "Jegyek").forEachIndexed { i, label ->
-                Tab(tab == i, { tab = i }, text = { Text(label, style = Bm.type.labelLarge) }, unselectedContentColor = Bm.colors.muted)
+    CompositionLocalProvider(LocalCourse provides courseId) {
+        Screen(course?.name ?: "Kurzus") {
+            if (hasGrades) SecondaryTabRow(tab, containerColor = Bm.colors.canvas, contentColor = Bm.colors.text, divider = { Line(0) }) {
+                listOf("Tananyag", "Jegyek").forEachIndexed { i, label ->
+                    Tab(tab == i, { tab = i }, text = { Text(label, style = Bm.type.labelLarge) }, unselectedContentColor = Bm.colors.muted)
+                }
             }
+            if (tab == 0) CourseContents(courseId) else Grades(courseId)
         }
-        if (tab == 0) CourseContents(courseId) else Grades(courseId)
     }
 }
 
@@ -152,7 +149,7 @@ private fun CourseContents(courseId: Long) {
         val all = sections.data.orEmpty()
         if (all.isEmpty()) item { Empty("Ez a kurzus még üres", "Amit a tanár feltölt, itt jelenik meg.") }
         if (all.sumOf { it.modules.size } > 12) item(key = "search") {
-            Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+            Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                 Field(query, { query = it }, "Keresés a kurzusban", trailing = {
                     if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                     else IconAction(Icons.Close, "Keresés törlése") { query = "" }
@@ -174,14 +171,14 @@ private fun CourseContents(courseId: Long) {
 
 private fun LazyListScope.section(courseId: Long, section: Section, open: Boolean, onToggle: () -> Unit) {
     item(key = "s${section.id}") {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Becsukás" else "Kinyitás", onClick = onToggle).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Becsukás" else "Kinyitás", onClick = onToggle).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(section.name.ifEmpty { "Szakasz" }, Modifier.weight(1f), style = Bm.type.titleMedium, color = Bm.colors.text)
             Icon(if (open) Icons.Down else Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
         }
     }
     if (!open) return
     if (Html.toText(section.summary).isNotEmpty() || Html.hasMedia(section.summary)) item(key = "t${section.id}") {
-        RichText(section.summary, section.name, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+        RichText(section.summary, section.name, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     items(section.modules.size, key = { "m${section.modules[it].id}" }) { ModuleRow(courseId, section.modules[it]) }
     item(key = "e${section.id}") { Line(0) }
@@ -191,7 +188,7 @@ private fun LazyListScope.section(courseId: Long, section: Section, open: Boolea
 private fun ModuleRow(courseId: Long, m: Module) {
     val nav = LocalNav.current
     if (m.type == "label") {
-        RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         return
     }
     val dates = m.dates.map { (label, time) -> "${label.trimEnd(':')}: ${Format.dateTime(time)}" }
@@ -257,8 +254,8 @@ private fun Grades(courseId: Long) {
         val total = all.firstOrNull { it.isTotal && hasGrade(it) }
         if (all.none(::hasGrade)) item { Empty("Még nincs jegyed", "Az értékelt feladatok itt jelennek meg.") }
         if (total != null) item(key = "total") {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.Bottom) {
-                Text(total.grade, style = Bm.type.headlineMedium, color = Bm.colors.text)
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
+                Text(total.grade, style = Bm.type.displayMedium, color = Bm.colors.text)
                 Spacer(Modifier.width(10.dp))
                 Text(listOf(total.name, total.percentage.takeIf { it != "-" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(", "), Modifier.padding(bottom = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
             }
@@ -266,12 +263,12 @@ private fun Grades(courseId: Long) {
         val rows = all.filter { !it.isTotal }
         if (rows.any(::hasGrade)) items(rows.size) { i ->
             val g = rows[i]
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(g.name, Modifier.weight(1f), style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(if (hasGrade(g)) g.grade else "Nincs", Modifier.padding(start = 12.dp), style = if (hasGrade(g)) Bm.type.labelLarge else Bm.type.bodySmall, color = if (hasGrade(g)) Bm.colors.text else Bm.colors.muted)
+                    Text(g.name, Modifier.weight(1f), style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (hasGrade(g)) g.grade else "Még nincs jegy", Modifier.padding(start = 12.dp), style = if (hasGrade(g)) Bm.type.titleLarge else Bm.type.bodySmall, color = if (hasGrade(g)) Bm.colors.text else Bm.colors.muted)
                 }
-                if (g.range.isNotEmpty() && hasGrade(g)) Text("Tartomány: ${g.range}", style = Bm.type.bodySmall, color = Bm.colors.muted)
+                if (g.range.isNotEmpty() && hasGrade(g)) Text("Adható: ${g.range}", style = Bm.type.bodySmall, color = Bm.colors.muted)
                 if (g.feedback.isNotEmpty()) Text(g.feedback, Modifier.padding(top = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.secondary)
             }
             Line()

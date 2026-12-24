@@ -197,6 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const countEl = document.getElementById('spMediaCount');
     countEl.textContent = String(pageMedia.length);
     listEl.innerHTML = '';
+    listEl.classList.toggle('is-empty', pageMedia.length === 0);
 
     if (pageMedia.length === 0) {
       const empty = document.createElement('div');
@@ -334,8 +335,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       actions.appendChild(pinBtn);
-      row.appendChild(main);
-      row.appendChild(actions);
+      const tile = document.createElement('span');
+      tile.className = 'course-tile';
+      tile.dataset.colour = BetterMoodleTasks.colourOf(course.id);
+      tile.setAttribute('aria-hidden', 'true');
+      tile.textContent = BetterMoodleTasks.letterOf(course.title);
+      row.append(tile, main, actions);
       listEl.appendChild(row);
     });
   }
@@ -356,58 +361,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    deadlines.forEach((d) => {
-      const row = document.createElement('div');
-      row.className = 'list-row';
-      row.setAttribute('role', 'listitem');
-
-      const main = document.createElement('div');
-      main.className = 'row-main';
-
-      const link = document.createElement('a');
-      link.className = 'row-title-link';
-      link.href = d.url || d.actionUrl || '#';
-      link.textContent = d.name || 'Feladat';
-      link.title = d.name || 'Feladat';
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const target = d.actionUrl && d.actionUrl !== '#' ? d.actionUrl : d.url;
-        if (target && target !== '#') chrome.tabs.create({ url: target });
-      });
-
-      const meta = document.createElement('span');
-      meta.className = 'row-meta';
-      meta.textContent = d.courseName || 'Határidő';
-      meta.title = d.courseName || 'Határidő';
-
-      main.appendChild(link);
-      main.appendChild(meta);
-
-      const bar = document.createElement('span');
-      bar.className = 'course-bar';
-      bar.setAttribute('aria-hidden', 'true');
-      const courseId = d.courseId || (state.cachedCourses || []).find((c) => c.title === d.courseName)?.id;
-      if (courseId) bar.dataset.colour = BetterMoodleTasks.colourOf(courseId);
-      row.appendChild(bar);
-      row.appendChild(main);
-
-      if (d.timesort) {
-        const date = new Date(d.timesort * 1000);
-        const now = Math.floor(Date.now() / 1000);
-        const remaining = d.timesort - now;
-        const side = document.createElement('span');
-        side.className = 'row-side';
-        side.title = date.toLocaleString('hu-HU');
-        const day = document.createElement('span');
-        day.textContent = BetterMoodleTasks.dayOf(d.timesort, now);
-        const left = document.createElement('span');
-        left.textContent = remaining < 0 ? 'Lejárt' : BetterMoodleTasks.timeLeft(remaining);
-        if (remaining < 86400) left.className = remaining < 0 ? 'urgent' : 'soon';
-        side.append(day, left);
-        row.appendChild(side);
-      }
-      listEl.appendChild(row);
-    });
+    const now = Math.floor(Date.now() / 1000);
+    const late = deadlines.filter((d) => d.timesort && d.timesort < now);
+    for (const [title, items] of [['Lejárt, még nincs kész', late], ['Közelgő', deadlines.filter((d) => d.timesort && d.timesort >= now)]]) {
+      if (items.length === 0) continue;
+      const heading = document.createElement('h3');
+      heading.className = items === late ? 'due-part late' : 'due-part';
+      heading.textContent = title;
+      listEl.append(heading, ...items.map((d) => {
+        const row = BetterMoodleTasks.deadlineRow(d, state.cachedCourses, now);
+        row.addEventListener('click', (e) => {
+          e.preventDefault();
+          chrome.tabs.create({ url: row.href });
+        });
+        return row;
+      }));
+    }
   }
 
   async function triggerDownload(url, filename, title) {

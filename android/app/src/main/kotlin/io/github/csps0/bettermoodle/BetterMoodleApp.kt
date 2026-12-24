@@ -5,6 +5,7 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -53,6 +54,9 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
 
     /** A video fills the screen: the shell hides the system bars. */
     var fullscreen by mutableStateOf(false)
+
+    /** How many title bars in a course's colour are on the screen; two while one screen slides over another. */
+    var colouredBars by mutableIntStateOf(0)
 
     /** Shown on the sign-in screen: why the app went back there, or what went wrong. */
     var signInMessage by mutableStateOf<String?>(null)

@@ -65,7 +65,7 @@ fun NotificationsScreen(loaded: Loaded<List<Notification>>) {
                     loaded.refresh()
                 }
             }) { Text("Mind olvasott", style = Bm.type.labelLarge, color = Bm.colors.accent) }
-            }
+        }
     }) {
         LoadedList(loaded) {
             val all = loaded.data.orEmpty()
@@ -79,7 +79,7 @@ fun NotificationsScreen(loaded: Loaded<List<Notification>>) {
                         if (!n.read && !expanded && session.has("core_message_mark_notification_read")) scope.launch {
                             if (attempt(app, nav) { app.api.call("core_message_mark_notification_read", mapOf("notificationid" to n.id)) }) loaded.refresh()
                         }
-                    }.padding(horizontal = 20.dp, vertical = 12.dp),
+                    }.padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (!n.read) Box(Modifier.padding(end = 10.dp).size(8.dp).background(Bm.colors.accent, CircleShape))
@@ -107,15 +107,15 @@ fun ProfileScreen() {
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
         TabTitle(session.fullName.ifEmpty { "Profil" })
-        Text(session.siteName, Modifier.padding(horizontal = 20.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
-        Text(session.site.removePrefix("https://"), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
+        Text(session.siteName, Modifier.padding(horizontal = 16.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+        Text(session.site.removePrefix("https://"), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
         if (session.has("gradereport_overview_get_course_grades")) ItemRow("Jegyeim", icon = Icons.Chart, onClick = { nav.go("grades") }) { Chevron() }
         ItemRow("Letöltött fájlok", icon = Icons.Download, onClick = { nav.go("downloads") }) { Chevron() }
         ItemRow("Moodle weboldal", subtitle = "Üzenetek, tesztek és minden más", icon = Icons.Globe, onClick = { nav.go(webRoute("${session.site}/my/", session.siteName)) }) { Chevron() }
         Line()
         ItemRow("Megjelenés", subtitle = app.theme.label, icon = Icons.Theme, onClick = { pickTheme = true }) { Chevron() }
         ItemRow("Kijelentkezés", icon = Icons.SignOut, onClick = { confirmOut = true })
-        Text("BetterMoodle ${BuildConfig.VERSION_NAME}", Modifier.padding(20.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
+        Text("BetterMoodle ${BuildConfig.VERSION_NAME}", Modifier.padding(16.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
     }
 
     if (pickTheme) AlertDialog(
@@ -155,7 +155,7 @@ fun AllGradesScreen() = Screen("Jegyeim") {
             val grade = grades.data?.get(rows[i].id).orEmpty()
             val none = grade.isEmpty() || grade == "-"
             ItemRow(rows[i].name, onClick = { nav.go("course/${rows[i].id}?tab=1") }) {
-                Text(if (none) "Nincs" else grade, style = if (none) Bm.type.bodySmall else Bm.type.titleMedium, color = if (none) Bm.colors.muted else Bm.colors.text)
+                Text(if (none) "Még nincs jegy" else grade, style = if (none) Bm.type.bodySmall else Bm.type.titleLarge, color = if (none) Bm.colors.muted else Bm.colors.text)
                 Chevron()
             }
         }

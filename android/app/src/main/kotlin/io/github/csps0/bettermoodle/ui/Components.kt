@@ -1,16 +1,18 @@
 package io.github.csps0.bettermoodle.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,12 +20,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,8 +39,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +55,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +64,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -66,11 +75,11 @@ import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.RemoteFile
+import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Query
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.data.TaskLoader
-import io.github.csps0.bettermoodle.core.Task
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -204,21 +213,25 @@ fun LoadedList(
 }
 
 @Composable
-private fun Skeleton() = Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).semantics { contentDescription = "Betöltés" }) {
+private fun Skeleton() = Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { contentDescription = "Betöltés" }) {
     repeat(6) { i ->
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).background(Bm.colors.elevated, RoundedCornerShape(10.dp)))
+            Box(Modifier.size(40.dp).background(Bm.colors.elevated, Bm.shape))
             Spacer(Modifier.width(14.dp))
             Column {
-                Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.7f else 0.5f).height(14.dp).background(Bm.colors.elevated, CircleShape))
+                Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.7f else 0.5f).height(14.dp).background(Bm.colors.elevated, Bm.shape))
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(0.35f).height(11.dp).background(Bm.colors.elevated, CircleShape))
+                Box(Modifier.fillMaxWidth(0.35f).height(11.dp).background(Bm.colors.elevated, Bm.shape))
             }
         }
     }
 }
 
 // ---- Structure --------------------------------------------------------------------------------
+
+/** The course a screen belongs to; its title bar takes the course's colour. */
+val LocalCourse = compositionLocalOf { 0L }
+private val LocalIconTint = compositionLocalOf<Color?> { null }
 
 /** A pushed screen: title bar with a way back. */
 @Composable
@@ -232,18 +245,32 @@ fun Screen(title: String, actions: @Composable RowScope.() -> Unit = {}, content
 @Composable
 fun TitleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     val nav = LocalNav.current
-    TopAppBar(
-        title = { Text(title, style = Bm.type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { IconAction(Icons.Back, "Vissza") { nav.back() } },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Bm.colors.canvas, scrolledContainerColor = Bm.colors.canvas),
-    )
+    val course = LocalCourse.current
+    val coloured = course > 0
+    if (coloured) {
+        val app = LocalApp.current
+        // The phone's own icons stand on the bar too, and need to be dark there in every theme.
+        DisposableEffect(app) {
+            app.colouredBars++
+            onDispose { app.colouredBars-- }
+        }
+    }
+    val ground = if (coloured) Bm.colors.course(course) else Bm.colors.canvas
+    val ink = if (coloured) Palette.onCourse else Bm.colors.text
+    CompositionLocalProvider(LocalIconTint provides if (coloured) ink else null) {
+        TopAppBar(
+            title = { Text(title, style = Bm.type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = { IconAction(Icons.Back, "Vissza") { nav.back() } },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = ground, scrolledContainerColor = ground, titleContentColor = ink),
+        )
+    }
 }
 
 /** The large title that opens each main tab. */
 @Composable
 fun TabTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
+    Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(text, Modifier.weight(1f).semantics { heading() }, style = Bm.type.headlineMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -252,7 +279,7 @@ fun TabTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) = Row
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Bm.colors.text, trailing: String? = null) = Row(
-    modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
+    modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(text, Modifier.weight(1f).semantics { heading() }, style = Bm.type.titleMedium, color = color)
@@ -260,7 +287,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Bm.
 }
 
 @Composable
-fun Line(start: Int = 20) = HorizontalDivider(Modifier.padding(start = start.dp), color = Bm.colors.line)
+fun Line(start: Int = 16) = HorizontalDivider(Modifier.padding(start = start.dp), color = Bm.colors.line)
 
 /** The standard list row: icon, one or two lines, something at the end. */
 @Composable
@@ -277,7 +304,7 @@ fun ItemRow(
 ) = Row(
     modifier.fillMaxWidth()
         .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-        .heightIn(min = 60.dp).padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        .heightIn(min = 60.dp).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (icon != null) {
@@ -285,7 +312,7 @@ fun ItemRow(
         Spacer(Modifier.width(16.dp))
     }
     Column(Modifier.weight(1f)) {
-        Text(title, style = Bm.type.bodyMedium, color = if (enabled) Bm.colors.text else Bm.colors.muted, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+        Text(title, style = Bm.type.titleSmall, color = if (enabled) Bm.colors.text else Bm.colors.muted, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
         if (!subtitle.isNullOrEmpty()) {
             Text(subtitle, Modifier.padding(top = 2.dp), style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -298,12 +325,12 @@ fun ItemRow(
 fun RowScope.Chevron() = Icon(Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
 
 @Composable
-fun IconAction(icon: ImageVector, label: String, tint: Color = Bm.colors.secondary, enabled: Boolean = true, onClick: () -> Unit) =
+fun IconAction(icon: ImageVector, label: String, tint: Color = LocalIconTint.current ?: Bm.colors.secondary, enabled: Boolean = true, onClick: () -> Unit) =
     IconButton(onClick, enabled = enabled) { Icon(icon, label, Modifier.size(22.dp), tint = if (enabled) tint else Bm.colors.muted) }
 
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled && !busy, shape = RoundedCornerShape(12.dp)) {
+    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled && !busy, shape = Bm.shape) {
         when {
             busy -> CircularProgressIndicator(Modifier.size(18.dp), color = Bm.colors.secondary, strokeWidth = 2.dp)
             icon != null -> Icon(icon, null, Modifier.size(18.dp))
@@ -314,7 +341,7 @@ fun MainButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? =
 
 @Composable
 fun SideButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) =
-    OutlinedButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+    OutlinedButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Bm.shape, border = BorderStroke(1.dp, if (enabled) Bm.colors.lineStrong else Bm.colors.line), contentPadding = PaddingValues(horizontal = 16.dp)) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) Bm.colors.secondary else Bm.colors.muted)
             Spacer(Modifier.width(8.dp))
@@ -324,8 +351,8 @@ fun SideButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? =
 
 @Composable
 fun Notice(text: String, icon: ImageVector = Icons.Alert, tint: Color = Bm.colors.warning) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-        .background(Bm.colors.elevated, RoundedCornerShape(12.dp)).padding(14.dp),
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        .background(Bm.colors.elevated, Bm.shape).padding(14.dp),
 ) {
     Icon(icon, null, Modifier.size(18.dp).padding(top = 1.dp), tint = tint)
     Spacer(Modifier.width(10.dp))
@@ -342,10 +369,56 @@ fun Empty(title: String, text: String, action: String? = null, onAction: () -> U
     if (action != null) SideButton(action, Modifier.padding(top = 8.dp), onClick = onAction)
 }
 
-/** The course's own colour as an upright bar: the mark that ties lists, strip and calendar together. */
+/** A course as a square of its colour with its first letter. */
 @Composable
-fun CourseBar(courseId: Long, modifier: Modifier = Modifier) =
-    Box(modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Bm.colors.course(courseId)))
+fun CourseTile(courseId: Long, name: String, modifier: Modifier = Modifier) =
+    Box(modifier.size(40.dp).background(Bm.colors.course(courseId), Bm.shape), Alignment.Center) {
+        Text(Format.letter(name), Modifier.clearAndSetSemantics {}, style = Bm.type.titleLarge, color = Palette.onCourse)
+    }
+
+/**
+ * One deadline as a block of the timetable. It is filled with the course's colour while there is
+ * something to do; what is [done] keeps only the outline. The words carry the same, for eyes that
+ * cannot tell the colours apart.
+ */
+@Composable
+fun TimeBlock(
+    courseId: Long, title: String, course: String, modifier: Modifier = Modifier, time: String = "",
+    day: String = "", state: String = "", stateColour: Color = Bm.colors.text, done: Boolean = false, onClick: () -> Unit,
+) {
+    val colour = Bm.colors.course(courseId)
+    val ink = if (done) Bm.colors.text else Palette.onCourse
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.5.dp).clip(Bm.shape)
+            .then(if (done) Modifier.border(2.dp, colour, Bm.shape) else Modifier.background(colour))
+            .clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (time.isNotEmpty()) Text(time, Modifier.widthIn(min = 62.dp).padding(end = 12.dp), style = Bm.type.displaySmall, color = ink, maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Bm.type.labelLarge, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (course.isNotEmpty()) Text(course, Modifier.padding(top = 2.dp), style = Bm.type.bodySmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (day.isNotEmpty() || state.isNotEmpty()) FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (day.isNotEmpty()) Text(day, style = Bm.type.bodySmall, color = ink)
+                if (state.isNotEmpty()) Text(state, style = Bm.type.bodySmall, fontWeight = FontWeight.Bold, color = if (done) stateColour else ink)
+            }
+        }
+    }
+}
+
+/** One choice out of a few, side by side. */
+@Composable
+fun <T> Choice(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = Modifier, onChoose: (T) -> Unit) =
+    Row(modifier.border(2.dp, Bm.colors.accentFill, Bm.shape).clip(Bm.shape).selectableGroup()) {
+        for ((value, label) in options) {
+            val on = value == chosen
+            Box(
+                Modifier.background(if (on) Bm.colors.accentFill else Color.Transparent).selectable(on, role = Role.Tab) { onChoose(value) }
+                    .heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                Alignment.Center,
+            ) { Text(label, style = Bm.type.labelLarge, color = if (on) Bm.colors.onAccent else Bm.colors.text, maxLines = 1) }
+        }
+    }
 
 /** Teacher-written HTML as text with working links, also to embedded pages. Pictures and tables open in the page view. */
 @Composable
@@ -366,7 +439,7 @@ fun RichText(html: String, title: String, modifier: Modifier = Modifier) {
             Text(
                 "Megnyitás képekkel és táblázatokkal",
                 Modifier.clickable { nav.go("html/${app.keepPage(title, html)}") }.padding(vertical = 10.dp),
-                style = Bm.type.bodySmall, color = link,
+                style = Bm.type.bodySmall, color = link, textDecoration = TextDecoration.Underline,
             )
         }
     }

@@ -51,6 +51,8 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 
 - Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity). `scripts/verify.mjs` enforces this.
 - The colours are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs.
+- The look is a timetable. There is no accent colour: buttons, the chosen tab and today are filled with the text colour. Only courses have colour, as solid blocks with dark text (`data-colour="0"` to `"7"`, from the course id, the same in the app). What is done keeps only an outline in the course's colour.
+- The typeface is Archivo (OFL), bundled in `extension/fonts/`, `website/assets/`, `webapp/` and the app's `res/font/`; nothing is loaded from another server. Headings are condensed (`font-stretch: 88%`, times and big numbers 75%). The system font takes over if a page refuses it.
 - Theme presets define tokens (`--mp-bg`, `--mp-surface`, `--mp-text`, `--mp-accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (customizer drawer, toasts, modals, the "Testreszabás" trigger) lives in open Shadow DOM roots with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
