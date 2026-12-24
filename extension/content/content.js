@@ -358,9 +358,13 @@
   function loadTypeface() {
     if (!hasChromeStorage || document.documentElement.hasAttribute('data-mp-typeface')) return;
     document.documentElement.setAttribute('data-mp-typeface', '');
-    const face = new FontFace('BM Archivo', `url("${chrome.runtime.getURL('fonts/archivo.woff2')}")`, { weight: '400 800', stretch: '75% 100%', display: 'swap' });
-    document.fonts.add(face);
-    face.load().catch(() => {}); // The system font takes over.
+    try {
+      const face = new FontFace('BM Archivo', `url("${chrome.runtime.getURL('fonts/archivo.woff2')}")`, { weight: '400 800', stretch: '75% 100%', display: 'swap' });
+      document.fonts.add(face);
+      face.load().catch(() => {});
+    } catch {
+      // The system font takes over; the rest of the styling must go on.
+    }
   }
 
   function applyVisualSettings() {

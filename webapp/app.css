@@ -315,6 +315,19 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
 .hello { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .course-head { display: flex; flex-direction: column; gap: 2px; }
 .course-head h1 { overflow-wrap: anywhere; }
+.course-head[data-colour] { padding: 14px; border-radius: var(--radius); background: var(--course); color: var(--on-course); }
+.course-head[data-colour] .muted { color: inherit; }
+
+/* Only courses have colour: the same eight as in the app and the extension */
+[data-colour="0"] { --course: #52c3f0; }
+[data-colour="1"] { --course: #8fd660; }
+[data-colour="2"] { --course: #ffc21f; }
+[data-colour="3"] { --course: #ff8fb8; }
+[data-colour="4"] { --course: #b9a2ff; }
+[data-colour="5"] { --course: #3fd0b6; }
+[data-colour="6"] { --course: #ff9f5a; }
+[data-colour="7"] { --course: #c6d23a; }
+[data-colour] { --on-course: #12151f; }
 
 /* Lists ------------------------------------------------------------------ */
 .list {
@@ -350,6 +363,7 @@ a.row:active { background: var(--bg-elevated); }
   background: var(--bg-elevated);
   color: var(--accent);
 }
+.course-tile { background: var(--course); color: var(--on-course); font-weight: 800; }
 .row-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .row-title,
 .row-meta {
@@ -395,7 +409,17 @@ a.row:active { background: var(--bg-elevated); }
 }
 .when-day { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .when-time { font-size: 11px; color: var(--text-secondary); }
-.deadline.is-overdue .when-day { color: var(--danger); }
+.list:has(> .deadline) { gap: 4px; border: none; border-radius: 0; background: none; }
+.list > .deadline + .deadline { border-top: none; }
+.deadline,
+a.deadline:hover,
+a.deadline:active { border-radius: var(--radius); background: var(--course, var(--bg-elevated)); color: var(--on-course, var(--text-primary)); }
+a.deadline:hover .row-title { text-decoration: underline; text-underline-offset: 3px; }
+.deadline .row-meta,
+.deadline .when-time,
+.deadline .icon-dim { color: inherit; }
+.deadline .when-time { font-size: 20px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+.deadline .badge-danger { color: inherit; background: none; border: 1px solid currentColor; }
 
 .search { margin-bottom: 2px; }
 
