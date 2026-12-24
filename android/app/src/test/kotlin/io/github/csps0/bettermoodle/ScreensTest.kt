@@ -222,6 +222,18 @@ class ScreensTest {
         assertEquals("32" to "1", sent?.get("cmid") to sent?.get("completed"))
     }
 
+    /** A file in a draft must not look like finished work. */
+    @Test fun draftFilesAreNotShownAsHandedIn() {
+        val new = moodle.answers.getValue("mod_assign_get_submission_status")(emptyMap())
+        moodle.answers["mod_assign_get_submission_status"] = { new.replace("\"status\":\"new\"", "\"status\":\"draft\"") }
+        open()
+        waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
+        waitFor("labor_v1.pkt")
+        rule.onNode(hasText("Hálózati ismeretek gyakorlat")).assertExists()
+        rule.onNode(hasText("Beadva", substring = true)).assertDoesNotExist()
+        assertTrue(rule.onAllNodes(hasText("Piszkozat, még nincs beadva", substring = true)).fetchSemanticsNodes().size == 2)
+    }
+
     /** Nothing may change on Moodle until the confirmation, and it must send what the user saw. */
     @Test fun handingInNeedsConfirmation() {
         moodle.upload = """[{"itemid":77}]"""

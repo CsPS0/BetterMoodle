@@ -2404,6 +2404,7 @@ html[data-mp-active="true"] #mp-tasks-list {
   gap: 18px;
 }
 
+html[data-mp-active="true"] #mp-overhaul-dashboard #mp-deadlines-panel h3.mp-tasks-part-title,
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-part-title {
   display: flex;
   align-items: center;
@@ -2415,9 +2416,31 @@ html[data-mp-active="true"] #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-pa
   color: var(--mp-text);
 }
 
-html[data-mp-active="true"] [data-part="late"] h2.mp-tasks-part-title > span:first-child,
+html[data-mp-active="true"] [data-part="late"] .mp-tasks-part-title > span:first-child,
 html[data-mp-active="true"] .mp-task-state[data-tone="late"] {
   color: var(--mp-danger);
+}
+
+html[data-mp-active="true"] .mp-tasks-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--mp-warning-tint);
+  border: 1px solid var(--mp-warning);
+  border-radius: var(--mp-radius-inner);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] .mp-tasks-warning[hidden] {
+  display: none;
+}
+html[data-mp-active="true"] .mp-tasks-warning > span {
+  flex: 1;
+  min-width: 0;
+}
+html[data-mp-active="true"] .mp-tasks-warning > svg {
+  flex: none;
+  color: var(--mp-warning);
 }
 
 html[data-mp-active="true"] .mp-tasks-rows {

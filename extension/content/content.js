@@ -757,8 +757,9 @@
             index: 1,
             methodname: 'core_calendar_get_action_events_by_timesort',
             args: {
-              limitnum: 15,
-              timesortfrom: nowSec - 86400,
+              limitnum: 50,
+              // Two weeks back, as in the app: work that is overdue must not drop out of the list.
+              timesortfrom: nowSec - 14 * 86400,
               limittononsuspendedevents: true
             }
           }
@@ -2215,6 +2216,9 @@
     }
 
     const deadlines = [...(state.cachedDeadlines || [])].sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
+    const nowSec = Date.now() / 1000;
+    const isLate = (d) => d.timesort > 0 && d.timesort < nowSec;
+    const deadlineParts = [['late', 'Lejárt, még nincs kész', deadlines.filter(isLate)], ['coming', 'Közelgő', deadlines.filter((d) => !isLate(d))]];
 
     hub.innerHTML = `
       <div class="mp-tasks-top">
@@ -2248,14 +2252,17 @@
           </section>
         </div>
 
-        <aside id="mp-deadlines-panel" aria-label="Közelgő határidők">
+        <aside id="mp-deadlines-panel" aria-label="Határidők">
           <div class="mp-deadlines-hdr">
-            <h2>Közelgő határidők</h2>
-            ${deadlines.length > 0 ? `<span class="mp-search-badge tabular">${deadlines.length}</span>` : ''}
+            <h2>Határidők</h2>
           </div>
           ${deadlines.length === 0
             ? '<p class="mp-cal-empty-note">Nincs közelgő határidőd.</p>'
-            : `<div>${deadlines.map((d) => renderDeadlineRowHtml(d)).join('')}</div>`
+            : deadlineParts.filter(([, , items]) => items.length > 0).map(([key, title, items]) => `
+              <section class="mp-tasks-part" data-part="${key}">
+                <h3 class="mp-tasks-part-title"><span>${title}</span><span class="mp-search-badge tabular">${items.length}</span></h3>
+                <div>${items.map((d) => renderDeadlineRowHtml(d)).join('')}</div>
+              </section>`).join('')
           }
           <a href="${TASKS_HASH}" class="mp-btn">Minden feladat</a>
         </aside>
@@ -2508,6 +2515,9 @@
             <div class="mp-cat-chips" id="mp-tasks-filters" role="group" aria-label="Szűrés"></div>
           </div>
           <p class="mp-cal-empty-note" id="mp-tasks-note" role="status"></p>
+          <div class="mp-tasks-warning" id="mp-tasks-warning" role="alert" hidden>
+            ${svgIcon('alert-circle', 16)}<span></span><button type="button" class="mp-btn">Újra</button>
+          </div>
           <div class="mp-tasks-columns">
             <div id="mp-tasks-list"></div>
             <aside id="mp-task-preview" aria-label="A kiválasztott feladat"></aside>
@@ -2515,10 +2525,12 @@
         </section>
       `;
       hub.querySelector('#mp-tasks-search').addEventListener('input', renderTasksList);
-      hub.querySelector('#mp-tasks-refresh').addEventListener('click', () => {
+      const refreshTasks = () => {
         tasks.pages.clear();
         loadTasks();
-      });
+      };
+      hub.querySelector('#mp-tasks-refresh').addEventListener('click', refreshTasks);
+      hub.querySelector('#mp-tasks-warning button').addEventListener('click', refreshTasks);
       hub.querySelector('#mp-tasks-list').addEventListener('click', (e) => {
         const row = e.target.closest('.mp-task-row');
         // A plain click shows the preview where there is room for it. On the row already shown it opens the task.
@@ -2570,8 +2582,13 @@
     refresh.disabled = tasks.loading;
     refresh.querySelector('span').textContent = tasks.loading ? 'Betöltés...' : 'Frissítés';
 
+    // A list that says it shows every assignment must be loud about what is missing from it.
+    const warning = document.getElementById('mp-tasks-warning');
+    warning.querySelector('span').textContent = tasks.failed.length > 0 ? `Lehet, hogy hiányoznak feladatok. Ezt nem sikerült betölteni: ${tasks.failed.join(', ')}.` : '';
+    warning.hidden = tasks.failed.length === 0;
+
     let note = '';
-    if (tasks.failed.length > 0) note = `Ezt nem sikerült betölteni: ${tasks.failed.join(', ')}. Próbáld újra a Frissítés gombbal.`;
+    if (tasks.failed.length > 0) note = '';
     else if (!tasks.all) note = tasks.loading ? 'A kurzusaid feladatainak betöltése...' : '';
     else if (all.length === 0) note = 'Még nincs feladatod. Ha egy tanárod feladatot ad ki valamelyik kurzusodban, itt jelenik meg.';
     else if (shown.length === 0) note = query ? 'Nincs ilyen feladat. Próbáld a feladat vagy a kurzus nevének egy másik részletével.' : 'Itt most nincs feladat.';

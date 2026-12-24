@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,7 +89,7 @@ fun AssignScreen(courseId: Long, m: Module) {
     val edit = if (a != null && s != null) remember(a.id) { app.edits.getOrPut(a.id) { Edit(s) } } else null
     if (edit != null && s != null) LaunchedEffect(edit, s) { edit.rebase(s) }
 
-    Screen(m.name, actions = {
+    Screen(a?.courseName?.ifEmpty { null } ?: "Feladat", actions = {
         m.url?.let { IconAction(Icons.Globe, "Megnyitás a weboldalon") { nav.go(webRoute(it, m.name)) } }
     }) {
         LoadedList(assignments, status) {
@@ -95,7 +97,7 @@ fun AssignScreen(courseId: Long, m: Module) {
                 item { Empty("Ez a feladat nem érhető el", "Lehet, hogy a tanár elrejtette vagy törölte.") }
                 return@LoadedList
             }
-            item(key = "status") { StatusCard(a, s, status.error) }
+            item(key = "status") { StatusCard(m.name, a, s, status.error) }
             if (s != null && (s.grade.isNotEmpty() || s.feedback.isNotEmpty() || s.feedbackFiles.isNotEmpty())) {
                 item(key = "grade") {
                     SectionTitle("Értékelés")
@@ -120,7 +122,7 @@ fun AssignScreen(courseId: Long, m: Module) {
 }
 
 @Composable
-private fun StatusCard(a: Assignment, s: Submission?, error: MoodleException?) {
+private fun StatusCard(name: String, a: Assignment, s: Submission?, error: MoodleException?) {
     val now = Format.now()
     val due = Tasks.due(a, s)
     val work = Tasks.work(a, s)
@@ -137,8 +139,10 @@ private fun StatusCard(a: Assignment, s: Submission?, error: MoodleException?) {
         else -> "Nincs beadva" to Bm.colors.text
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Text(name, Modifier.padding(bottom = 12.dp).semantics { heading() }, style = Bm.type.titleLarge, color = Bm.colors.text)
         Text(headline, style = Bm.type.headlineMedium, color = tone)
         val facts = listOfNotNull(
+            if (work == Work.Todo && due > 0) "Még nincs beadva" else null,
             if (due > 0) "Határidő: ${Format.dateTime(due)}" + (if ((s?.extensionDue ?: 0) > 0) " (hosszabbítva)" else "") else "Nincs határidő",
             if (a.opens > now) "Beadható ettől: ${Format.dateTime(a.opens)}" else null,
             if (a.cutoff > 0) "Eddig fogadják el: ${Format.dateTime(a.cutoff)}" else null,
@@ -208,7 +212,7 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
     if (a.fileEnabled) {
         if (files.isEmpty()) Quiet("Még nincs fájl.")
         files.forEach { f ->
-            WorkRow(f, enabled = !busy) {
+            WorkRow(f, handedIn = Tasks.work(a, s).let { it == Work.HandedIn || it == Work.Graded }, enabled = !busy) {
                 edit.change(if (f is WorkFile.Existing) files.map { if (it === f) f.copy(keep = !f.keep) else it } else files - f)
             }
         }
@@ -314,7 +318,7 @@ private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun WorkRow(f: WorkFile, enabled: Boolean, onToggle: () -> Unit) {
+private fun WorkRow(f: WorkFile, handedIn: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val removed = f is WorkFile.Existing && !f.keep
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).background(Bm.colors.surface, RoundedCornerShape(12.dp)).padding(start = 14.dp),
@@ -326,7 +330,7 @@ private fun WorkRow(f: WorkFile, enabled: Boolean, onToggle: () -> Unit) {
                 f.name, style = Bm.type.bodyMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 color = if (removed) Bm.colors.muted else Bm.colors.text, textDecoration = if (removed) TextDecoration.LineThrough else null,
             )
-            val state = if (f is WorkFile.Added) "Új" else if (removed) "Törlődik mentéskor" else "Beadva"
+            val state = if (f is WorkFile.Added) "Új" else if (removed) "Törlődik mentéskor" else if (handedIn) "Beadva" else "Piszkozat, még nincs beadva"
             Text(listOf(state, Format.size(f.size)).filter { it.isNotEmpty() }.joinToString(", "), style = Bm.type.bodySmall, color = if (f is WorkFile.Added) Bm.colors.accent else Bm.colors.muted)
         }
         IconAction(if (removed) Icons.Undo else Icons.Close, "${if (removed) "Visszaállítás" else "Eltávolítás"}: ${f.name}", enabled = enabled, onClick = onToggle)
