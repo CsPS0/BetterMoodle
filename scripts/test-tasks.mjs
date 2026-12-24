@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import '../extension/content/tasks.js';
 
-const { stateNames, fromOverview, fromPage, readDate, partOf, parts, colourOf, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
+const { stateNames, fromOverview, fromPage, readDate, partOf, parts, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
 
 // Moodle's own sentences; a course can have another language than the user.
 const names = stateNames([
@@ -75,9 +75,6 @@ assert.deepEqual(facts(fromPage(course, page(
   [linkCell(31, 'Projekt', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Projekt' }), marked('duedate', 'Holnap', 1500), marked('submissionstatus', 'Draft (not submitted)', 'x')],
   [linkCell(32, 'Kész', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Kész' }), marked('duedate', '-'), marked('submissionstatus', 'Submitted for grading', 'x')]
 ), names, 'hu')), [['31', 'Projekt', 1500, 'draft', ''], ['32', 'Kész', 0, 'submitted', '']]);
-
-// --- The colours of the Android app: Palette.course() gives these for the same courses ---
-assert.deepEqual([11, 12, 13, 14, 166, 641].map(colourOf), [11, 12, 13, 14, 166, 641].map((id) => Number(((BigInt(id) * 2654435761n) >> 8n) % 8n)));
 
 // Where months are only numbers, Moodle's own text is shown instead of a guess.
 assert.deepEqual(['zh', 'ja'].map((l) => readDate('2027年3月5日 星期五 23:59', l)), [0, 0]);

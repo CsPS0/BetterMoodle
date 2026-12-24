@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BetterMoodle beállítások</title>
   <link rel="stylesheet" href="options.css" />
+  <link rel="stylesheet" href="../eredeti.css" />
 </head>
 <body>
   <main class="options-shell">
@@ -248,7 +249,7 @@
         <div class="settings-row">
           <div class="row-info">
             <span class="row-label">Beállítások visszaállítása</span>
-            <span class="row-desc">A megjelenés minden beállítása az eredetire vált.</span>
+            <span class="row-desc">A megjelenés minden beállítása az alapértelmezettre vált.</span>
           </div>
           <div class="row-control">
             <button type="button" id="optResetAll" class="btn-danger">Visszaállítás</button>
@@ -289,6 +290,25 @@
               title="BetterMoodle a GitHubon"
             >Megnyitás
             </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Group 6: Developer settings -->
+    <section class="options-section" aria-labelledby="sec-developer">
+      <h2 class="section-heading" id="sec-developer">Fejlesztői beállítások</h2>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="row-info">
+            <label for="optLook" class="row-label">Kinézet</label>
+            <span class="row-desc">Az Eredeti a BetterMoodle első kinézete, borítók helyett színes csíkokkal.</span>
+          </div>
+          <div class="row-control">
+            <select id="optLook" class="select-control">
+              <option value="tankonyv">Tankönyv</option>
+              <option value="eredeti">Eredeti</option>
+            </select>
           </div>
         </div>
       </div>

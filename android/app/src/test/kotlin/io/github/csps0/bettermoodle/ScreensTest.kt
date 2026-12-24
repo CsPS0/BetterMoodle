@@ -25,12 +25,14 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextInput
+import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.Tokens
 import io.github.csps0.bettermoodle.data.SavedLogin
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.data.Vault
 import io.github.csps0.bettermoodle.ui.BetterMoodleUi
+import io.github.csps0.bettermoodle.ui.Look
 import io.github.csps0.bettermoodle.ui.ThemeChoice
 import io.github.csps0.bettermoodle.ui.screens.webRoute
 import org.json.JSONObject
@@ -47,6 +49,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 
 /** Walks through the real screens against the fake Moodle and keeps a picture of each in build/screens. */
 @RunWith(RobolectricTestRunner::class)
@@ -68,13 +71,13 @@ class ScreensTest {
     private val prefs get() = RuntimeEnvironment.getApplication().getSharedPreferences("bettermoodle", Context.MODE_PRIVATE)
     private fun logins() = moodle.logins.get()
 
-    private fun open(theme: ThemeChoice = ThemeChoice.Midnight, signedIn: Boolean = true) {
+    private fun open(theme: ThemeChoice = ThemeChoice.Midnight, signedIn: Boolean = true, look: Look = Look.Tankonyv) {
         val context = RuntimeEnvironment.getApplication()
         if (signedIn) {
             val info = JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap()))
             Session.from(moodle.site, Tokens("good", "private"), info).save(context.getSharedPreferences("bettermoodle", Context.MODE_PRIVATE))
         }
-        app = AppState(context, TestVault).apply { chooseTheme(theme) }
+        app = AppState(context, TestVault).apply { chooseTheme(theme); if (look != Look.Tankonyv) chooseLook(look) }
         rule.setContent { BetterMoodleUi(app) }
     }
 
@@ -95,7 +98,7 @@ class ScreensTest {
         open()
         waitFor("Matematika 11.B")
         picture("home")
-        tap("Naptár"); waitFor("Előző hónap".let { hasContentDescription(it) }); Thread.sleep(300); picture("calendar")
+        tap("Naptár"); waitFor(Format.plainDay(LocalDate.now())); picture("calendar")
         tap("Kurzusok"); waitFor("Korábbi kurzusok"); picture("courses")
         tap("Profil"); waitFor("Kijelentkezés"); picture("profile")
         tap("Kezdőlap"); waitFor(hasContentDescription("Értesítések, 1 olvasatlan"))
@@ -162,13 +165,44 @@ class ScreensTest {
         tap("Kurzusok"); waitFor("Nincs kapcsolat"); picture("courses-offline")
     }
 
-    @Test fun lightTheme() {
-        open(ThemeChoice.Light)
+    @Test fun lightTheme() = tourIn(ThemeChoice.Light)
+    @Test fun oledTheme() = tourIn(ThemeChoice.Oled)
+    @Test fun catppuccinTheme() = tourIn(ThemeChoice.Catppuccin)
+
+    @Test fun originalLook() = tourIn(ThemeChoice.Midnight, Look.Eredeti)
+    @Test fun originalLookLight() = tourIn(ThemeChoice.Light, Look.Eredeti)
+    @Test fun originalLookOled() = tourIn(ThemeChoice.Oled, Look.Eredeti)
+    @Test fun originalLookCatppuccin() = tourIn(ThemeChoice.Catppuccin, Look.Eredeti)
+
+    /** The original look is a choice in the developer settings. It changes the app at once and stays after a restart. */
+    @Test fun developerSettings() {
+        open()
         waitFor("Matematika 11.B")
-        picture("home-light")
-        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); picture("tasks-light")
-        tap("Kurzusok"); tap("Hálózati ismeretek gyakorlat"); waitFor("Tanmenet"); picture("course-light")
-        tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása"); waitFor("labor_v1.pkt"); picture("assign-light")
+        assertEquals(Look.Tankonyv, app.look)
+        tap("Profil"); waitFor("Fejlesztői beállítások"); tap("Fejlesztői beállítások")
+        waitFor("Kinézet"); picture("developer")
+        tap("Eredeti"); rule.waitForIdle(); picture("developer-original")
+        assertEquals(Look.Eredeti, AppState(app.context, TestVault).look)
+        rule.onNode(hasContentDescription("Vissza")).performClick()
+        tap("Kezdőlap"); scrollTo("Legutóbb megnyitott kurzusok")
+        tap("Profil"); waitFor("Fejlesztői beállítások"); tap("Fejlesztői beállítások")
+        waitFor("Kinézet"); tap("Tankönyv"); rule.waitForIdle()
+        assertEquals(Look.Tankonyv, AppState(app.context, TestVault).look)
+    }
+
+    private fun tourIn(theme: ThemeChoice, look: Look = Look.Tankonyv) {
+        val name = theme.name.lowercase() + if (look == Look.Eredeti) "-original" else ""
+        open(theme, look = look)
+        waitFor("Matematika 11.B")
+        picture("home-$name")
+        tap("Naptár"); waitFor(LocalDate.now().let { if (look == Look.Eredeti) Format.longDay(it, it) else Format.plainDay(it) }); picture("calendar-$name")
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); picture("tasks-$name")
+        tap("Profil"); waitFor("Kijelentkezés"); picture("profile-$name")
+        tap("Kurzusok"); waitFor("Korábbi kurzusok"); picture("courses-$name")
+        tap("Hálózati ismeretek gyakorlat"); waitFor("Tanmenet"); picture("course-$name")
+        tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása"); waitFor("labor_v1.pkt"); picture("assign-$name")
+        rule.onNode(hasContentDescription("Vissza")).performClick()
+        waitFor("Jegyek"); tap("Jegyek"); waitFor("4,67"); picture("grades-$name")
     }
 
     @Test fun courseAndGrades() {
@@ -336,7 +370,8 @@ class ScreensTest {
         waitFor("Matematika 11.B")
         moodle.token = "new"
         tap("Naptár")
-        waitFor("Ma, ")
+        // The title of the chosen day, which is there only once the month has loaded.
+        waitFor(Format.plainDay(LocalDate.now()))
         rule.waitUntil(10_000) { app.session?.token == "new" }
         assertEquals(1, logins())
         tap("Profil"); waitFor("Kijelentkezés")

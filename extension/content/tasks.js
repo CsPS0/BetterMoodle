@@ -146,12 +146,6 @@ globalThis.BetterMoodleTasks = (() => {
     })).filter((p) => p.tasks.length > 0);
   }
 
-  /** The same course has the same colour here and in the Android app (Palette.course in Theme.kt). */
-  const colourOf = (courseId) => Math.floor((Number(courseId) * 2654435761) / 256) % 8;
-
-  /** The letter that stands for a course where its name does not fit; the same as in the Android app. */
-  const letterOf = (title) => (/\p{L}|\p{N}/u.exec(plain(title))?.[0] || '?').toLocaleUpperCase('hu');
-
   /** "Holnap", "Dec. 22.", "2025. nov. 3.": the same words as Format.listDay() in the Android app. */
   function dayOf(seconds, now) {
     const date = new Date(seconds * 1000);
@@ -174,23 +168,57 @@ globalThis.BetterMoodleTasks = (() => {
     return `Még ${minutes} perc`;
   }
 
+  /**
+   * The right side of a row: "Holnap" over "20:00", "Vasárnap" over "10:15", "2 napja lejárt" over "dec. 22.".
+   * The same words as Format.dueSide() in the Android app.
+   */
+  function dueSide(due, now) {
+    const date = new Date(due * 1000);
+    const today = new Date(now * 1000);
+    const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const days = Math.round((midnight(date) - midnight(today)) / 86400000);
+    const time = date.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+    if (due < now) {
+      const sameYear = date.getFullYear() === today.getFullYear();
+      return days >= -1
+        ? { main: days === 0 ? 'Ma lejárt' : 'Tegnap lejárt', small: time, tone: 'late' }
+        : { main: `${-days} napja lejárt`, small: date.toLocaleDateString('hu-HU', { ...(sameYear ? {} : { year: 'numeric' }), month: 'short', day: 'numeric' }), tone: 'late' };
+    }
+    const weekday = days > 1 && days < 7 && date.toLocaleDateString('hu-HU', { weekday: 'long' });
+    return { main: weekday ? weekday[0].toUpperCase() + weekday.slice(1) : dayOf(due, now), small: time, tone: due - now < 86400 ? 'soon' : '' };
+  }
+
+  /** A course as its textbook cover (covers.js). Without a course, it stays blank. */
+  function cover(courseId, name) {
+    const el = Object.assign(document.createElement('span'), { className: 'cover' });
+    el.setAttribute('aria-hidden', 'true');
+    if (courseId) {
+      // The original look draws a bar in this colour instead.
+      el.dataset.colour = BetterMoodleCovers.colourOf(courseId);
+      el.append(BetterMoodleCovers.draw(courseId, name));
+    }
+    return el;
+  }
+
   /** A deadline in the popup and the side panel. Built from nodes, because its words come from the school. */
   function deadlineRow(d, courses, now) {
     const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
     const url = d.actionUrl && d.actionUrl !== '#' ? d.actionUrl : d.url;
-    const courseId = d.courseId || (courses || []).find((c) => c.title === d.courseName)?.id;
-    const left = d.timesort - now;
+    const due = dueSide(d.timesort, now);
     const row = make('a', 'due-row', '');
     row.href = /^https?:/.test(url) ? url : '#';
     row.title = `${d.name}, ${new Date(d.timesort * 1000).toLocaleString('hu-HU')}`;
-    if (courseId) row.dataset.colour = colourOf(courseId);
     const main = make('span', 'due-main', '');
     main.append(make('span', 'due-name', d.name || 'Feladat'), make('span', 'due-course', d.courseName || 'Határidő'));
     const side = make('span', 'due-side', '');
-    side.append(make('span', '', dayOf(d.timesort, now)), make('b', '', left < 0 ? 'Lejárt' : timeLeft(left)));
-    row.append(make('span', 'due-time', new Date(d.timesort * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })), main, side);
+    const day = make('b', '', due.main);
+    if (due.tone) day.dataset.tone = due.tone;
+    side.append(day, make('span', '', due.small));
+    // The course's own name decides its picture, so that it is the same in every list.
+    const course = (courses || []).find((c) => (d.courseId ? String(c.id) === String(d.courseId) : c.title === d.courseName));
+    row.append(cover(d.courseId || course?.id, course?.title || d.courseName), main, side);
     return row;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, parts, colourOf, letterOf, dayOf, timeLeft, deadlineRow };
+  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, parts, dayOf, timeLeft, dueSide, cover, deadlineRow };
 })();

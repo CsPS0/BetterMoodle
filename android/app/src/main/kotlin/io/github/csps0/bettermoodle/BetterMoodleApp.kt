@@ -5,10 +5,10 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.PublicConfig
@@ -22,6 +22,7 @@ import io.github.csps0.bettermoodle.data.PhoneVault
 import io.github.csps0.bettermoodle.data.SavedLogin
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.data.Vault
+import io.github.csps0.bettermoodle.ui.Look
 import io.github.csps0.bettermoodle.ui.ThemeChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -52,11 +53,15 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     var theme by mutableStateOf(ThemeChoice.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeChoice.Auto)
         private set
 
+    var look by mutableStateOf(Look.entries.firstOrNull { it.name == prefs.getString("look", null) } ?: Look.Tankonyv)
+        private set
+
+    /** By id, for the covers: many answers of Moodle name a course only by its number. */
+    var courseNames by mutableStateOf(emptyMap<Long, String>())
+        private set
+
     /** A video fills the screen: the shell hides the system bars. */
     var fullscreen by mutableStateOf(false)
-
-    /** How many title bars in a course's colour are on the screen; two while one screen slides over another. */
-    var colouredBars by mutableIntStateOf(0)
 
     /** Shown on the sign-in screen: why the app went back there, or what went wrong. */
     var signInMessage by mutableStateOf<String?>(null)
@@ -94,6 +99,15 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     fun chooseTheme(choice: ThemeChoice) {
         theme = choice
         prefs.edit { putString("theme", choice.name) }
+    }
+
+    fun chooseLook(choice: Look) {
+        look = choice
+        prefs.edit { putString("look", choice.name) }
+    }
+
+    fun learnNames(courses: List<Course>) {
+        courseNames = courses.associate { it.id to it.name }
     }
 
     private fun connect(s: Session) {

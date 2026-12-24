@@ -201,8 +201,9 @@ async function start() {
 }
 
 async function init() {
-  const { uiScheme } = await chrome.storage.local.get('uiScheme');
+  const { uiScheme, look } = await chrome.storage.local.get(['uiScheme', 'look']);
   if (['dark', 'light'].includes(uiScheme)) document.documentElement.dataset.uiScheme = uiScheme;
+  if (look === 'eredeti') document.documentElement.dataset.look = look;
 
   const key = `drive:${params.get('id')}`;
   const video = (await chrome.storage.session.get(key))[key];

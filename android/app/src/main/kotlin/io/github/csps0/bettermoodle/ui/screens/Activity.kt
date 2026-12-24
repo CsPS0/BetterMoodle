@@ -1,6 +1,8 @@
 package io.github.csps0.bettermoodle.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +31,7 @@ import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.WebScreen
+import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import org.json.JSONObject
 
@@ -67,7 +70,7 @@ private fun ActivityIn(courseId: Long, cmid: Long) {
         module.type == "page" && module.files.any { it.name == "index.html" } -> PageScreen(module)
         module.type == "forum" && session.has("mod_forum_get_forum_discussions") -> ForumScreen(module)
         module.url != null -> WebScreen(module.url, module.name)
-        else -> Screen(module.name) { LoadedList(contents) { item { RichText(module.description, module.name, Modifier.padding(16.dp)) } } }
+        else -> Screen(module.name) { LoadedList(contents) { item { RichText(module.description, module.name, Modifier.padding(20.dp)) } } }
     }
 }
 
@@ -95,11 +98,11 @@ private suspend fun recordView(app: AppState, m: Module) {
 private fun FilesScreen(m: Module) = Screen(m.name) {
     val app = LocalApp.current
     LoadedList(remember(m.id) { Loaded.of(m) }) {
-        if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+        if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) }
         if (m.files.isEmpty()) item { Empty("Nincs benne fájl", "A tanár még nem töltött fel semmit.") }
         for ((folder, files) in m.files.groupBy { it.folder }.toSortedMap()) {
-            if (folder != "/") item(key = "d$folder") { SectionTitle(folder.trim('/')) }
-            items(files.size, key = { app.downloadKey(files[it]) }) { FileRow(files[it]) }
+            item(key = "d$folder") { if (folder != "/") SectionTitle(folder.trim('/')) else Spacer(Modifier.height(12.dp)) }
+            cardItems(files.size, key = { app.downloadKey(files[it]) }) { FileRow(files[it]) }
         }
     }
 }

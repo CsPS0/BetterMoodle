@@ -1,0 +1,44 @@
+# Course names and the picture each must get, checked by scripts/test-covers.mjs and by the app's CoreTest.
+# "-" stands for no subject: the course's id then picks one of the other pictures.
+Matematika 11.B	matek
+Angol nyelvű matematika	matek
+Magyar nyelv és irodalom	magyar
+IRODALOM 9. évfolyam	magyar
+Magyar mint idegen nyelv	nyelv
+Angol B2	nyelv
+Szakmai idegen nyelv	nyelv
+Informatikai szakmai angol	nyelv
+Magyar történelem	tortenelem
+Történelem és állampolgári ismeretek	tortenelem
+Földrajz	foldrajz
+Idegenforgalmi alapismeretek	foldrajz
+Műszaki rajz	muszaki
+Rajz és vizuális kultúra	muveszet
+Hálózati ismeretek gyakorlat	halozat
+Hálózatépítés	halozat
+CCNA 1 (2026/27)	halozat
+Programozási nyelvek	informatika
+Digitális kultúra	informatika
+IT alapok	informatika
+Adatbázis-kezelés	informatika
+Asztali alkalmazások fejlesztése	informatika
+Vizuális programozás	informatika
+Physical Education	testneveles
+Physics	fizika
+Fizika labor	fizika
+Kémia	kemia
+Természettudomány	biologia
+Mezőgazdasági ismeretek	biologia
+Elektrotechnika	elektro
+Gépészet	muszaki
+Épületgépészet	muszaki
+Ének-zene	zene
+Mozgóképkultúra és médiaismeret	media
+Vállalkozási ismeretek	gazdasag
+Munkavállalói ismeretek	gazdasag
+Osztályfőnöki 11.B	osztaly
+Szakmai gyakorlat	-
+Etika	-
+Kovács Tamás konzultáció	-
+Itthoni munka	-
+	-

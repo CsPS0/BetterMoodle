@@ -2,6 +2,22 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
+## Unreleased
+
+### What's new
+
+**A new look: every course is a school textbook.** The same in the app, the extension, the web app and on the website.
+
+- Every course has its own illustrated cover. The picture follows the subject: a set square for maths, a quill for literature, a router for networks. You see the same cover on **Kezdőlap**, in the calendar, in **Feladatok**, on the course's page and in the popup.
+- In the app and the web app the courses stand on a shelf at the top of **Kezdőlap**, each with the number of its open deadlines.
+- Deadlines are plain rows: what and which course on the left, the day and the time on the right. Overdue ones say how many days ago they were due.
+- The side menu and the top of the screens are dark green, in every theme but **Catppuccin**, which keeps its own colours. Buttons are yellow on the dark themes and green on **Világos**.
+- New typeface: Gabarito, bundled, so nothing is loaded from another server.
+- The look BetterMoodle started with is still there: choose **Eredeti** under **Fejlesztői beállítások**. In the app that is under **Profil**, in the extension on the settings page, in the web app under **Megjelenés**.
+- The timetable look of 1.3.0 is gone.
+
+**Fixed:** on a page with a video or a file, the popup and the side panel stayed half empty. The names there, and the names of saved videos, no longer end in an extra "Fájl".
+
 ## 1.3.0
 
 ### What's new

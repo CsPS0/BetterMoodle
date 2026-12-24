@@ -6,17 +6,18 @@
 //   1. JavaScript syntax (`node --check`) for the extension, website and scripts
 //   2. manifest.json validity and that every file it references exists
 //   3. No school/branding leaks and no raw emoji in extension + website sources
-//   4. Every selector in content.css is scoped under html[data-mp-active="true"]
+//   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too
 //   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
 //   8. The Android app (android/app/src) gets the same leak and emoji checks
-//   9. Every copy of the colour palette in the extension and the website is the one in the app's Theme.kt
+//   9. Every copy of the colour palette is the one in the app's Theme.kt, and in Original.kt for the original look, and the course covers are those in covers-art.mjs
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { outdated } from './covers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
@@ -93,7 +94,7 @@ for (const file of textFiles) {
 }
 
 // 4. content.css scoping --------------------------------------------------
-function unscopedSelectors(css) {
+function unscopedSelectors(css, scope) {
   const bad = [];
   const stack = [];
   let prelude = '';
@@ -124,7 +125,7 @@ function unscopedSelectors(css) {
         }
         parts.push(cur);
         for (const sel of parts.map((s) => s.trim())) {
-          if (!sel.startsWith('html[data-mp-active="true"]') && !sel.startsWith(':where(html[data-mp-active="true"])')) bad.push(sel);
+          if (!scope.test(sel)) bad.push(sel);
         }
         stack.push('rule');
       }
@@ -136,10 +137,12 @@ function unscopedSelectors(css) {
   }
   return bad;
 }
-const contentCss = join(EXT, 'content', 'content.css');
-if (existsSync(contentCss)) {
-  const bad = unscopedSelectors(readFileSync(contentCss, 'utf8'));
-  if (bad.length) fail(`${bad.length} unscoped selector(s) in extension/content/content.css, e.g.:\n  ${bad.slice(0, 5).join('\n  ')}`);
+for (const [name, scope] of [
+  ['content.css', /^(:where\()?html\[data-mp-active="true"\]/],
+  ['eredeti.css', /^(html\[data-mp-active="true"\]:where\(\[data-mp-look="eredeti"\]\)|:where\(html\[data-mp-active="true"\]\[data-mp-look="eredeti"\]\))/]
+]) {
+  const bad = unscopedSelectors(readFileSync(join(EXT, 'content', name), 'utf8'), scope);
+  if (bad.length) fail(`${bad.length} unscoped selector(s) in extension/content/${name}, e.g.:\n  ${bad.slice(0, 5).join('\n  ')}`);
 }
 
 // 5. Website download ---------------------------------------------------
@@ -210,7 +213,7 @@ if (!themeFile) fail('Theme.kt is missing, so the colours cannot be compared');
 else {
   const kotlin = readFileSync(themeFile, 'utf8');
   const TOKENS = ['--bg-canvas', '--bg-surface', '--bg-elevated', '--bg-hover', '--text-primary', '--text-secondary', '--text-muted',
-    '--border-subtle', '--border-strong', '--accent', '--accent-fill', '--accent-fg', '--success', '--warning', '--danger'];
+    '--border-subtle', '--border-strong', '--accent', '--accent-fill', '--accent-fg', '--success', '--warning', '--danger', '--bg-shell', '--text-shell'];
   // #rrggbb or rgba() -> aarrggbb, as Kotlin writes it
   const argb = (css) => {
     const hex = /^#([0-9a-f]{6})$/i.exec(css);
@@ -218,16 +221,21 @@ else {
     const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(css);
     return rgba ? [rgba[4] * 255, rgba[1], rgba[2], rgba[3]].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('').toUpperCase() : css;
   };
-  const palettes = [...kotlin.matchAll(/^\s+(?:true|false), Color[\s\S]*?\n\)/gm)].map(([block]) =>
+  const palettesIn = (source) => [...source.matchAll(/^\s+(?:true|false), Color[\s\S]*?\n\)/gm)].map(([block]) =>
     [...block.matchAll(/Color\(0x([0-9A-F]{8})\)|Color\.(Black|White)/g)].map((m) => m[1] || (m[2] === 'Black' ? 'FF000000' : 'FFFFFFFF')));
+  const palettes = palettesIn(kotlin);
   const [midnight, oled, catppuccin, light] = palettes;
-  if (palettes.length !== 4 || palettes.some((p) => p.length !== TOKENS.length)) fail('Theme.kt: the four palettes could not be read');
+  const originals = palettesIn(readFileSync(themeFile.replace(/Theme\.kt$/, 'Original.kt'), 'utf8'));
+  const original = { midnight: originals[0], oled: originals[1], catppuccin: originals[2], light: originals[3] };
+  if ([palettes, originals].some((four) => four.length !== 4 || four.some((p) => p.length !== TOKENS.length))) fail('Theme.kt or Original.kt: the four palettes could not be read');
   else {
     const compare = (where, text, palette, base = '') => {
       TOKENS.forEach((token, i) => {
         const names = token === '--accent-fill' ? '(?:--mp-accent-fill|--accent-fill)' : token;
         const read = (source) => new RegExp(`(?:^|[\\s'])${names}'?: '?([^;'\\n]+)`).exec(source)?.[1];
         let value = read(text) ?? read(base);
+        // The original look has no band of its own: the shell has the page's colours.
+        if (/^var\(--(bg-canvas|text-primary)\)$/.test(value)) value = new RegExp(`--${value.slice(6, -1)}: ([^;]+);`).exec(text)?.[1];
         if (value === 'var(--mp-accent)') value = read(text.replaceAll('--accent:', '--mp-accent-fill:').replace('--mp-accent-fill: var(--mp-accent)', ''));
         if (!value) fail(`${where}: ${token} is missing`);
         else if (argb(value) !== palette[i]) fail(`${where}: ${token} is ${value}, but the app has ${palette[i]}`);
@@ -243,6 +251,13 @@ else {
     for (const [name, palette] of Object.entries({ oled, catppuccin, light })) {
       compare(`content.css (${name})`, rule(page, `html[data-mp-active="true"][data-mp-theme="${name}"] {`), palette, base);
     }
+    const pageOriginal = readFileSync(join(EXT, 'content', 'eredeti.css'), 'utf8');
+    const themed = (name) => rule(pageOriginal, `html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="${name}"] {`);
+    for (const [name, palette] of Object.entries(original)) compare(`content/eredeti.css (${name})`, themed(name), palette, themed('midnight'));
+    const ownPages = readFileSync(join(EXT, 'eredeti.css'), 'utf8');
+    compare('eredeti.css (dark)', rule(ownPages, ':root[data-look="eredeti"] {'), original.midnight);
+    compare('eredeti.css (light, system)', rule(ownPages, ':root[data-look="eredeti"]:not([data-ui-scheme="dark"]) {'), original.light);
+    compare('eredeti.css (light, chosen)', rule(ownPages, ':root[data-look="eredeti"][data-ui-scheme="light"] {'), original.light);
     const sheets = ['popup', 'sidepanel', 'options', 'download'].map((name) => [name, join(EXT, name, `${name}.css`)]);
     for (const [name, file] of [...sheets, ['website/styles', join(SITE, 'styles.css')]]) {
       const css = readFileSync(file, 'utf8');
@@ -250,26 +265,30 @@ else {
       compare(`${name}.css (light, system)`, rule(css, ':root:not([data-ui-scheme="dark"]) {'), light);
       compare(`${name}.css (light, chosen)`, rule(css, ':root[data-ui-scheme="light"] {'), light);
     }
+    if (existsSync(WEBAPP)) {
+      const css = readFileSync(join(WEBAPP, 'app.css'), 'utf8');
+      for (const [name, palette] of Object.entries({ midnight, oled, catppuccin, light })) compare(`app.css (${name})`, rule(css, `:root[data-theme="${name}"] {`), palette);
+      compare('app.css (light, system)', rule(css, ':root:not([data-theme]) {'), light);
+      for (const [name, palette] of Object.entries(original)) compare(`app.css (original, ${name})`, rule(css, `:root[data-look="eredeti"][data-theme="${name}"] {`), palette);
+      compare('app.css (original, light, system)', rule(css, ':root[data-look="eredeti"]:not([data-theme]) {'), original.light);
+    }
     const script = readFileSync(join(EXT, 'content', 'content.js'), 'utf8');
     const shadow = script.slice(script.indexOf('const SHADOW_PALETTES'));
     const accents = rule(shadow, 'const SHADOW_ACCENT_TOKENS');
     compare('content.js SHADOW_PALETTES.dark', rule(shadow, 'dark: {'), midnight, accents);
     // The accents there are only a fallback for midnight, so the light copy is read without them.
-    const lightAccents = "'--accent': '#12151f', '--mp-accent-fill': '#12151f', '--accent-fg': '#ffffff'";
+    const lightAccents = "'--accent': '#0e4a44', '--mp-accent-fill': '#0e4a44', '--accent-fg': '#ffffff'";
     compare('content.js SHADOW_PALETTES.light', rule(shadow, 'light: {'), light, lightAccents);
 
-    const courses = (/courseColours = listOf\(([^)]*)\)/.exec(kotlin)?.[1] || '').split(', ').map((c) => `#${c.slice(4).toLowerCase()}`);
-    if (courses.length !== 8) fail('Theme.kt: the eight course colours could not be read');
-    for (const file of [join(EXT, 'content', 'content.css'), join(EXT, 'popup', 'popup.css'), join(EXT, 'sidepanel', 'sidepanel.css'), join(SITE, 'styles.css')]) {
-      const css = readFileSync(file, 'utf8');
-      courses.forEach((colour, i) => {
-        if (!css.includes(`[data-colour="${i}"] { --course: ${colour}; }`)) fail(`${rel(file)}: course colour ${i} is not ${colour}, as in the app`);
-      });
-    }
+    const shadowOriginal = shadow.slice(shadow.indexOf('eredeti: {'));
+    compare('content.js SHADOW_PALETTES.eredeti.dark', rule(shadowOriginal, 'dark: {'), original.midnight, "'--accent': '#6ca8ff', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'");
+    compare('content.js SHADOW_PALETTES.eredeti.light', rule(shadowOriginal, 'light: {'), original.light, "'--accent': '#2563eb', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'");
+
+    // The course covers: scripts/covers-art.mjs is the original, node scripts/covers.mjs writes the copies.
+    for (const file of outdated()) fail(`${file}: the course covers differ from scripts/covers-art.mjs, run node scripts/covers.mjs`);
 
     // What the colour pickers show while nothing is chosen
-    const named = { midnight, oled, catppuccin, light };
-    const pickers = (file, constant, fields) => {
+    const pickers = (file, constant, named, fields) => {
       const source = readFileSync(join(EXT, ...file.split('/')), 'utf8');
       const start = source.indexOf(`const ${constant} = {`);
       const block = source.slice(start, source.indexOf('};', start));
@@ -281,7 +300,9 @@ else {
         }
       }
     };
-    pickers('options/options.js', 'THEME_COLOURS', { accent: '--accent', bg: '--bg-canvas', surface: '--bg-surface' });
+    const shown = { accent: '--accent', bg: '--bg-canvas', surface: '--bg-surface' };
+    pickers('options/options.js', 'THEME_COLOURS', { midnight, oled, catppuccin, light }, shown);
+    pickers('options/options.js', 'ORIGINAL_COLOURS', original, shown);
   }
 }
 

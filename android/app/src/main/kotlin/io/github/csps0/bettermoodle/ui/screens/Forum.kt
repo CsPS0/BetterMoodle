@@ -2,7 +2,9 @@ package io.github.csps0.bettermoodle.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -33,13 +35,13 @@ import io.github.csps0.bettermoodle.ui.FileRow
 import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
 import io.github.csps0.bettermoodle.ui.ItemRow
-import io.github.csps0.bettermoodle.ui.Line
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
 import io.github.csps0.bettermoodle.ui.attempt
+import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import kotlinx.coroutines.launch
 
@@ -51,10 +53,11 @@ fun ForumScreen(m: Module) {
         m.url?.let { IconAction(Icons.Globe, "Megnyitás a weboldalon") { nav.go(webRoute(it, m.name)) } }
     }) {
         LoadedList(loaded) {
-            if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) }
             val all = loaded.data.orEmpty()
             if (all.isEmpty()) item { Empty("Még nincs téma", "Az új bejegyzések itt jelennek meg.") }
-            items(all.size, key = { all[it].id }) { DiscussionRow(all[it]) }
+            item(key = "gap") { Spacer(Modifier.height(12.dp)) }
+            cardItems(all.size, key = { all[it].id }) { DiscussionRow(all[it]) }
         }
     }
 }
@@ -83,9 +86,10 @@ fun DiscussionScreen(id: Long) {
     Screen(loaded.data?.firstOrNull()?.second?.subject ?: "Téma") {
         LoadedList(loaded) {
             val posts = loaded.data.orEmpty()
-            items(posts.size, key = { posts[it].second.id }) { i ->
+            item(key = "gap") { Spacer(Modifier.height(12.dp)) }
+            cardItems(posts.size, key = { posts[it].second.id }) { i ->
                 val (depth, post) = posts[i]
-                Column(Modifier.fillMaxWidth().padding(start = (16 + 14 * minOf(depth, 4)).dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(start = Bm.inset + (14 * minOf(depth, 4)).dp, end = Bm.inset, top = 14.dp, bottom = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (depth > 0) Icon(Icons.Reply, null, Modifier.padding(end = 6.dp).size(14.dp), tint = Bm.colors.muted)
                         Text(post.author.ifEmpty { "Ismeretlen" }, Modifier.weight(1f), style = Bm.type.labelLarge, color = Bm.colors.text)
@@ -94,8 +98,7 @@ fun DiscussionScreen(id: Long) {
                     RichText(post.message, post.subject, Modifier.padding(top = 6.dp))
                 }
                 post.attachments.forEach { FileRow(it) }
-                if (post.canReply && canPost) TextButton({ replyTo = post }, Modifier.padding(start = (8 + 14 * minOf(depth, 4)).dp)) { Text("Válasz", style = Bm.type.labelLarge, color = Bm.colors.accent) }
-                Line()
+                if (post.canReply && canPost) TextButton({ replyTo = post }, Modifier.padding(start = (2 + 14 * minOf(depth, 4)).dp)) { Text("Válasz", style = Bm.type.labelLarge, color = Bm.colors.accent) }
             }
         }
     }

@@ -5,6 +5,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const DEFAULT_VALUES = {
     uiScheme: 'auto',
+    look: 'tankonyv',
     cachedCourses: [],
     cachedDeadlines: [],
     pinnedCourses: [],
@@ -12,6 +13,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     lastMoodleWwwroot: '',
     overhaulMode: true
   };
+
+  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   const hasChromeStorage = Boolean(
     typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
@@ -49,6 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let pageMedia = [];
 
   applyUiScheme(state.uiScheme);
+  applyLook(state.look);
 
   document.getElementById('spSignOutBtn').addEventListener('click', async () => {
     if (!activeTab?.id || !pageContext?.ok) return;
@@ -92,6 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       for (const [k, ch] of Object.entries(changes)) {
         state[k] = ch.newValue;
         if (k === 'uiScheme') applyUiScheme(ch.newValue);
+        if (k === 'look') applyLook(ch.newValue);
         if (k === 'cachedCourses' || k === 'pinnedCourses') shouldRenderCourses = true;
         if (k === 'cachedDeadlines') shouldRenderDeadlines = true;
       }
@@ -115,6 +120,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   await scanActiveTab();
   renderCourses();
   renderDeadlines();
+
+  /** The look from before the textbooks is a choice in the developer settings. */
+  function applyLook(look) {
+    if (look === 'eredeti') document.documentElement.dataset.look = look;
+    else delete document.documentElement.dataset.look;
+  }
 
   function applyUiScheme(scheme) {
     if (scheme === 'light' || scheme === 'dark') {
@@ -189,8 +200,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('spTasksBtn').hidden = !moodleRoot() || !state.overhaulMode;
     renderMedia();
   }
-
-  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   function renderMedia() {
     const listEl = document.getElementById('spMediaList');
@@ -335,12 +344,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       actions.appendChild(pinBtn);
-      const tile = document.createElement('span');
-      tile.className = 'course-tile';
-      tile.dataset.colour = BetterMoodleTasks.colourOf(course.id);
-      tile.setAttribute('aria-hidden', 'true');
-      tile.textContent = BetterMoodleTasks.letterOf(course.title);
-      row.append(tile, main, actions);
+      row.append(BetterMoodleTasks.cover(course.id, course.title), main, actions);
       listEl.appendChild(row);
     });
   }
@@ -368,7 +372,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const heading = document.createElement('h3');
       heading.className = items === late ? 'due-part late' : 'due-part';
       heading.textContent = title;
-      listEl.append(heading, ...items.map((d) => {
+      const group = document.createElement('div');
+      group.className = 'due-list';
+      group.append(...items.map((d) => {
         const row = BetterMoodleTasks.deadlineRow(d, state.cachedCourses, now);
         row.addEventListener('click', (e) => {
           e.preventDefault();
@@ -376,6 +382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         return row;
       }));
+      listEl.append(heading, group);
     }
   }
 

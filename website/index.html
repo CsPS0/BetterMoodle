@@ -21,28 +21,28 @@
   <meta property="og:url" content="https://csps0.github.io/BetterMoodle/" />
   <meta property="og:title" content="Minden Moodle-feladatod egy listában" />
   <meta property="og:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
-  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
-  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
+  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=5" />
+  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=5" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Órarend, amelyben a kurzusok színével jelölt feladatok állnak" />
+  <meta property="og:image:alt" content="Négy tankönyvborító, mindegyiken egy feladat és a határideje" />
 
   <!-- Large preview card (X/Twitter; Discord also uses it to show the big image) -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Minden Moodle-feladatod egy listában" />
   <meta name="twitter:description" content="Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted." />
-  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=4" />
-  <meta name="twitter:image:alt" content="Órarend, amelyben a kurzusok színével jelölt feladatok állnak" />
+  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/og-image.png?v=5" />
+  <meta name="twitter:image:alt" content="Négy tankönyvborító, mindegyiken egy feladat és a határideje" />
 
   <!-- Mobile browser UI -->
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#171a26" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0e4a44" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#082120" media="(prefers-color-scheme: dark)" />
 
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/gabarito.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -71,21 +71,22 @@
 
     <main>
       <section class="hero" aria-labelledby="hero-heading">
-        <div class="board">
-          <div class="board-text">
-            <h1 id="hero-heading">Minden <span class="keep">Moodle-feladatod</span> egy listában</h1>
-            <p class="lead">A BetterMoodle egy androidos alkalmazás és egy böngészőbővítmény az iskolád Moodle-oldalához. Nem kell kurzusonként keresgélned: egy helyen látod, mit kell beadnod, meddig, és mi van már kész.</p>
+        <div class="front">
+          <h1 id="hero-heading">Minden <span class="keep">Moodle-feladatod</span> egy listában</h1>
+          <div class="front-row">
+            <p class="lead">Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Látod, mit kell beadnod, meddig, és mi van már kész. Ingyenes és nyílt forráskódú.</p>
+            <div class="front-links">
+              <a class="btn btn-sun" id="phoneLink" href="#android"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Telepítés telefonra</span></a>
+              <a class="btn" href="#bongeszo"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Telepítés böngészőbe</span></a>
+            </div>
           </div>
-          <a class="board-link board-phone" id="phoneLink" href="#android"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Telepítés telefonra</span></a>
-          <a class="board-link board-browser" href="#bongeszo"><svg class="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Telepítés böngészőbe</span></a>
-          <p class="board-fine">Ingyenes és nyílt forráskódú.</p>
-          <!-- A week with a few made-up deadlines: decoration, the pictures below show the real thing -->
-          <div class="board-days" aria-hidden="true"><b>Hétfő</b><b>Kedd</b><b>Szerda</b><b class="today">Csütörtök, ma</b><b>Péntek</b><b>Hétvége</b></div>
-          <div class="board-task t1" data-colour="5" aria-hidden="true"><b>20:00</b><span>Packet Tracer labor</span><small>Hálózat</small></div>
-          <div class="board-task t2" data-colour="2" aria-hidden="true"><b>23:59</b><span>3. házi feladat</span><small>Matek</small></div>
-          <div class="board-task t3" data-colour="7" aria-hidden="true"><b>10:15</b><span>Unit 5 test</span><small>Angol</small></div>
-          <div class="board-task t4" data-colour="4" aria-hidden="true"><b>23:59</b><span>Olvasónapló</span><small>Magyar</small></div>
-          <div class="board-task done t5" data-colour="2" aria-hidden="true"><b>Jegy: 5</b><span>1. házi feladat, kész</span><small>Ami kész, elveszti a színét</small></div>
+          <!-- Four made-up courses: decoration, the pictures below show the real thing -->
+          <div class="books" aria-hidden="true">
+            <div class="book" data-colour="0"><b>Hálózati ismeretek gyakorlat</b><span>Packet Tracer labor<small>Holnap 20:00</small></span></div>
+            <div class="book" data-colour="1"><b>Matematika 11.B</b><span>3. házi feladat<small>Holnap 23:59</small></span></div>
+            <div class="book" data-colour="2"><b>Magyar nyelv és irodalom</b><span>Olvasónapló<small>2 napja lejárt</small></span></div>
+            <div class="book" data-colour="3"><b>Angol B2</b><span>Unit 5 test<small>Vasárnap 10:15</small></span></div>
+          </div>
         </div>
 
         <div class="pair">
@@ -113,10 +114,10 @@
           <div class="shot">
             <picture>
               <source data-theme-source srcset="assets/app-home-light.webp" media="(prefers-color-scheme: light)" />
-              <img src="assets/app-home-dark.webp" alt="Kezdőlap: a következő két hét naptára és alatta a határidők" width="720" height="1524" loading="lazy" />
+              <img src="assets/app-home-dark.webp" alt="Kezdőlap: a kurzusok tankönyvborítói és alattuk a határidők" width="720" height="1524" loading="lazy" />
             </picture>
           </div>
-          <figcaption><h3>Kezdőlap</h3>A következő két hét naptára, alatta a határidőid. A lejártak vannak legfelül.</figcaption>
+          <figcaption><h3>Kezdőlap</h3>A kurzusaid, mint a tankönyvek a polcon, alattuk a határidőid. A lejártak vannak legfelül.</figcaption>
         </figure>
         <figure>
           <div class="shot">
@@ -160,7 +161,7 @@
 
       <section class="section" id="bovitmeny" aria-labelledby="ext-heading">
         <h2 id="ext-heading">A bővítmény számítógépre</h2>
-        <p class="lead">Átalakítja a Moodle-oldalad kinézetét, ugyanazokkal a színekkel, mint az alkalmazás. Moodle 4-hez és 5-höz készült.</p>
+        <p class="lead">Átalakítja a Moodle-oldalad kinézetét, ugyanazokkal a borítókkal, mint az alkalmazás. Moodle 4-hez és 5-höz készült.</p>
 
         <div class="tabs" role="tablist" aria-label="Képek a bővítményről">
         <button type="button" class="tab" id="tab-course" role="tab" aria-selected="true" aria-controls="panel-course">Kurzusoldal</button>

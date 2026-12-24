@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,9 +26,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,8 +41,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -53,10 +53,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,13 +73,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.AppState
+import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleException
+import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.RemoteFile
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.data.Downloads
+import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Query
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.data.TaskLoader
@@ -149,6 +156,15 @@ fun rememberTasks(session: Session): Loaded<List<Task>> {
     }
 }
 
+/** The user's courses. Their names are kept: they decide what the covers show. */
+@Composable
+fun rememberCourses(session: Session): Loaded<List<Course>> {
+    val app = LocalApp.current
+    val courses = rememberLoaded(remember(session.userId) { Queries.courses(session) }, Parse::courses)
+    LaunchedEffect(courses.data) { courses.data?.let(app::learnNames) }
+    return courses
+}
+
 @Composable
 private fun <T> rememberLoaded(key: Any?, inMemory: () -> T?, load: suspend (Loaded<T>, Boolean) -> Unit): Loaded<T> {
     val app = LocalApp.current
@@ -158,7 +174,8 @@ private fun <T> rememberLoaded(key: Any?, inMemory: () -> T?, load: suspend (Loa
         var job: Job? = null
         self = Loaded { force ->
             job?.cancel()
-            job = scope.launch {
+            // On the main thread whatever the scope runs on: a list must not change while it is being measured.
+            job = scope.launch(Dispatchers.Main.immediate) {
                 try {
                     load(self, force)
                     self.error = null
@@ -177,13 +194,14 @@ private fun <T> rememberLoaded(key: Any?, inMemory: () -> T?, load: suspend (Loa
     return loaded
 }
 
-/** A list screen with pull to refresh and the loading, failed and offline states. */
+/** A list screen with pull to refresh and the loading, failed and offline states. With [band] the list itself opens with the dark band. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoadedList(
     vararg sources: Loaded<*>,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    band: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val main = sources.first()
@@ -195,7 +213,10 @@ fun LoadedList(
         val error = main.error
         Column {
             // Above the list, not in it: a list keeps its place when something is added at the top, out of sight.
-            if (main.data != null && error != null) Notice(if (error.network) "Nincs kapcsolat. A legutóbb mentett adatokat látod." else error.message.orEmpty(), Icons.Alert)
+            if (main.data != null && error != null) {
+                val notice = @Composable { Notice(if (error.network) "Nincs kapcsolat. A legutóbb mentett adatokat látod." else error.message.orEmpty()) }
+                if (band) OnShell { Box(Modifier.background(Bm.colors.canvas)) { notice() } } else notice()
+            }
             // Room below the last item, so a message at the bottom of the screen never hides a button there.
             LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 96.dp)) {
                 when {
@@ -213,15 +234,17 @@ fun LoadedList(
 }
 
 @Composable
-private fun Skeleton() = Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { contentDescription = "Betöltés" }) {
+private fun Skeleton() = Column(Modifier.padding(vertical = 12.dp).semantics { contentDescription = "Betöltés" }) {
+    val bar = RoundedCornerShape(4.dp)
     repeat(6) { i ->
-        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(Bm.colors.elevated, Bm.shape))
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.7f else 0.5f).height(14.dp).background(Bm.colors.elevated, Bm.shape))
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(0.35f).height(11.dp).background(Bm.colors.elevated, Bm.shape))
+        CardRow(i == 0, i == 5) {
+            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp, 50.dp).background(Bm.colors.elevated, coverShape))
+                Column(Modifier.padding(start = 13.dp)) {
+                    Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.7f else 0.5f).height(14.dp).background(Bm.colors.elevated, bar))
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(0.35f).height(11.dp).background(Bm.colors.elevated, bar))
+                }
             }
         }
     }
@@ -229,62 +252,69 @@ private fun Skeleton() = Column(Modifier.padding(horizontal = 16.dp, vertical = 
 
 // ---- Structure --------------------------------------------------------------------------------
 
-/** The course a screen belongs to; its title bar takes the course's colour. */
+/** The course a screen belongs to; its title bar shows the course's cover. */
 val LocalCourse = compositionLocalOf { 0L }
-private val LocalIconTint = compositionLocalOf<Color?> { null }
 
-/** A pushed screen: title bar with a way back. */
+/** A pushed screen: title bar with a way back. [cover] is off where the screen itself opens with a larger one. */
 @Composable
-fun Screen(title: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
+fun Screen(title: String, cover: Boolean = true, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().background(Bm.colors.canvas)) {
-        TitleBar(title, actions)
+        TitleBar(title, cover, actions)
         content()
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TitleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+fun TitleBar(title: String, cover: Boolean = true, actions: @Composable RowScope.() -> Unit = {}) = OnShell {
     val nav = LocalNav.current
     val course = LocalCourse.current
-    val coloured = course > 0
-    if (coloured) {
-        val app = LocalApp.current
-        // The phone's own icons stand on the bar too, and need to be dark there in every theme.
-        DisposableEffect(app) {
-            app.colouredBars++
-            onDispose { app.colouredBars-- }
+    TopAppBar(
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (cover && course > 0 && !Bm.original) CourseCover(course, Modifier.padding(end = 12.dp).size(30.dp, 40.dp))
+                Text(title, style = if (Bm.original) Bm.type.titleMedium else Bm.type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        navigationIcon = { IconAction(Icons.Back, "Vissza") { nav.back() } },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Bm.colors.canvas, scrolledContainerColor = Bm.colors.canvas, titleContentColor = Bm.colors.text),
+    )
+}
+
+/** The large title that opens each main tab, on the dark band. [below] stands on the band too. */
+@Composable
+fun TabTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}, below: @Composable ColumnScope.() -> Unit = {}) = OnShell {
+    Column(Modifier.fillMaxWidth().background(Bm.colors.canvas).padding(top = 14.dp, bottom = if (Bm.original) 10.dp else 18.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).semantics { heading() }, style = Bm.type.headlineMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            trailing()
         }
-    }
-    val ground = if (coloured) Bm.colors.course(course) else Bm.colors.canvas
-    val ink = if (coloured) Palette.onCourse else Bm.colors.text
-    CompositionLocalProvider(LocalIconTint provides if (coloured) ink else null) {
-        TopAppBar(
-            title = { Text(title, style = Bm.type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconAction(Icons.Back, "Vissza") { nav.back() } },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = ground, scrolledContainerColor = ground, titleContentColor = ink),
-        )
+        below()
     }
 }
 
-/** The large title that opens each main tab. */
 @Composable
-fun TabTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(text, Modifier.weight(1f).semantics { heading() }, style = Bm.type.headlineMedium, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    trailing()
+fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Bm.colors.text, trailing: String? = null) =
+    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = if (Bm.original) 6.dp else 10.dp)) {
+        Text(text, Modifier.alignByBaseline().weight(1f, fill = Bm.original), style = Bm.type.titleMedium, color = color)
+        if (trailing != null) Text(trailing, Modifier.alignByBaseline().padding(start = 8.dp), style = if (Bm.original) Bm.type.bodySmall else Bm.type.bodyMedium, color = Bm.colors.muted)
+    }
+
+/** One row of a card. The rows of a long list are laid out one by one, so each draws its own piece of the card. The original look has plain rows. */
+@Composable
+fun CardRow(first: Boolean = true, last: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    if (Bm.original) return Column(Modifier.fillMaxWidth(), content = content)
+    val top = if (first) 12.dp else 0.dp
+    val bottom = if (last) 12.dp else 0.dp
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(top, top, bottom, bottom)).background(Bm.colors.surface)) {
+        content()
+        if (!last) Line(0)
+    }
 }
 
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Bm.colors.text, trailing: String? = null) = Row(
-    modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(text, Modifier.weight(1f).semantics { heading() }, style = Bm.type.titleMedium, color = color)
-    if (trailing != null) Text(trailing, style = Bm.type.bodySmall, color = Bm.colors.muted)
-}
+/** List items that together look like one card. */
+fun LazyListScope.cardItems(count: Int, key: ((Int) -> Any)? = null, row: @Composable ColumnScope.(Int) -> Unit) =
+    items(count, key) { i -> CardRow(i == 0, i == count - 1) { row(i) } }
 
 @Composable
 fun Line(start: Int = 16) = HorizontalDivider(Modifier.padding(start = start.dp), color = Bm.colors.line)
@@ -304,7 +334,7 @@ fun ItemRow(
 ) = Row(
     modifier.fillMaxWidth()
         .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-        .heightIn(min = 60.dp).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        .heightIn(min = 60.dp).padding(start = Bm.inset, end = 12.dp, top = 10.dp, bottom = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (icon != null) {
@@ -325,7 +355,7 @@ fun ItemRow(
 fun RowScope.Chevron() = Icon(Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
 
 @Composable
-fun IconAction(icon: ImageVector, label: String, tint: Color = LocalIconTint.current ?: Bm.colors.secondary, enabled: Boolean = true, onClick: () -> Unit) =
+fun IconAction(icon: ImageVector, label: String, tint: Color = Bm.colors.secondary, enabled: Boolean = true, onClick: () -> Unit) =
     IconButton(onClick, enabled = enabled) { Icon(icon, label, Modifier.size(22.dp), tint = if (enabled) tint else Bm.colors.muted) }
 
 @Composable
@@ -351,7 +381,7 @@ fun SideButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? =
 
 @Composable
 fun Notice(text: String, icon: ImageVector = Icons.Alert, tint: Color = Bm.colors.warning) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    Modifier.fillMaxWidth().padding(horizontal = Bm.edge, vertical = 8.dp)
         .background(Bm.colors.elevated, Bm.shape).padding(14.dp),
 ) {
     Icon(icon, null, Modifier.size(18.dp).padding(top = 1.dp), tint = tint)
@@ -369,51 +399,74 @@ fun Empty(title: String, text: String, action: String? = null, onAction: () -> U
     if (action != null) SideButton(action, Modifier.padding(top = 8.dp), onClick = onAction)
 }
 
-/** A course as a square of its colour with its first letter. */
-@Composable
-fun CourseTile(courseId: Long, name: String, modifier: Modifier = Modifier) =
-    Box(modifier.size(40.dp).background(Bm.colors.course(courseId), Bm.shape), Alignment.Center) {
-        Text(Format.letter(name), Modifier.clearAndSetSemantics {}, style = Bm.type.titleLarge, color = Palette.onCourse)
-    }
+private val coverShape = RoundedCornerShape(2.dp, 5.dp, 5.dp, 2.dp)
+
+/** Text on a cover's label is dark in every theme, as the label is always white. */
+val coverInk = Color(0xFF12201F)
 
 /**
- * One deadline as a block of the timetable. It is filled with the course's colour while there is
- * something to do; what is [done] keeps only the outline. The words carry the same, for eyes that
- * cannot tell the colours apart.
+ * A course's textbook: its picture with a darker spine, and its name on a white strip when it is large enough to read.
+ * The [name] is only needed where the course may not be in the user's list.
  */
 @Composable
-fun TimeBlock(
-    courseId: Long, title: String, course: String, modifier: Modifier = Modifier, time: String = "",
-    day: String = "", state: String = "", stateColour: Color = Bm.colors.text, done: Boolean = false, onClick: () -> Unit,
-) {
-    val colour = Bm.colors.course(courseId)
-    val ink = if (done) Bm.colors.text else Palette.onCourse
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.5.dp).clip(Bm.shape)
-            .then(if (done) Modifier.border(2.dp, colour, Bm.shape) else Modifier.background(colour))
-            .clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+fun CourseCover(courseId: Long, modifier: Modifier = Modifier, name: String = "", labelled: Boolean = false) {
+    val known = LocalApp.current.courseNames[courseId] ?: name
+    val cover = remember(courseId, known) { if (courseId > 0) Cover.of(courseId, known) else null }
+    val blank = Bm.colors.hover
+    Column(
+        modifier.clip(coverShape).drawWithContent {
+            if (cover == null) drawRect(blank) else with(cover) { draw(labelled) }
+            drawContent()
+            drawRect(Color.Black.copy(alpha = 0.16f), size = Size(minOf(5.dp.toPx(), size.width / 7), size.height))
+        },
     ) {
-        if (time.isNotEmpty()) Text(time, Modifier.widthIn(min = 62.dp).padding(end = 12.dp), style = Bm.type.displaySmall, color = ink, maxLines = 1)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Bm.type.labelLarge, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (course.isNotEmpty()) Text(course, Modifier.padding(top = 2.dp), style = Bm.type.bodySmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (day.isNotEmpty() || state.isNotEmpty()) FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (day.isNotEmpty()) Text(day, style = Bm.type.bodySmall, color = ink)
-                if (state.isNotEmpty()) Text(state, style = Bm.type.bodySmall, fontWeight = FontWeight.Bold, color = if (done) stateColour else ink)
-            }
-        }
+        if (labelled) Text(
+            known, Modifier.fillMaxWidth().background(Color.White).padding(start = 14.dp, end = 8.dp, top = 11.dp, bottom = 9.dp),
+            style = Bm.type.labelLarge, fontSize = 14.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = coverInk, maxLines = 3, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
+
+/** A row that begins with a course's cover; [name] is the course's. In the original look it begins with a bar. */
+@Composable
+fun CoverRow(courseId: Long, name: String, title: String, subtitle: String, onClick: () -> Unit, trailing: @Composable RowScope.() -> Unit) = if (Bm.original) BarRow(courseId, title, subtitle, onClick, trailing = trailing) else Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    CourseCover(courseId, Modifier.size(38.dp, 50.dp), name)
+    Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+        Text(title, style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (subtitle.isNotEmpty()) Text(subtitle, Modifier.padding(top = 1.dp), style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    trailing()
+}
+
+/** One deadline: what and where on the left, when on the right. */
+@Composable
+fun DeadlineRow(courseId: Long, title: String, course: String, main: String, small: String, tone: Color = Bm.colors.text, onClick: () -> Unit) =
+    CoverRow(courseId, course, title, course, onClick) {
+        Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
+            if (main.isNotEmpty()) Text(main, style = Bm.type.labelLarge, color = tone, textAlign = TextAlign.End)
+            if (small.isNotEmpty()) Text(small, style = Bm.type.bodySmall, color = Bm.colors.muted, textAlign = TextAlign.End)
+        }
+    }
+
+@Composable
+fun dueTone(side: Format.DueSide) = if (side.late) Bm.colors.danger else if (side.soon) Bm.colors.warning else Bm.colors.text
 
 /** One choice out of a few, side by side. */
 @Composable
 fun <T> Choice(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = Modifier, onChoose: (T) -> Unit) =
-    Row(modifier.border(2.dp, Bm.colors.accentFill, Bm.shape).clip(Bm.shape).selectableGroup()) {
+    if (Bm.original) Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, label) in options) FilterChip(
+            value == chosen, { onChoose(value) }, { Text(label, style = Bm.type.bodySmall) },
+            colors = FilterChipDefaults.filterChipColors(labelColor = Bm.colors.secondary, selectedContainerColor = Bm.colors.accentFill, selectedLabelColor = Bm.colors.onAccent),
+        )
+    } else Row(modifier.background(Bm.colors.surface, Bm.shape).clip(Bm.shape).selectableGroup()) {
         for ((value, label) in options) {
             val on = value == chosen
             Box(
-                Modifier.background(if (on) Bm.colors.accentFill else Color.Transparent).selectable(on, role = Role.Tab) { onChoose(value) }
+                Modifier.clip(Bm.shape).background(if (on) Bm.colors.accentFill else Color.Transparent).selectable(on, role = Role.Tab) { onChoose(value) }
                     .heightIn(min = 48.dp).padding(horizontal = 14.dp),
                 Alignment.Center,
             ) { Text(label, style = Bm.type.labelLarge, color = if (on) Bm.colors.onAccent else Bm.colors.text, maxLines = 1) }

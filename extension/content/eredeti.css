@@ -1,0 +1,1290 @@
+/* The original look of BetterMoodle, from before the textbooks. It is chosen in the developer settings
+   (html[data-mp-look="eredeti"]) and holds only what differs from content.css, in the same order. */
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]),
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="midnight"] {
+  --bg-shell: var(--bg-canvas);
+  --text-shell: var(--text-primary);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #18181c;
+  --bg-hover: #222228;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #85858f;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #6ca8ff;
+  --accent-fg: #ffffff;
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
+  --mp-accent-fill: #2563eb;
+  --mp-text-rgb: 244, 244, 245;
+  --mp-surface-rgb: 18, 18, 21;
+  --mp-wallpaper-scrim: rgba(9, 9, 11, 0.82);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="oled"] {
+  --bg-canvas: #000000;
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
+  --bg-shell: var(--bg-canvas);
+  --text-shell: var(--text-primary);
+  --bg-surface: #0a0a0c;
+  --bg-elevated: #131317;
+  --bg-hover: #1c1c22;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #7a889c;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #34c796;
+  --accent-fg: #03140d;
+  --mp-accent-fill: #10b981;
+  --mp-text-rgb: 248, 250, 252;
+  --mp-surface-rgb: 10, 10, 12;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="catppuccin"] {
+  --bg-canvas: #11111b;
+  --text-primary: #cdd6f4;
+  --accent: #89b4fa;
+  --accent-fg: #11111b;
+  --success: #a6e3a1;
+  --warning: #f9e2af;
+  --danger: #f38ba8;
+  --mp-text-rgb: 205, 214, 244;
+  --bg-shell: var(--bg-canvas);
+  --text-shell: var(--text-primary);
+  --bg-surface: #181825;
+  --bg-elevated: #1e1e2e;
+  --bg-hover: #313244;
+  --text-secondary: #a6adc8;
+  --text-muted: #8e94ae;
+  --border-subtle: #313244;
+  --border-strong: #45475a;
+  --mp-accent-fill: var(--mp-accent);
+  --mp-surface-rgb: 24, 24, 37;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] {
+  --bg-surface: #ffffff;
+  --accent-fg: #ffffff;
+  --mp-surface-rgb: 255, 255, 255;
+  --bg-shell: var(--bg-canvas);
+  --text-shell: var(--text-primary);
+  --bg-canvas: #f4f4f5;
+  --bg-elevated: #f8f8fa;
+  --bg-hover: #efeff2;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6b6b75;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #2563eb;
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --mp-accent-fill: var(--mp-accent);
+  --mp-text-rgb: 24, 24, 27;
+  --mp-wallpaper-scrim: rgba(244, 244, 245, 0.86);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page.drawers,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page {
+  margin-left: calc(244px * var(--mp-ui-scale, 1)) !important;
+  padding: 16px 24px 64px 24px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav="topbar"] #page.drawers,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav="topbar"] #page {
+  padding: calc(48px * var(--mp-ui-scale, 1) + 16px) 24px 64px 24px !important;
+}
+
+@media (max-width: 960px) {
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page.drawers,
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page {
+    padding: calc(48px * var(--mp-ui-scale, 1) + 12px) 12px 64px 12px !important;
+  }
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .card,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .block.card,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .box.generalbox,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .submissionstatustable,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .generaltable,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .que .formulation,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .forumpost,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active [data-region="modal-container"] .modal-content,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .moodle-dialogue-base .moodle-dialogue-wrap {
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .secondary-navigation {
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .secondary-navigation .nav-tabs .nav-link,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .secondary-navigation .more-nav .nav-link {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header {
+  border: 1px solid var(--mp-border) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header h1,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header .h2 {
+  font-size: 16px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .breadcrumb {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .alert {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #region-main .btn-link {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active.path-mod-supervideo .activity-information,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active.path-mod-supervideo [data-region="activity-information"],
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active.path-mod-supervideo .completion-info,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active.path-mod-supervideo #completion-info {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h2:not(:is(.no-overflow,
+.text_to_html,
+.description,
+.summary,
+.activity-description,
+.course-description-item,
+.forumpost,
+.que) *),
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main .h2:not(:is(.no-overflow,
+.text_to_html,
+.description,
+.summary,
+.activity-description,
+.course-description-item,
+.forumpost,
+.que) *) {
+  font-size: 15px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h3:not(:is(.no-overflow,
+.text_to_html,
+.description,
+.summary,
+.activity-description,
+.course-description-item,
+.forumpost,
+.que) *):not(.sectionname),
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h4:not(:is(.no-overflow,
+.text_to_html,
+.description,
+.summary,
+.activity-description,
+.course-description-item,
+.forumpost,
+.que) *) {
+  font-size: 14px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #region-main table.generaltable {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #region-main table.generaltable thead th {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .tertiary-navigation .custom-select,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .tertiary-navigation .form-select,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .tertiary-navigation select,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .tertiary-navigation .btn,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .tertiary-navigation .dropdown-toggle {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #region-main table.generaltable,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #region-main table.table {
+  border: 1px solid var(--mp-border) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main :is(.form-select,
+.custom-select,
+select.select,
+select.form-control,
+input.form-control:not([type="checkbox"]):not([type="radio"])) {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main textarea.form-control {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .activitybadge,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .badge-none {
+  font-size: 11px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active #page-header :is(.btn-light,
+.btn-outline-secondary,
+.btn-secondary) {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .moodle-dialogue-base .moodle-dialogue-hd :is(h1,
+h2,
+h3,
+h4,
+h5,
+h6) {
+  font-size: 15px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .file-picker .fp-repo :is(a,
+.nav-link) {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active :is(.file-picker,
+.fp-select) :is(.form-select,
+.custom-select,
+select,
+input.form-control:not([type="checkbox"]):not([type="radio"])) {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active .file-picker .fp-content :is(label,
+.col-form-label,
+legend,
+.form-label) {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active :is(.file-picker,
+.filemanager) :is(.fp-filename,
+.fp-filename-field,
+.fp-filename-field a) {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active :is(.file-picker,
+.filemanager) .yui3-datatable-columns th {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-sidebar {
+  color: inherit;
+  width: 244px;
+  border-right: 1px solid var(--mp-border);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-mobile-topbar {
+  height: 48px;
+  border-bottom: 1px solid var(--mp-border);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sidebar-brand {
+  padding: 12px;
+  border-bottom: 1px solid var(--mp-border);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-brand-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2);
+  border: 1px solid var(--mp-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mp-text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-brand-title {
+  letter-spacing: normal;
+  font-size: 13px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-brand-sub {
+  font-size: 11px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sidebar-nav {
+  padding: 8px;
+  border-bottom: 1px solid var(--mp-border);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-nav-link {
+  gap: 8px;
+  padding: 7px 8px;
+  color: var(--mp-text-muted) !important;
+  font-size: 13px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-nav-link:hover,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-nav-link.active {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-nav-link.active {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-nav-link.active svg {
+  color: var(--mp-accent);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sidebar-courses-hdr {
+  padding: 10px 12px 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sidebar-courses {
+  padding: 0 8px 8px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-course-item {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  color: var(--mp-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-course-item:hover,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-course-item.active {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-course-item.active {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-course-link {
+  display: block;
+  align-items: normal;
+  gap: normal;
+  line-height: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-pin {
+  padding: 2px;
+  color: var(--mp-text-muted);
+  opacity: 0.7;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-pin:hover,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sb-pin.pinned {
+  opacity: 1;
+  color: var(--mp-warning);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-sidebar-footer {
+  padding: 8px;
+  border-top: 1px solid var(--mp-border);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-view-toggles {
+  background: var(--mp-surface-2);
+  padding: 2px;
+  border-radius: var(--mp-radius-inner);
+  border: 1px solid var(--mp-border);
+  gap: 2px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-view-btn {
+  min-height: 0;
+  color: var(--mp-text-muted);
+  min-width: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: calc(var(--mp-radius-inner) - 2px);
+  font-size: 12px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-view-btn:hover {
+  background: transparent;
+  color: var(--mp-text);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-view-btn.active {
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-search-wrapper {
+  gap: 8px;
+  border: 1px solid var(--mp-border-strong);
+  padding: 6px 10px;
+  min-height: 36px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active input.mp-search-input {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-search-badge {
+  font-size: 12px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-chip {
+  display: block;
+  align-items: normal;
+  justify-content: normal;
+  min-width: 0;
+  border: 1px solid var(--mp-border-strong);
+  color: var(--mp-text-muted);
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  transition: border-color 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out, transform 60ms ease-out;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-chip:hover {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-chip.active {
+  border-color: var(--mp-accent-fill);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-dash-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+}
+
+@media (max-width: 1180px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-dash-layout {
+    grid-template-columns: minmax(0, 1fr) 268px;
+  }
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-calendar-card {
+  gap: normal;
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  overflow: hidden;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-title {
+  letter-spacing: normal;
+  line-height: 1.35;
+  font-size: 16px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-dash-calendar h2.mp-cal-period {
+  font-size: 15px !important;
+  line-height: 1.35;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-ext-link {
+  text-underline-offset: auto;
+  font-size: 12px;
+  text-decoration: none !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-nav {
+  background: var(--mp-surface-2);
+  padding: 2px;
+  border-radius: var(--mp-radius-inner);
+  border: 1px solid var(--mp-border);
+  gap: 2px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-nav-btn {
+  min-height: 0;
+  color: var(--mp-text-muted);
+  min-width: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: calc(var(--mp-radius-inner) - 2px);
+  font-size: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-body {
+  min-width: 0;
+  padding: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-month-grid {
+  background: transparent;
+  border-top: 1px solid var(--mp-border);
+  border-left: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-inner);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-weekday {
+  font-size: 12px;
+  background: var(--mp-surface);
+  border-right: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-day-cell {
+  min-height: 92px;
+  padding: 6px;
+  background: var(--mp-surface);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body[data-mp-density="compact"] .mp-cal-day-cell {
+  min-height: 76px;
+  padding: 5px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-day-cell.is-outside {
+  background: var(--mp-bg);
+  opacity: 0.58;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-day-num {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 99px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-day-num:hover {
+  color: var(--mp-accent);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-event-pill {
+  background: transparent;
+  font-weight: inherit;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  padding: 0 4px 0 2px;
+  border-radius: var(--mp-radius-small);
+  color: var(--mp-text) !important;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background-color 120ms ease-out;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-event-pill:hover {
+  text-decoration: none !important;
+  background: var(--mp-surface-hover);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-event-pill .mp-task-bar {
+  align-self: center;
+  width: 3px;
+  height: 14px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-ev-name {
+  display: block;
+  -webkit-box-orient: horizontal;
+  -webkit-line-clamp: none;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-more-btn {
+  font-size: 11px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-list {
+  background: transparent;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-inner);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-day-col {
+  padding: 8px 10px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-day-btn {
+  padding: 2px 4px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-row.is-today .mp-cal-week-name {
+  color: var(--mp-accent);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-date {
+  font-size: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-week-events {
+  gap: normal;
+  padding: 4px 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-no-ev {
+  padding: 0;
+  font-size: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-list {
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 6px 0;
+  color: var(--mp-text) !important;
+  text-decoration: none !important;
+  min-width: 0;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-item + .mp-cal-detail-item {
+  border-top: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-text-muted);
+  min-width: 42px;
+  flex-shrink: 0;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-link {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-item:hover .mp-cal-detail-link {
+  text-decoration: underline;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-detail-course {
+  font-size: 12px;
+  color: var(--mp-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-deadlines-hdr {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-empty-note {
+  font-size: 13px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-deadlines-panel {
+  gap: 8px;
+  padding: 12px 16px 16px;
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-deadlines-panel h2 {
+  min-height: 0;
+  font-size: 15px !important;
+  line-height: 1.35;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-deadlines-panel a.mp-task-row {
+  grid-template-columns: none;
+  padding: 8px 0;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-deadlines-panel a.mp-task-row:hover {
+  background: transparent;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-deadlines-panel a.mp-task-row:hover .mp-task-name {
+  text-decoration: underline;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks {
+  gap: 12px;
+}
+
+@container (min-width: 820px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-task-preview {
+    margin-top: 28px;
+    padding: 16px;
+    border: 1px solid var(--mp-border);
+    font-size: 13px;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body[data-mp-nav="topbar"] #mp-task-preview {
+    --mp-preview-top: 64px;
+  }
+}
+
+@media (max-width: 960px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body #mp-task-preview {
+    --mp-preview-top: 64px;
+  }
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-task-preview.is-empty {
+  padding: 48px 24px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-head {
+  grid-template-columns: none;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-head .mp-btn {
+  flex: none;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-task-preview h2.mp-preview-title {
+  font-size: 15px !important;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--mp-text);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-due {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-hint {
+  font-size: 13px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-task-preview h3.mp-preview-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-text {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-text :is(h1,
+h2,
+h3,
+h4,
+h5,
+h6) {
+  font-size: 14px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-files {
+  gap: 6px;
+  margin-top: 8px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-files .mp-btn {
+  border-color: var(--mp-border-strong);
+  background: transparent;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-rows {
+  font-size: 13px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-rows :is(dt,
+dd) {
+  padding: 7px 0;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks-top {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks-heading {
+  margin-right: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mp-text);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-tasks-list {
+  gap: 18px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-deadlines-panel h3.mp-tasks-part-title,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-part-title {
+  gap: normal;
+  min-height: 0;
+  line-height: 1.35;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  margin: 0 0 6px !important;
+  font-size: 14px !important;
+  font-weight: 700;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) [data-part="late"] .mp-tasks-part-title > span:first-child,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-state[data-tone="late"] {
+  color: var(--mp-danger);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks-warning {
+  padding: 10px 12px;
+  border: 1px solid var(--mp-warning);
+  border-radius: var(--mp-radius-inner);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-tasks-rows {
+  border: 1px solid var(--mp-border);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) a.mp-task-row {
+  grid-template-columns: none;
+  column-gap: normal;
+  display: flex;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  color: var(--mp-text);
+  text-decoration: none;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) a.mp-task-row:is(:hover,
+[aria-current="true"]) {
+  background: var(--mp-surface-hover);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) a.mp-task-row:focus-visible {
+  border-radius: 0;
+  outline: 2px solid var(--mp-accent);
+  outline-offset: -2px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar {
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  border-radius: 99px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="0"] {
+  background: #6ca8ff;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="1"] {
+  background: #4fcb9c;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="2"] {
+  background: #f0b24b;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="3"] {
+  background: #f58a8a;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="4"] {
+  background: #b79bff;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="5"] {
+  background: #4cc7db;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="6"] {
+  background: #f08fc4;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-bar[data-colour="7"] {
+  background: #a5cc5a;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="0"] {
+  background: #2563eb;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="1"] {
+  background: #07805a;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="2"] {
+  background: #b26a00;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="3"] {
+  background: #cf3f3f;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="4"] {
+  background: #7446d8;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="5"] {
+  background: #0b7d94;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="6"] {
+  background: #bd3480;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] .mp-task-bar[data-colour="7"] {
+  background: #567d10;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-name {
+  line-height: inherit;
+  font-size: 13px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-course,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-side {
+  font-size: 12px;
+  color: var(--mp-text-muted);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-side {
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mp-text-muted);
+  max-width: 45%;
+  gap: 1px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-state[data-tone="done"] {
+  color: var(--mp-success);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-task-state[data-tone="soon"] {
+  color: var(--mp-warning);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-course-hero,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-module-header {
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-mod-date-pill {
+  font-size: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-back-link {
+  font-size: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-course-hero-title {
+  letter-spacing: normal;
+  line-height: 1.2;
+  font-size: 16px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] .course-content ul.topics li.section,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] .course-content ul.weeks li.section,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] li.section.main {
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] li.section h3.sectionname,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] li.section .sectionname,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] li.section .sectionname a {
+  font-size: 14px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] .activity-item [data-region="activity-dates"] {
+  font-size: 12px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] .activity-item a.aal_full,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="course"] .activity-item .activityname a {
+  font-size: 13px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .completion-info .btn,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .activity-completion .btn,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active [data-region="completion-info"] .btn {
+  font-size: 12px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[class*="path-mod-"]:not(.path-mod-supervideo) #intro.box.generalbox,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active[class*="path-mod-"]:not(.path-mod-supervideo) .activity-description {
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .submissionstatustable,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .gradingsummary {
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .submissionstatustable h3,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .gradingsummary h3 {
+  font-size: 14px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .submissionstatustable table.generaltable,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .gradingsummary table.generaltable {
+  font-size: 13px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .fileuploadsubmissiontime {
+  font-size: 12px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .fileuploadsubmission {
+  font-size: 12px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .fileuploadsubmission a[href*="pluginfile.php"],
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active .mp-file-pill {
+  font-size: 13px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .singlebutton .btn,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .submissionaction .btn,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-secondary,
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-primary:not(.mp-btn) {
+  height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-inline-file-row {
+  font-size: 13px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-cinema-header .mp-cinema-title {
+  font-size: 14px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-cinema-mobile-bar {
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-cinema-header .mp-cin-more {
+    width: 32px;
+  }
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-btn {
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-btn-icon {
+  width: 32px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-btn-primary:hover {
+  opacity: 1;
+  filter: brightness(1.08);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-container,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-wrapper:not(:has(.login-container)) {
+  border: 1px solid var(--mp-border-strong) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #region-main > .card,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .box.generalbox,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #notice {
+  border: 1px solid var(--mp-border-strong) !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-login-site {
+  font-size: 14px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) .mp-login-domain {
+  font-size: 11px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-relogin-banner {
+  font-size: 12px;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .loginform > p.text-muted,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-container > p {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] form#login .form-label,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] form#login label {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-languagemenu a,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-cookiesnotice .btn-link {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .alert-danger,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .loginerrors .alert {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] form#login .form-control {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-submit button[type="submit"],
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #notice .btn-primary,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] button.btn-primary {
+  font-size: 13px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn:hover,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #notice .btn-primary:hover {
+  opacity: 1;
+  filter: brightness(1.08);
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .btn-secondary,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders .potentialidp a,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #guestlogin button {
+  font-size: 12px !important;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a {
+  font-size: 12px !important;
+}
+
+/* The menu is a surface like any other here, not a band in its own colour. */
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) :is(#mp-sidebar, #mp-mobile-topbar) {
+  --mp-surface: inherit;
+  --mp-text: inherit;
+  --mp-text-muted: inherit;
+  --mp-surface-hover: inherit;
+  --mp-border: inherit;
+  --mp-border-strong: inherit;
+  --mp-accent: inherit;
+}
+
+/* No covers: a course is a bar in its colour. */
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cover {
+  display: none;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-part-title {
+  font-size: 15px !important;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-preview-rows dt {
+  padding-right: 12px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-course-hero-top.mp-tasks-top {
+  gap: 10px;
+}
+
+/* The rules for narrow screens again: what stands above would win over those in content.css. */
+@media (max-width: 1180px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-dash-layout {
+    grid-template-columns: minmax(0, 1fr) 268px;
+  }
+}
+
+@media (max-width: 960px) {
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page.drawers,
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page {
+    margin-left: 0 !important;
+    padding: calc(48px * var(--mp-ui-scale, 1) + 12px) 12px 64px 12px !important;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-dash-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-cal-day-cell,
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body[data-mp-density="compact"] .mp-cal-day-cell {
+    min-height: 48px;
+    padding: 4px 2px;
+  }
+}
+
+@media (max-width: 560px) {
+  :where(html[data-mp-active="true"][data-mp-look="eredeti"]) #mp-mobile-topbar .mp-topbar-links > a.mp-btn {
+    display: none;
+  }
+}
+
+@container (min-width: 820px) {
+  html[data-mp-active="true"]:where([data-mp-look="eredeti"]) #mp-task-preview {
+    padding: 16px;
+  }
+}

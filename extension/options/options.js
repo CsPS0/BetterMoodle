@@ -17,9 +17,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     overhaulMode: true,
     uiScheme: 'auto',
     theme: 'midnight',
+    look: 'tankonyv',
     customAccent: '',
     customBg: '',
-    cardRadius: 3,
+    cardRadius: 12,
     uiScale: 100,
     navStyle: 'sidebar',
     courseNavStyle: 'icons',
@@ -35,10 +36,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const THEME_COLOURS = {
-    midnight: { accent: '#f3f5fa', bg: '#171a26', surface: '#171a26' },
-    oled: { accent: '#f8fafc', bg: '#000000', surface: '#000000' },
+    midnight: { accent: '#f6c445', bg: '#0c2b29', surface: '#133b38' },
+    oled: { accent: '#f6c445', bg: '#000000', surface: '#0a1b19' },
+    catppuccin: { accent: '#89b4fa', bg: '#11111b', surface: '#1e1e2e' },
+    light: { accent: '#0e4a44', bg: '#f1f4f3', surface: '#ffffff' }
+  };
+  const ORIGINAL_COLOURS = {
+    midnight: { accent: '#6ca8ff', bg: '#09090b', surface: '#121215' },
+    oled: { accent: '#34c796', bg: '#000000', surface: '#0a0a0c' },
     catppuccin: { accent: '#89b4fa', bg: '#11111b', surface: '#181825' },
-    light: { accent: '#12151f', bg: '#ffffff', surface: '#ffffff' }
+    light: { accent: '#2563eb', bg: '#f4f4f5', surface: '#ffffff' }
   };
 
   const hasChromeStorage = Boolean(
@@ -85,6 +92,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   hydrateForm(settings);
   bindEvents();
 
+  /** The look from before the textbooks is a choice in the developer settings. */
+  function applyLook(look) {
+    if (look === 'eredeti') document.documentElement.dataset.look = look;
+    else delete document.documentElement.dataset.look;
+  }
+
   function applyUiScheme(scheme) {
     if (scheme === 'light' || scheme === 'dark') {
       document.documentElement.setAttribute('data-ui-scheme', scheme);
@@ -109,6 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function hydrateForm(s) {
     applyUiScheme(s.uiScheme);
+    applyLook(s.look);
 
     document.getElementById('optOverhaulMode').checked = Boolean(s.overhaulMode);
     document.getElementById('optAutoUnwrap').checked = Boolean(s.autoUnwrap);
@@ -116,6 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setSelectValue('optUiScheme', s.uiScheme, DEFAULTS.uiScheme);
     setSelectValue('optTheme', s.theme, DEFAULTS.theme);
+    setSelectValue('optLook', s.look, DEFAULTS.look);
     setSelectValue('optNavStyle', s.navStyle, DEFAULTS.navStyle);
     setSelectValue('optCourseNavStyle', s.courseNavStyle, DEFAULTS.courseNavStyle);
     setSelectValue('optDensity', s.density, DEFAULTS.density);
@@ -127,7 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('optBgHex').value = s.customBg || '';
     syncPickers();
 
-    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 3)));
+    const radius = Math.min(16, Math.max(0, Number(s.cardRadius ?? 12)));
     document.getElementById('optCardRadius').value = String(radius);
     document.getElementById('optRadiusVal').textContent = `${radius} px`;
 
@@ -142,7 +157,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // A colour that was not chosen shows as the one the theme has.
   function syncPickers() {
-    const theme = THEME_COLOURS[settings.theme] || THEME_COLOURS.midnight;
+    const themes = settings.look === 'eredeti' ? ORIGINAL_COLOURS : THEME_COLOURS;
+    const theme = themes[settings.theme] || themes.midnight;
     const show = (id, chosen, fallback) => { document.getElementById(id).value = isHexColor(chosen) ? chosen : fallback; };
     show('optAccentPicker', settings.customAccent, theme.accent);
     show('optBgPicker', settings.customBg, theme.bg);
@@ -179,6 +195,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('optAccentHex').value = '';
       document.getElementById('optBgHex').value = '';
       persist({ theme: e.target.value, customAccent: '', customBg: '' });
+      syncPickers();
+    });
+
+    document.getElementById('optLook').addEventListener('change', (e) => {
+      applyLook(e.target.value);
+      persist({ look: e.target.value });
       syncPickers();
     });
 
@@ -280,9 +302,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         overhaulMode: true,
         uiScheme: 'auto',
         theme: 'midnight',
+        look: 'tankonyv',
         customAccent: '',
         customBg: '',
-        cardRadius: 3,
+        cardRadius: 12,
         uiScale: 100,
         navStyle: 'sidebar',
         courseNavStyle: 'icons',

@@ -77,14 +77,15 @@ class FakeMoodle : AutoCloseable {
     fun fill() = apply {
         fun at(days: Long, hour: Int, minute: Int = 0) =
             LocalDate.now().plusDays(days).atTime(LocalTime.of(hour, minute)).atZone(ZoneId.systemDefault()).toEpochSecond()
-        val names = mapOf(11 to "Matematika 11.B", 12 to "Magyar nyelv és irodalom", 13 to "Hálózati ismeretek gyakorlat", 14 to "Angol B2")
+        // These numbers give the courses four different covers, the same ones as in the website's other pictures.
+        val names = mapOf(48 to "Matematika 11.B", 49 to "Magyar nyelv és irodalom", 24 to "Hálózati ismeretek gyakorlat", 21 to "Angol B2")
         fun event(id: Int, name: String, course: Int, time: Long, module: String = "assign") =
             """{"id":$id,"name":"$name határideje","activityname":"$name","modulename":"$module","instance":$id,"timestart":$time,"timesort":$time,
             "overdue":${time * 1000 < System.currentTimeMillis()},"course":{"id":$course,"fullname":"${names[course]}"},"url":"$site/mod/$module/view.php?id=${100 + id}"}"""
         val events = listOf(
-            event(9, "Olvasónapló: Az ember tragédiája", 12, at(-2, 23, 59)), event(1, "3. házi feladat: másodfokú egyenletek", 11, at(1, 23, 59)),
-            event(2, "Packet Tracer labor, VLAN-ok és trunk portok beállítása", 13, at(1, 20)), event(3, "Unit 5 vocabulary test", 14, at(3, 10, 15), "quiz"),
-            event(4, "Beszámoló beadása", 13, at(6, 23, 59)), event(5, "Témazáró gyakorló", 11, at(9, 8), "quiz"),
+            event(9, "Olvasónapló: Az ember tragédiája", 49, at(-2, 23, 59)), event(1, "3. házi feladat: másodfokú egyenletek", 48, at(1, 23, 59)),
+            event(2, "Packet Tracer labor, VLAN-ok és trunk portok beállítása", 24, at(1, 20)), event(3, "Unit 5 vocabulary test", 21, at(3, 10, 15), "quiz"),
+            event(4, "Beszámoló beadása", 24, at(6, 23, 59)), event(5, "Témazáró gyakorló", 48, at(9, 8), "quiz"),
         )
         answers["core_webservice_get_site_info"] = {
             val functions = listOf(
@@ -103,7 +104,7 @@ class FakeMoodle : AutoCloseable {
         answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${events.joinToString(",")}],"firstid":1,"lastid":9}""" }
         answers["core_calendar_get_calendar_monthly_view"] = {
             val days = (1..28).joinToString(",") { d ->
-                val e = if (d % 6 == 0) event(200 + d, "Beadandó $d", 11 + d % 4, at(0, 23, 59)) else ""
+                val e = if (d % 6 == 0) event(200 + d, "Beadandó $d", names.keys.elementAt(d % 4), at(0, 23, 59)) else ""
                 """{"mday":$d,"events":[$e]}"""
             }
             """{"weeks":[{"prepadding":[],"days":[$days]}]}"""
@@ -120,14 +121,14 @@ class FakeMoodle : AutoCloseable {
               {"id":45,"name":"Témazáró teszt","modname":"quiz","instance":8,"uservisible":false,"visible":1,"availabilityinfo":"Elérhető <strong>január 12-től</strong>"}]}]"""
         }
         answers["mod_assign_get_assignments"] = {
-            """{"courses":[{"id":13,"fullname":"Hálózati ismeretek gyakorlat","assignments":[{"id":2,"cmid":102,"name":"Packet Tracer labor","intro":"<p>Állítsd be a két kapcsolót a feladatlap szerint, majd add be a <strong>.pkt</strong> fájlt.</p>","introattachments":[{"filename":"feladatlap.pdf","fileurl":"$site/webservice/pluginfile.php/7/f.pdf","filesize":120000,"mimetype":"application/pdf","timemodified":3}],"duedate":${at(1, 20)},"cutoffdate":0,"allowsubmissionsfromdate":0,"submissiondrafts":0,"teamsubmission":0,
+            """{"courses":[{"id":24,"fullname":"Hálózati ismeretek gyakorlat","assignments":[{"id":2,"cmid":102,"name":"Packet Tracer labor","intro":"<p>Állítsd be a két kapcsolót a feladatlap szerint, majd add be a <strong>.pkt</strong> fájlt.</p>","introattachments":[{"filename":"feladatlap.pdf","fileurl":"$site/webservice/pluginfile.php/7/f.pdf","filesize":120000,"mimetype":"application/pdf","timemodified":3}],"duedate":${at(1, 20)},"cutoffdate":0,"allowsubmissionsfromdate":0,"submissiondrafts":0,"teamsubmission":0,
               "configs":[{"plugin":"file","subtype":"assignsubmission","name":"enabled","value":"1"},{"plugin":"file","subtype":"assignsubmission","name":"maxfilesubmissions","value":"3"},{"plugin":"file","subtype":"assignsubmission","name":"maxsubmissionsizebytes","value":"10485760"},{"plugin":"file","subtype":"assignsubmission","name":"filetypeslist","value":".pkt,.pdf"}]},
               {"id":4,"cmid":104,"name":"Beszámoló beadása","duedate":${at(6, 23, 59)}},{"id":21,"cmid":121,"name":"Alhálózatok számolása","duedate":${at(-30, 20)},"cutoffdate":${at(-29, 20)}},
               {"id":22,"cmid":122,"name":"Portfólió","duedate":0}]},
-              {"id":11,"fullname":"Matematika 11.B","assignments":[{"id":1,"cmid":101,"name":"3. házi feladat: másodfokú egyenletek","duedate":${at(1, 23, 59)}},
+              {"id":48,"fullname":"Matematika 11.B","assignments":[{"id":1,"cmid":101,"name":"3. házi feladat: másodfokú egyenletek","duedate":${at(1, 23, 59)}},
               {"id":23,"cmid":123,"name":"2. házi feladat","duedate":${at(-6, 23, 59)}},{"id":24,"cmid":124,"name":"1. házi feladat","duedate":${at(-13, 23, 59)}},{"id":25,"cmid":125,"name":"Nyári feladatsor","duedate":${at(-400, 12)}},
               {"id":26,"cmid":126,"name":"Papíros dolgozat","duedate":${at(-20, 10)},"nosubmissions":1}]},
-              {"id":12,"fullname":"Magyar nyelv és irodalom","assignments":[{"id":9,"cmid":109,"name":"Olvasónapló: Az ember tragédiája","duedate":${at(-2, 23, 59)}},
+              {"id":49,"fullname":"Magyar nyelv és irodalom","assignments":[{"id":9,"cmid":109,"name":"Olvasónapló: Az ember tragédiája","duedate":${at(-2, 23, 59)}},
               {"id":27,"cmid":127,"name":"Tavaszi esszé","allowsubmissionsfromdate":${at(20, 8)},"duedate":${at(40, 23, 59)}}]}]}"""
         }
         answers["mod_assign_get_submission_status"] = status@{ p ->
@@ -147,7 +148,7 @@ class FakeMoodle : AutoCloseable {
             {"id":2,"subject":"Új bejegyzés: Elmarad a pénteki óra","fullmessagehtml":"","timecreated":${now - 200000},"read":true,"contexturl":null}],"unreadcount":1}"""
         }
         answers["gradereport_user_get_grade_items"] = {
-            """{"usergrades":[{"courseid":13,"gradeitems":[{"itemname":"1. labor","itemtype":"mod","gradeformatted":"5,00","rangeformatted":"1–5","percentageformatted":"100 %","feedback":"<p>Szép munka!</p>"},{"itemname":"Beszámoló","itemtype":"mod","gradeformatted":"-","rangeformatted":"1–5"},{"itemname":null,"itemtype":"course","gradeformatted":"4,67","percentageformatted":"92 %"}]}]}"""
+            """{"usergrades":[{"courseid":24,"gradeitems":[{"itemname":"1. labor","itemtype":"mod","gradeformatted":"5,00","rangeformatted":"1–5","percentageformatted":"100 %","feedback":"<p>Szép munka!</p>"},{"itemname":"Beszámoló","itemtype":"mod","gradeformatted":"-","rangeformatted":"1–5"},{"itemname":null,"itemtype":"course","gradeformatted":"4,67","percentageformatted":"92 %"}]}]}"""
         }
         answers["mod_supervideo_get_playback_data"] = { """{"content":{"type":"drive","fileurl":"https://drive.google.com/file/d/1abcDEF/preview"}}""" }
         answers["mod_forum_get_forum_discussions"] = { """{"discussions":[{"id":900,"discussion":90,"name":"Elmarad a pénteki óra","userfullname":"Tanár Éva","message":"<p>x</p>","timemodified":1000,"numreplies":2,"numunread":1}]}""" }

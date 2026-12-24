@@ -61,6 +61,7 @@ import io.github.csps0.bettermoodle.ui.screens.AllGradesScreen
 import io.github.csps0.bettermoodle.ui.screens.CalendarScreen
 import io.github.csps0.bettermoodle.ui.screens.CourseScreen
 import io.github.csps0.bettermoodle.ui.screens.CoursesScreen
+import io.github.csps0.bettermoodle.ui.screens.DeveloperScreen
 import io.github.csps0.bettermoodle.ui.screens.DiscussionScreen
 import io.github.csps0.bettermoodle.ui.screens.DownloadsScreen
 import io.github.csps0.bettermoodle.ui.screens.HomeScreen
@@ -80,7 +81,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun BetterMoodleUi(app: AppState) = BmTheme(app.theme) {
+fun BetterMoodleUi(app: AppState) = BmTheme(app.theme, app.look) {
     SystemBars(app)
     CompositionLocalProvider(LocalApp provides app) {
         val session = app.session
@@ -93,11 +94,12 @@ fun BetterMoodleUi(app: AppState) = BmTheme(app.theme) {
 private fun SystemBars(app: AppState) {
     val activity = LocalActivity.current ?: return
     val dark = Bm.colors.dark
-    val coloured = app.colouredBars > 0
+    // Every screen but the sign-in opens with the dark band, in the light theme too. The original look has no band.
+    val onCanvas = (app.session == null || Bm.original) && !dark
     val full = app.fullscreen
-    LaunchedEffect(dark, coloured, full) {
+    LaunchedEffect(dark, onCanvas, full) {
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        bars.isAppearanceLightStatusBars = !dark || coloured
+        bars.isAppearanceLightStatusBars = onCanvas
         bars.isAppearanceLightNavigationBars = !dark
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (full) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
@@ -117,20 +119,22 @@ private fun Shell(app: AppState) {
     val session = app.session ?: return
 
     CompositionLocalProvider(LocalNav provides nav) {
+        // The names from the last time, so that the covers are right before Moodle answers.
+        LaunchedEffect(Unit) { app.repo.saved(Queries.courses(session))?.let { app.learnNames(Parse.courses(it.data)) } }
         // Loaded here so the bell on the first tab can show how many are unread.
         val notifications = if (session.has("message_popup_get_popup_notifications")) {
             rememberLoaded(remember(session.userId) { Queries.notifications(session) }, Parse::notifications)
         } else null
         val unread = notifications?.data.orEmpty().count { !it.read }
 
-        val ink = Bm.colors.text
+        val line = Bm.colors.line
         Scaffold(
             containerColor = Bm.colors.canvas,
             contentWindowInsets = WindowInsets(0),
             snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
             bottomBar = {
                 if (tabs.any { it.route == route }) NavigationBar(
-                    Modifier.drawBehind { drawRect(ink, size = Size(size.width, 2.dp.toPx())) }.padding(top = 2.dp), Bm.colors.canvas, tonalElevation = 0.dp,
+                    Modifier.drawBehind { drawRect(line, size = Size(size.width, 1.dp.toPx())) }.padding(top = 1.dp), Bm.colors.surface, tonalElevation = 0.dp,
                 ) {
                     // Five names share the width: they grow with the phone's text size only as far as they fit.
                     val tabText = Bm.type.labelSmall.fontSize * (minOf(LocalDensity.current.fontScale, 1.15f) / LocalDensity.current.fontScale)
@@ -143,19 +147,20 @@ private fun Shell(app: AppState) {
                                 restoreState = true
                             }
                         },
-                        icon = {
-                            Box(Modifier.background(if (route == tab.route) Bm.colors.accentFill else Color.Transparent, Bm.shape).padding(horizontal = 14.dp, vertical = 3.dp)) { Icon(tab.icon, null, Modifier.size(23.dp)) }
-                        },
-                        label = { Text(tab.label, style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        icon = { Icon(tab.icon, null, Modifier.size(if (Bm.original) 23.dp else 24.dp)) },
+                        label = { Text(tab.label, style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Bm.colors.onAccent, selectedTextColor = Bm.colors.text, indicatorColor = Color.Transparent,
+                            selectedIconColor = Bm.colors.accent, selectedTextColor = if (Bm.original) Bm.colors.text else Bm.colors.accent, indicatorColor = Color.Transparent,
                             unselectedIconColor = Bm.colors.muted, unselectedTextColor = Bm.colors.muted,
                         ),
                     )
                 }
             },
         ) { padding ->
-            val tab = @Composable { content: @Composable () -> Unit -> Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding()) { content() } }
+            val tab = @Composable { content: @Composable () -> Unit ->
+                // The dark band goes on behind the phone's own status bar.
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(Bm.colors.shell).statusBarsPadding().background(Bm.colors.canvas)) { content() }
+            }
             val page = @Composable { content: @Composable () -> Unit ->
                 Box(Modifier.fillMaxSize().background(Bm.colors.canvas).then(if (app.fullscreen) Modifier else Modifier.navigationBarsPadding().imePadding())) { content() }
             }
@@ -184,6 +189,7 @@ private fun Shell(app: AppState) {
                 }
                 composable("grades") { page { AllGradesScreen() } }
                 composable("downloads") { page { DownloadsScreen() } }
+                composable("developer") { page { DeveloperScreen() } }
             }
         }
     }

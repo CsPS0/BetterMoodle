@@ -30,6 +30,9 @@ jobs:
       - name: Test the assignment page
         run: node scripts/test-tasks.mjs
 
+      - name: Test the course covers
+        run: node scripts/test-covers.mjs
+
       - name: Package Chrome and Firefox extensions
         run: |
           node scripts/package.mjs

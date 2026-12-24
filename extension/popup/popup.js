@@ -5,6 +5,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const DEFAULT_VALUES = {
     uiScheme: 'auto',
+    look: 'tankonyv',
     theme: 'midnight',
     uiScale: 100,
     cachedCourses: [],
@@ -14,6 +15,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     lastMoodleWwwroot: '',
     overhaulMode: true
   };
+
+  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   const hasChromeStorage = Boolean(
     typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
@@ -58,6 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let settings = await readStorage(DEFAULT_VALUES);
 
   applyUiScheme(settings.uiScheme);
+  applyLook(settings.look);
   bindSettingsControls();
 
   try {
@@ -151,6 +155,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.open('../options/options.html', '_blank');
     }
   });
+
+  /** The look from before the textbooks is a choice in the developer settings. */
+  function applyLook(look) {
+    if (look === 'eredeti') document.documentElement.dataset.look = look;
+    else delete document.documentElement.dataset.look;
+  }
 
   function applyUiScheme(scheme) {
     if (scheme === 'light' || scheme === 'dark') {
@@ -284,8 +294,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('tasksBtn').hidden = !moodleRoot() || !settings.overhaulMode;
   }
 
-  const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
-
   // Three rows: what is late and not done, then what is due next.
   function renderDeadlines() {
     const now = Math.floor(Date.now() / 1000);
@@ -355,14 +363,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const main = document.createElement('div');
       main.className = 'row-main';
 
-      const iconWrap = document.createElement('span');
-      iconWrap.className = item.kind === 'media' ? 'row-icon' : 'course-tile';
-      iconWrap.setAttribute('aria-hidden', 'true');
+      let iconWrap;
       if (item.kind === 'media') {
+        iconWrap = document.createElement('span');
+        iconWrap.className = 'row-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
         iconWrap.innerHTML = getVideoSvg();
       } else {
-        iconWrap.dataset.colour = BetterMoodleTasks.colourOf(item.id);
-        iconWrap.textContent = BetterMoodleTasks.letterOf(item.title);
+        iconWrap = BetterMoodleTasks.cover(item.id, item.title);
       }
 
       const textCol = document.createElement('div');
