@@ -11,12 +11,17 @@
   const SESSION_KEY = 'bm.session';
   const LAST_SITE_KEY = 'bm.lastSite';
   const THEME_KEY = 'bm.theme';
+  const LOOK_KEY = 'bm.look';
   const THEMES = [
     ['auto', 'Automatikus'],
     ['midnight', 'Midnight Pro'],
     ['oled', 'OLED Black'],
     ['catppuccin', 'Catppuccin'],
     ['light', 'Clean Light']
+  ];
+  const LOOKS = [
+    ['tankonyv', 'Tankönyv'],
+    ['eredeti', 'Eredeti']
   ];
 
   // ---------------------------------------------------------------- storage
@@ -288,11 +293,16 @@
     showLogin(message);
   }
 
+  /** The look from before the textbooks is a choice in the developer settings. */
+  const isOriginalLook = () => store.get(LOOK_KEY) === 'eredeti';
+
   function applyTheme(theme) {
+    if (isOriginalLook()) document.documentElement.dataset.look = 'eredeti';
+    else delete document.documentElement.dataset.look;
     if (theme && theme !== 'auto') document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#171a26'));
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-shell').trim();
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#082120'));
   }
 
   async function openThemeDialog() {
@@ -306,7 +316,19 @@
           } }),
           h('span', { class: `swatch swatch-${value}`, 'aria-hidden': 'true' }),
           label)));
-    await openDialog('Megjelenés', list, [['ok', 'Kész', 'btn-primary']]);
+    const look = isOriginalLook() ? 'eredeti' : 'tankonyv';
+    const looks = h('div', { class: 'theme-list', role: 'radiogroup', 'aria-labelledby': 'look-title' },
+      LOOKS.map(([value, label]) =>
+        h('label', { class: 'theme-option' },
+          h('input', { type: 'radio', name: 'look', value, checked: value === look, onchange: () => {
+            store.set(LOOK_KEY, value);
+            applyTheme(store.get(THEME_KEY) || 'auto');
+            if (session) route(); // the two looks are not built from the same parts
+          } }),
+          label)));
+    const body = h('div', { class: 'dialog-stack' }, list,
+      h('h3', { class: 'dialog-heading', id: 'look-title' }, 'Fejlesztői beállítások: kinézet'), looks);
+    await openDialog('Megjelenés', body, [['ok', 'Kész', 'btn-primary']]);
   }
 
   async function install() {
@@ -459,16 +481,30 @@
   const hasFn = (name) => !session.functions || session.functions.includes(name);
   const versionAtLeast = (v) => Number(session.version || 0) >= v;
 
-  // The same colour and letter for a course as in the extension (content/tasks.js) and the Android app.
-  const colourOf = (courseId) => Math.floor((Number(courseId) * 2654435761) / 256) % 8;
-  const letterOf = (title) => (/\p{L}|\p{N}/u.exec(title)?.[0] || '?').toLocaleUpperCase('hu');
+  // The cover follows the course's name, so every page asks for it by the name in the course list.
+  const courseNames = new Map();
+  const cover = (courseId, name, labelled) => {
+    const known = courseNames.get(courseId) || name || '';
+    return h('span', { class: 'cover', 'aria-hidden': 'true' },
+      courseId ? BetterMoodleCovers.draw(courseId, known, labelled) : null,
+      labelled ? h('span', { class: 'cover-label' }, known) : null);
+  };
+  /** The head of a page inside a course: its cover, and beside it what the page is about. */
+  const courseHead = (courseId, title, sub) =>
+    isOriginalLook() ? h('section', { class: 'course-head' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null)
+      : h('section', { class: 'course-head' }, cover(courseId),
+      h('div', { class: 'course-head-in' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null));
 
   function getCourses(force) {
     if (force) memo.delete('courses');
-    return cached('courses', () =>
-      client.call('core_enrol_get_users_courses', versionAtLeast(2021051700)
+    return cached('courses', async () => {
+      const courses = await client.call('core_enrol_get_users_courses', versionAtLeast(2021051700)
         ? { userid: session.userid, returnusercount: false }
-        : { userid: session.userid }));
+        : { userid: session.userid });
+      courseNames.clear();
+      for (const c of Array.isArray(courses) ? courses : []) courseNames.set(c.id, toText(c.fullname));
+      return courses;
+    });
   }
 
   function getEvents(force) {
@@ -499,7 +535,7 @@
 
       const courseRow = (c) =>
         h('a', { class: 'row', href: `#/course/${c.id}` },
-          h('span', { class: 'row-icon course-tile', 'data-colour': colourOf(c.id), 'aria-hidden': 'true' }, letterOf(toText(c.fullname))),
+          isOriginalLook() ? h('span', { class: 'row-icon' }, icon('book')) : cover(c.id),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title', title: toText(c.fullname) }, toText(c.fullname)),
             h('span', { class: 'row-meta' },
@@ -509,6 +545,15 @@
             ? h('span', { class: 'progress', 'aria-label': `Haladás: ${Math.round(c.progress)}%` }, h('span', { class: 'progress-bar', style: null, 'data-p': Math.round(c.progress) }))
             : null,
           icon('chevron', 'icon icon-dim'));
+
+      const openIn = (c) => ((events && events.events) || []).filter((ev) => ev.course && ev.course.id === c.id).length;
+      const book = (c) => {
+        const open = openIn(c);
+        const name = toText(c.fullname);
+        return h('a', { class: 'book', href: `#/course/${c.id}`, title: name, 'aria-label': open ? `${name}, ${open} teendő` : name },
+          cover(c.id, name, true),
+          open ? h('span', { class: 'book-count', 'aria-hidden': 'true' }, `${open} teendő`) : null);
+      };
 
       const search = h('input', { class: 'search', type: 'search', placeholder: 'Kurzus keresése', 'aria-label': 'Kurzus keresése', autocomplete: 'off' });
       const courseList = h('div', { class: 'list' }, current.map(courseRow));
@@ -521,8 +566,10 @@
 
       fill(view, 
         h('section', { class: 'hello' },
-          h('h1', null, session.firstname ? `Szia, ${session.firstname}!` : 'Szia!'),
-          h('button', { class: 'icon-btn', type: 'button', title: 'Frissítés', 'aria-label': 'Frissítés', onclick: () => showDashboard(true) }, icon('refresh'))),
+          h('div', { class: 'hello-top' },
+            h('h1', null, session.firstname ? `Szia, ${session.firstname}!` : 'Szia!'),
+            h('button', { class: 'icon-btn', type: 'button', title: 'Frissítés', 'aria-label': 'Frissítés', onclick: () => showDashboard(true) }, icon('refresh'))),
+          current.length && !isOriginalLook() ? h('div', { class: 'shelf' }, current.map(book)) : null),
         wantEvents ? deadlines(events, now) : null,
         h('section', { class: 'block' },
           h('div', { class: 'block-head' }, h('h2', null, 'Kurzusaim'), h('span', { class: 'count num' }, String(current.length))),
@@ -554,15 +601,32 @@
       const inApp = ev.modulename === 'assign' && cmid && ev.course && ev.course.id;
       const href = inApp ? `#/assign/${ev.course.id}/${cmid}` : safeHref(ev.url);
       const name = toText(ev.activityname || ev.name);
-      return h('a', { class: `row deadline${overdue ? ' is-overdue' : ''}`, href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener', 'data-colour': ev.course ? colourOf(ev.course.id) : null },
-        h('span', { class: 'when' },
-          h('span', { class: 'when-day' }, dayLabel(ev.timesort)),
-          h('span', { class: 'when-time num' }, timeFmt.format(new Date(ev.timesort * 1000)))),
+      const day = dayLabel(ev.timesort);
+      const daysLate = Math.round((new Date(now * 1000).setHours(0, 0, 0, 0) - new Date(ev.timesort * 1000).setHours(0, 0, 0, 0)) / 86400000);
+      const time = timeFmt.format(new Date(ev.timesort * 1000));
+      const [main, small] = !overdue ? [day, time]
+        : daysLate > 1 ? [`${daysLate} napja lejárt`, day]
+          : [daysLate === 1 ? 'Tegnap lejárt' : 'Ma lejárt', time];
+      if (isOriginalLook()) {
+        return h('a', { class: `row deadline${overdue ? ' is-overdue' : ''}`, href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener' },
+          h('span', { class: 'when' },
+            h('span', { class: 'when-day' }, day),
+            h('span', { class: 'when-time num' }, time)),
+          h('span', { class: 'row-main' },
+            h('span', { class: 'row-title', title: name }, name),
+            h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, ev.course ? toText(ev.course.fullname) : '')),
+          overdue ? h('span', { class: 'badge badge-danger' }, 'Lejárt') : null,
+          icon(inApp ? 'chevron' : 'external', 'icon icon-dim'));
+      }
+      return h('a', { class: 'row deadline', href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener' },
+        cover(ev.course && ev.course.id, ev.course && toText(ev.course.fullname)),
         h('span', { class: 'row-main' },
           h('span', { class: 'row-title', title: name }, name),
           h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, ev.course ? toText(ev.course.fullname) : '')),
-        overdue ? h('span', { class: 'badge badge-danger' }, 'Lejárt') : null,
-        icon(inApp ? 'chevron' : 'external', 'icon icon-dim'));
+        h('span', { class: 'when' },
+          h('b', { class: overdue ? 'is-late' : null }, main),
+          h('span', { class: 'num' }, small)),
+        inApp ? null : icon('external', 'icon icon-dim'));
     });
     return h('section', { class: 'block' },
       h('div', { class: 'block-head' }, h('h2', null, 'Közelgő határidők'), h('span', { class: 'count num' }, String(events.length))),
@@ -630,9 +694,7 @@
 
       const visible = (sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
       fill(view, 
-        h('section', { class: 'course-head', 'data-colour': colourOf(courseid) },
-          h('h1', { title }, title),
-          course && course.shortname ? h('p', { class: 'muted' }, toText(course.shortname)) : null),
+        courseHead(courseid, title, course && course.shortname ? toText(course.shortname) : ''),
         visible.length
           ? visible.map((s, i) => sectionBlock(courseid, s, i < 2))
           : h('p', { class: 'empty' }, 'Ez a kurzus üres.')
@@ -747,7 +809,10 @@
     setBar({ title: 'Videó', back });
     loading();
     guard(ticket, async () => {
-      const sections = await cached(`course:${courseid}`, () => client.call('core_course_get_contents', { courseid }));
+      const [sections] = await Promise.all([
+        cached(`course:${courseid}`, () => client.call('core_course_get_contents', { courseid })),
+        getCourses().catch(() => []) // for the cover, when this page is opened directly
+      ]);
       const m = findModule(sections, cmid);
       if (!m) throw new MoodleError('notfound', 'A videó nem található, vagy nincs hozzá hozzáférésed.');
       let content;
@@ -838,7 +903,7 @@
       }, icon('maximize'), 'Teljes képernyő'));
     }
     fill(view,
-      h('section', { class: 'course-head', 'data-colour': colourOf(courseid) }, h('h1', { title: name }, name)),
+      courseHead(courseid, name),
       wrap || h('p', { class: 'note' }, 'Ez a videótípus az alkalmazásban nem játszható le. Nyisd meg a Moodle weboldalán.'),
       type === 'drive'
         ? h('p', { class: 'fine' }, 'A Google Drive-videók csak akkor indulnak, ha a böngészőben be vagy jelentkezve egy olyan Google-fiókkal, amely hozzáfér a fájlhoz.')
@@ -871,7 +936,10 @@
     setBar({ title: 'Feladat', back });
     loading();
     guard(ticket, async () => {
-      const res = await cached(`assigns:${courseid}`, () => client.call('mod_assign_get_assignments', { courseids: [courseid] }));
+      const [res] = await Promise.all([
+        cached(`assigns:${courseid}`, () => client.call('mod_assign_get_assignments', { courseids: [courseid] })),
+        getCourses().catch(() => []) // for the cover, when this page is opened directly
+      ]);
       const course = (res.courses || []).find((c) => c.id === courseid);
       const a = course && (course.assignments || []).find((x) => x.cmid === cmid);
       if (!a) throw new MoodleError('notfound', 'A feladat nem található, vagy nincs hozzá hozzáférésed.');
@@ -927,7 +995,7 @@
     const feedbackFiles = feedback ? (feedback.plugins || []).flatMap((p) => (p.fileareas || []).flatMap((fa) => fa.files || [])) : [];
 
     fill(view, 
-      h('section', { class: 'course-head', 'data-colour': colourOf(courseid) }, h('h1', { title: toText(a.name) }, toText(a.name))),
+      courseHead(courseid, toText(a.name)),
       h('section', { class: 'card' }, meta),
       intro || introFiles.length
         ? h('section', { class: 'block' },

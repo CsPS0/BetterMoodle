@@ -41,9 +41,11 @@
         "*://*/*"
       ],
       "css": [
-        "content/content.css"
+        "content/content.css",
+        "content/eredeti.css"
       ],
       "js": [
+        "content/covers.js",
         "content/tasks.js",
         "content/content.js"
       ],
@@ -74,7 +76,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "fonts/archivo.woff2"
+        "fonts/gabarito.woff2"
       ],
       "matches": [
         "*://*/*"

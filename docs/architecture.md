@@ -8,15 +8,18 @@ BetterMoodle/
 │   ├── manifest.json
 │   ├── background.js       # Service worker: downloads, side panel, Drive stream lists
 │   ├── content/
+│   │   ├── covers.js       # The course covers, written by scripts/covers.mjs
 │   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
 │   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
+│   │   ├── eredeti.css     # The original look: only what differs from content.css
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
 │   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
 │   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
 │   ├── popup/              # Action popup (320-400px wide, < 580px tall)
 │   ├── sidepanel/          # Side panel (fluid 280-420px)
 │   ├── options/            # Options page (max 680px)
+│   ├── eredeti.css         # The original look: what the popup, side panel, options and download page share
 │   └── icons/
 ├── website/                # GitHub Pages site; index.html is the site root
 │   ├── index.html, styles.css, script.js
@@ -24,6 +27,8 @@ BetterMoodle/
 ├── docs/                   # This documentation
 ├── scripts/
 │   ├── verify.mjs          # Syntax, manifest, integrity and CSS-scope checks
+│   ├── covers-art.mjs      # The drawings and colours of the course covers
+│   ├── covers.mjs          # Writes the covers into the extension, web app, website and Android app
 │   └── package.mjs         # Reproducible ZIP build (version stamped from the release tag)
 └── .github/workflows/
     ├── release.yml         # Tag v* -> GitHub Release with BetterMoodle.zip
@@ -49,10 +54,14 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 
 ## Styling rules
 
-- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity). `scripts/verify.mjs` enforces this.
+- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
 - The colours are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs.
-- The look is a timetable. There is no accent colour: buttons, the chosen tab and today are filled with the text colour. Only courses have colour, as solid blocks with dark text (`data-colour="0"` to `"7"`, from the course id, the same in the app). What is done keeps only an outline in the course's colour.
-- The typeface is Archivo (OFL), bundled in `extension/fonts/`, `website/assets/`, `webapp/` and the app's `res/font/`; nothing is loaded from another server. Headings are condensed (`font-stretch: 88%`, times and big numbers 75%). The system font takes over if a page refuses it.
+- Courses look like school textbooks. The picture on a cover follows the subject in the course's name (a set square for maths, a quill for literature); a name that says no subject gets one of a few neutral pictures. The colours come from the course id, eight sets in all. Because the picture needs the name, a page looks the name up in the stored course list first, so a course has the same cover everywhere.
+- The covers are drawn once, in `scripts/covers-art.mjs`. After changing one, run `node scripts/covers.mjs`, which writes `covers.js`, the app's `CoverArt.kt` and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
+- **The original look** (from before the textbooks) can be chosen in the developer settings of the extension, the web app and the Android app. The setting is `look`: `tankonyv` (default) or `eredeti`. On a Moodle page it is `html[data-mp-look]`, on the extension's own pages and in the web app `html[data-look="eredeti"]`. Its colours are in the app's `Original.kt`, and `scripts/verify.mjs` compares every copy with them. A style that only the textbooks may use is written with `[data-mp-look="tankonyv"]` in `content.css`.
+- The top of the app, the extension's side menu and the top of the website are a dark band in every theme (`--bg-shell`, `--text-shell`). What stands on it uses the band's own text colours, never the page's.
+- Rows sit together in one card with thin lines between them. A deadline's row is the cover, the name and course, and on the right the day over the time; `dueSide()` in `tasks.js` and `Format.dueSide()` in the app write the same words.
+- The typeface is Gabarito (OFL), bundled in `extension/fonts/`, `website/assets/`, `webapp/` and the app's `res/font/`; nothing is loaded from another server. The system font takes over if a page refuses it.
 - Theme presets define tokens (`--mp-bg`, `--mp-surface`, `--mp-text`, `--mp-accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (customizer drawer, toasts, modals, the "Testreszabás" trigger) lives in open Shadow DOM roots with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.

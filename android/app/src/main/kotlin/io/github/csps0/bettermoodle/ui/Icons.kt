@@ -50,6 +50,7 @@ object Icons {
     val Star = icon("star", "M12 3l2.800 5.700 6.200.900-4.500 4.400 1.100 6.200L12 17.300 6.400 20.200l1.100-6.200L3 9.600l6.200-.900z")
     val Chart = icon("chart", "M4 20h16M7 16v-5M12 16V6M17 16v-8")
     val SignOut = icon("signout", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5M21 12H9", mirror = true)
+    val Sliders = icon("sliders", "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6")
     val Theme = icon("theme", circle(12, 12, 9), "M12 3v18M12 7.500h7.500M12 12h9M12 16.500h7.500")
     val Globe = icon("globe", circle(12, 12, 10), "M2 12h20M12 2c3 3 4 6.500 4 10s-1 7-4 10c-3-3-4-6.500-4-10s1-7 4-10z")
     val Alert = icon("alert", circle(12, 12, 10), "M12 7.500v5M12 16.500h.01")

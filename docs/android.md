@@ -8,11 +8,13 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 | Tab | What it has |
 | --- | --- |
-| Kezdőlap | Two-week timetable with deadlines in each course's colour, overdue and upcoming items, and a bell with the unread notifications |
+| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then what is overdue, due today, tomorrow and later, and a bell with the unread notifications |
 | Naptár | Month view, with the chosen day's events |
 | Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
 | Kurzusok | Courses with progress; inside a course its material and grades |
-| Profil | All grades, downloaded files, the Moodle website, theme, sign-out |
+| Profil | All grades, downloaded files, the Moodle website, theme, developer settings, sign-out |
+
+**Fejlesztői beállítások** has one setting, **Kinézet**: **Tankönyv** (the default) or **Eredeti**, the look from before the textbooks. The original look is in `ui/Original.kt` and `ui/screens/Original.kt`; the screens ask `Bm.original` which one to draw.
 
 **Feladatok** (`core/Tasks.kt`, `data/TaskLoader.kt`) reads the assignments of all courses in one call, then the state of each one separately, five at a time, because Moodle has no call for all states. Answers about finished work are kept for six hours; the rest is asked again after a minute. Pulling the list down asks for everything.
 

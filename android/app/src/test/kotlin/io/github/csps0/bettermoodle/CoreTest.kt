@@ -1,6 +1,7 @@
 package io.github.csps0.bettermoodle
 
 import io.github.csps0.bettermoodle.core.Assignment
+import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
@@ -13,6 +14,7 @@ import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.Upload
 import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.core.WorkFile
+import io.github.csps0.bettermoodle.ui.Cover
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -247,5 +249,28 @@ class CoreTest {
         assertEquals("not known is not late", Tasks.Part.Past, part(assignment(900), null))
         val teacher = Parse.submission(JSONObject("""{"gradingsummary":{"participantcount":20}}"""), false)
         assertEquals(Work.Unknown, Tasks.work(assignment(900), teacher))
+    }
+
+    /** The extension writes the same (dueSide() in tasks.js). */
+    @Test fun deadlinesInTwoLines() {
+        val today = java.time.LocalDate.of(2026, 3, 11) // a Wednesday
+        fun at(day: Long, hour: Int, minute: Int = 0) = today.plusDays(day).atTime(hour, minute).atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
+        val now = at(0, 12)
+        fun side(due: Long) = Format.dueSide(due, now).let { listOf(it.main, it.small, if (it.late) "late" else if (it.soon) "soon" else "") }
+        assertEquals(listOf("2 napja lejárt", "márc. 9.", "late"), side(at(-2, 23, 59)))
+        assertEquals(listOf("Tegnap lejárt", "23:59", "late"), side(at(-1, 23, 59)))
+        assertEquals(listOf("Ma lejárt", "08:00", "late"), side(at(0, 8)))
+        assertEquals(listOf("Ma", "20:00", "soon"), side(at(0, 20)))
+        assertEquals(listOf("Holnap", "20:00", ""), side(at(1, 20)))
+        assertEquals(listOf("Vasárnap", "10:15", ""), side(at(4, 10, 15)))
+        assertEquals(listOf("Márc. 18.", "10:15", ""), side(at(7, 10, 15)))
+    }
+
+    /** The extension's scripts/test-covers.mjs checks the same names, so a course looks the same everywhere. */
+    @Test fun coversOfCourses() {
+        val names = File("../../scripts/covers-names.txt").readLines().filter { '\t' in it }.map { it.split('\t') }
+        assertTrue(names.size > 30)
+        for ((name, subject) in names) assertEquals(name, subject, Cover.subjectOf(name).ifEmpty { "-" })
+        assertEquals(listOf(0, 1, 2, 3), listOf(24L, 48L, 49L, 21L).map(Cover::colourOf))
     }
 }

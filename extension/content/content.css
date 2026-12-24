@@ -8,23 +8,25 @@
    -------------------------------------------------------------------------- */
 html[data-mp-active="true"],
 html[data-mp-active="true"][data-mp-theme="midnight"] {
-  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Gabarito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #171a26;
-  --bg-surface: #171a26;
-  --bg-elevated: #212536;
-  --bg-hover: #2c3145;
-  --text-primary: #f3f5fa;
-  --text-secondary: #b4bbcf;
-  --text-muted: #959db5;
-  --border-subtle: #383e54;
-  --border-strong: #6e7692;
-  --accent: #f3f5fa;
-  --accent-fg: #171a26;
-  --success: #6fd9a4;
-  --warning: #ffc04d;
-  --danger: #ff8c96;
+  --bg-canvas: #0c2b29;
+  --bg-surface: #133b38;
+  --bg-elevated: #194440;
+  --bg-hover: #1f514c;
+  --text-primary: #edf6f4;
+  --text-secondary: #aac8c3;
+  --text-muted: #a3c2bd;
+  --border-subtle: #23524d;
+  --border-strong: #6b9a93;
+  --accent: #f6c445;
+  --accent-fg: #0f2a28;
+  --success: #7fe0ae;
+  --warning: #ffb86b;
+  --danger: #ffafa6;
+  --bg-shell: #082120;
+  --text-shell: #eaf5f2;
 
   --mp-bg: var(--bg-canvas);
   --mp-surface: var(--bg-surface);
@@ -38,80 +40,86 @@ html[data-mp-active="true"][data-mp-theme="midnight"] {
   --mp-success: var(--success);
   --mp-warning: var(--warning);
   --mp-danger: var(--danger);
-  --mp-accent-fill: #f3f5fa;
-  --mp-text-rgb: 243, 245, 250;
-  --mp-surface-rgb: 23, 26, 38;
+  --mp-accent-fill: #f6c445;
+  --mp-text-rgb: 237, 246, 244;
+  --mp-surface-rgb: 19, 59, 56;
   --mp-accent-tint: color-mix(in srgb, var(--mp-accent) 9%, transparent);
   --mp-success-tint: color-mix(in srgb, var(--mp-success) 10%, transparent);
   --mp-warning-tint: color-mix(in srgb, var(--mp-warning) 12%, transparent);
   --mp-danger-tint: color-mix(in srgb, var(--mp-danger) 12%, transparent);
-  --mp-wallpaper-scrim: rgba(23, 26, 38, 0.86);
-  --mp-radius: 3px;
-  --mp-radius-inner: 3px;
-  --mp-radius-small: 2px;
+  --mp-wallpaper-scrim: rgba(12, 43, 41, 0.86);
+  --mp-radius: 12px;
+  --mp-radius-inner: 8px;
+  --mp-radius-small: 4px;
   --mp-font: var(--font-sans);
   --mp-ui-scale: 1;
 }
 
 html[data-mp-active="true"][data-mp-theme="oled"] {
   --bg-canvas: #000000;
-  --bg-surface: #000000;
-  --bg-elevated: #12141c;
-  --bg-hover: #1e2230;
-  --text-primary: #f8fafc;
-  --text-secondary: #b0b7c9;
-  --text-muted: #8d95ab;
-  --border-subtle: #2a2f40;
-  --border-strong: #646c86;
-  --accent: #f8fafc;
-  --accent-fg: #000000;
-  --mp-accent-fill: #f8fafc;
-  --mp-text-rgb: 248, 250, 252;
-  --mp-surface-rgb: 0, 0, 0;
-  --success: #6fd9a4;
-  --warning: #ffc04d;
-  --danger: #ff8c96;
+  --bg-surface: #0a1b19;
+  --bg-elevated: #122826;
+  --bg-hover: #1d3e3a;
+  --text-primary: #f4faf9;
+  --text-secondary: #a6c1bd;
+  --text-muted: #93b0ab;
+  --border-subtle: #1c3835;
+  --border-strong: #5f8a84;
+  --accent: #f6c445;
+  --accent-fg: #0f2a28;
+  --mp-accent-fill: #f6c445;
+  --mp-text-rgb: 244, 250, 249;
+  --mp-surface-rgb: 10, 27, 25;
+  --success: #7fe0ae;
+  --warning: #ffb86b;
+  --danger: #ffa79e;
+  --bg-shell: #051614;
+  --text-shell: #eaf5f2;
 }
 
 html[data-mp-active="true"][data-mp-theme="catppuccin"] {
   --bg-canvas: #11111b;
-  --bg-surface: #181825;
-  --bg-elevated: #1e1e2e;
-  --bg-hover: #313244;
+  --bg-surface: #1e1e2e;
+  --bg-elevated: #292a3c;
+  --bg-hover: #393b50;
   --text-primary: #cdd6f4;
-  --text-secondary: #a6adc8;
-  --text-muted: #8e94ae;
-  --border-subtle: #313244;
-  --border-strong: #6c7086;
+  --text-secondary: #a9b0cb;
+  --text-muted: #a3aac6;
+  --border-subtle: #33354a;
+  --border-strong: #747a93;
   --accent: #89b4fa;
   --accent-fg: #11111b;
   --success: #a6e3a1;
   --warning: #f9e2af;
   --danger: #f38ba8;
+  --bg-shell: #181825;
+  --text-shell: #cdd6f4;
   --mp-accent-fill: #89b4fa;
   --mp-text-rgb: 205, 214, 244;
-  --mp-surface-rgb: 24, 24, 37;
+  --mp-surface-rgb: 30, 30, 46;
 }
 
 html[data-mp-active="true"][data-mp-theme="light"] {
-  --bg-canvas: #ffffff;
+  --bg-canvas: #f1f4f3;
   --bg-surface: #ffffff;
-  --bg-elevated: #eef0f4;
-  --bg-hover: #e4e7ee;
-  --text-primary: #12151f;
-  --text-secondary: #4a5266;
-  --text-muted: #5f677a;
-  --border-subtle: #d3d8e2;
-  --border-strong: #8a92a6;
-  --accent: #12151f;
+  --bg-elevated: #e8eeec;
+  --bg-hover: #cfe6df;
+  --text-primary: #0f2a28;
+  --text-secondary: #47625e;
+  --text-muted: #4e6a66;
+  --border-subtle: #d2ddda;
+  --border-strong: #748f8a;
+  --accent: #0e4a44;
   --accent-fg: #ffffff;
-  --success: #0b7a4b;
-  --warning: #9a5b00;
-  --danger: #c4182e;
-  --mp-accent-fill: #12151f;
-  --mp-text-rgb: 18, 21, 31;
+  --success: #0b7048;
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --bg-shell: #0e4a44;
+  --text-shell: #eaf5f2;
+  --mp-accent-fill: #0e4a44;
+  --mp-text-rgb: 15, 42, 40;
   --mp-surface-rgb: 255, 255, 255;
-  --mp-wallpaper-scrim: rgba(255, 255, 255, 0.86);
+  --mp-wallpaper-scrim: rgba(241, 244, 243, 0.86);
 }
 
 /* Native controls, scrollbars and form widgets follow the active preset (overhaul only) */
@@ -135,7 +143,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
   background-image: none !important;
   color: var(--mp-text) !important;
   font-family: var(--mp-font) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   line-height: 1.45 !important;
   overflow-x: hidden !important;
 }
@@ -184,15 +192,15 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page.drawers,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page {
   margin-top: 0 !important;
-  margin-left: calc(244px * var(--mp-ui-scale, 1)) !important;
-  padding: 16px 24px 64px 24px !important;
+  margin-left: calc(250px * var(--mp-ui-scale, 1)) !important;
+  padding: 26px 32px 64px 32px !important;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav="topbar"] #page.drawers,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav="topbar"] #page {
   margin-top: 0 !important;
   margin-left: 0 !important;
-  padding: calc(48px * var(--mp-ui-scale, 1) + 16px) 24px 64px 24px !important;
+  padding: calc(56px * var(--mp-ui-scale, 1) + 20px) 32px 64px 32px !important;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #topofscroll,
@@ -208,7 +216,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
   :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page.drawers,
   :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"])[data-mp-nav] #page {
     margin-left: 0 !important;
-    padding: calc(48px * var(--mp-ui-scale, 1) + 12px) 12px 64px 12px !important;
+    padding: calc(56px * var(--mp-ui-scale, 1) + 16px) 12px 64px 12px !important;
   }
 }
 
@@ -223,7 +231,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active [data-region="modal-container"] .modal-content,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .moodle-dialogue-base .moodle-dialogue-wrap {
   background-color: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   color: var(--mp-text) !important;
   box-shadow: none !important;
@@ -257,10 +265,9 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
   color: var(--mp-text) !important;
 }
 
-:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(h1, h2, h3, .h1, .h2, .h3) {
-  font-stretch: 88%;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) body.mp-overhaul-active :is(h1, h2, h3, .h1, .h2, .h3) {
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active a {
@@ -268,7 +275,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
 }
 
 /* The accent is ink, so a link inside a text needs its line to be seen as one. */
-:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.no-overflow, .activity-description, .post-content-container, .box.generalbox) :is(p, li, td) a:not(.btn, .mp-btn) {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) body.mp-overhaul-active :is(.no-overflow, .activity-description, .post-content-container, .box.generalbox) :is(p, li, td) a:not(.btn, .mp-btn) {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -324,7 +331,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
 html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation {
   background-color: var(--mp-course-nav-bg, var(--mp-surface)) !important;
   background-image: none !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 6px 8px 6px 10px !important;
   margin: 0 0 12px 0 !important;
@@ -384,7 +391,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .more-
   height: 34px !important;
   padding: 0 12px !important;
   margin: 0 !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 500 !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -483,7 +490,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 /* Sub-page native header (Participants, Grades, Competencies, Activities...) as a hero card */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header {
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 12px 14px !important;
   margin: 0 0 12px 0 !important;
@@ -491,7 +498,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header h1,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-my):not(.path-my-courses):not([data-mp-page="course"]):not(.mp-mod-has-header):not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page-header .h2 {
-  font-size: 16px !important;
+  font-size: 17px !important;
   font-weight: 700 !important;
   line-height: 1.3 !important;
   margin: 0 !important;
@@ -521,7 +528,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   background: transparent !important;
   padding: 0 !important;
   margin: 0 0 6px 0 !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .breadcrumb-item,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .breadcrumb-item + .breadcrumb-item::before {
@@ -633,7 +640,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   border: 1px solid var(--mp-border-strong) !important;
   border-radius: var(--mp-radius-inner) !important;
   color: var(--mp-text) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
+}
+
+html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input::placeholder {
+  color: var(--mp-text-muted);
+  opacity: 1;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .alert-info,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .alert-primary {
@@ -769,7 +781,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   border-radius: var(--mp-radius) !important;
   box-shadow: none !important;
   color: var(--mp-text) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   z-index: auto !important;
   opacity: 1 !important;
 }
@@ -783,14 +795,14 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
    (14-16px bold); teacher-authored content keeps its own heading sizes */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h2:not(:is(.no-overflow, .text_to_html, .description, .summary, .activity-description, .course-description-item, .forumpost, .que) *),
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main .h2:not(:is(.no-overflow, .text_to_html, .description, .summary, .activity-description, .course-description-item, .forumpost, .que) *) {
-  font-size: 15px !important;
+  font-size: 17px !important;
   font-weight: 700 !important;
   line-height: 1.35 !important;
   margin: 16px 0 8px 0 !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h3:not(:is(.no-overflow, .text_to_html, .description, .summary, .activity-description, .course-description-item, .forumpost, .que) *):not(.sectionname),
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #region-main h4:not(:is(.no-overflow, .text_to_html, .description, .summary, .activity-description, .course-description-item, .forumpost, .que) *) {
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   line-height: 1.35 !important;
 }
@@ -811,7 +823,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   border-collapse: separate !important;
   border-spacing: 0 !important;
   overflow: hidden !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable th,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable td {
@@ -822,7 +834,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable thead th {
   background-color: transparent !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
   color: var(--mp-text-muted) !important;
 }
@@ -840,7 +852,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   min-height: 30px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   line-height: 28px !important;
 }
 
@@ -923,7 +935,7 @@ html[data-mp-active="true"][data-mp-scaled="true"] body.mp-overhaul-active :is(#
   --bs-table-hover-color: var(--mp-text);
   --bs-table-accent-bg: transparent;
   background-color: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable tbody tr:nth-of-type(even),
@@ -956,7 +968,7 @@ html[data-mp-active="true"][data-mp-scaled="true"] body.mp-overhaul-active :is(#
 
 /* Form controls inside pages follow the 13px / 32px control scale */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main :is(.form-select, .custom-select, select.select, select.form-control, input.form-control:not([type="checkbox"]):not([type="radio"])) {
-  font-size: 13px !important;
+  font-size: 15px !important;
   min-height: 32px !important;
   height: auto !important;
   padding-top: 5px !important;
@@ -964,10 +976,10 @@ html[data-mp-active="true"][data-mp-scaled="true"] body.mp-overhaul-active :is(#
   line-height: 1.4 !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main textarea.form-control {
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main .btn-link {
-  font-size: 13px !important;
+  font-size: 15px !important;
   text-decoration: none !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main .btn.text-reset[data-filteraction="remove"],
@@ -1029,7 +1041,7 @@ html[data-mp-active="true"] body.mp-overhaul-active #region-main .activityiconco
   background: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border) !important;
   color: var(--mp-text-muted) !important;
-  font-size: 11px !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   padding: 2px 6px !important;
 }
@@ -1098,7 +1110,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   background: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
   color: var(--mp-text) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   box-shadow: none !important;
 }
 
@@ -1147,7 +1159,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
    .btn-secondary and a black close glyph: repaint all of it per preset.
    -------------------------------------------------------------------------- */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .moodle-dialogue-base .moodle-dialogue-hd :is(h1, h2, h3, h4, h5, h6) {
-  font-size: 15px !important;
+  font-size: 17px !important;
   font-weight: 700 !important;
   margin: 0 !important;
   white-space: nowrap !important;
@@ -1212,7 +1224,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .file-picker .fp-repo :is(a, .nav-link) {
   color: var(--mp-text-muted) !important;
   border-radius: var(--mp-radius-inner) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   background: transparent !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .file-picker .fp-repo :is(a, .nav-link):hover {
@@ -1251,7 +1263,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   outline-offset: -1px !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.file-picker, .fp-select) :is(.form-select, .custom-select, select, input.form-control:not([type="checkbox"]):not([type="radio"])) {
-  font-size: 13px !important;
+  font-size: 15px !important;
   min-height: 32px !important;
   height: auto !important;
   padding-top: 5px !important;
@@ -1260,7 +1272,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .file-picker .fp-content :is(label, .col-form-label, legend, .form-label) {
   color: var(--mp-text-muted) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .file-picker .fp-content :is(p, span, div, td, th) {
@@ -1284,7 +1296,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.file-picker, .filemanager) :is(.fp-filename, .fp-filename-field, .fp-filename-field a) {
   color: var(--mp-text) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   background: transparent !important;
 }
 /* Moodle's file-type icons are dark line art; lift them on dark presets (real image thumbnails stay untouched) */
@@ -1303,7 +1315,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.file-picker, .filemanager) .yui3-datatable-columns th {
   background: var(--mp-surface-2) !important;
   color: var(--mp-text-muted) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.file-picker, .filemanager) .yui3-datatable-data tr:hover td,
@@ -1330,15 +1342,26 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 /* --------------------------------------------------------------------------
    3. Persistent Sidebar & Topbar Navigation
    -------------------------------------------------------------------------- */
+/* The menu is a dark band in every theme, so everything on it is drawn with the colours of the band. */
+:where(html[data-mp-active="true"]) :is(#mp-sidebar, #mp-mobile-topbar) {
+  --mp-surface: var(--bg-shell);
+  --mp-text: var(--text-shell);
+  --mp-text-muted: color-mix(in srgb, var(--text-shell) 78%, var(--bg-shell));
+  --mp-surface-hover: color-mix(in srgb, var(--text-shell) 13%, var(--bg-shell));
+  --mp-border: color-mix(in srgb, var(--text-shell) 18%, var(--bg-shell));
+  --mp-border-strong: color-mix(in srgb, var(--text-shell) 50%, var(--bg-shell));
+  --mp-accent: var(--text-shell);
+}
+
 :where(html[data-mp-active="true"]) #mp-sidebar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 244px;
+  width: 250px;
   height: calc(100vh / var(--mp-ui-scale, 1));
   zoom: var(--mp-ui-scale, 1);
   background: var(--mp-surface);
-  border-right: 2px solid var(--mp-text);
+  color: var(--mp-text);
   display: flex;
   flex-direction: column;
   z-index: 10000;
@@ -1355,10 +1378,9 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
+  height: 56px;
   zoom: var(--mp-ui-scale, 1);
   background: var(--mp-surface);
-  border-bottom: 2px solid var(--mp-text);
   z-index: 10001;
   padding: 0 12px;
   align-items: center;
@@ -1368,6 +1390,10 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 
 :where(html[data-mp-active="true"]) body[data-mp-nav="topbar"] #mp-mobile-topbar {
   display: flex;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) #mp-mobile-topbar .mp-btn {
+  padding: 0 11px;
 }
 
 :where(html[data-mp-active="true"]) .mp-topbar-left {
@@ -1406,6 +1432,9 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   :where(html[data-mp-active="true"]) #mp-mobile-topbar .mp-topbar-links > a.mp-btn {
     display: none;
   }
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-mobile-topbar .mp-brand-title {
+    font-size: 17px;
+  }
   :where(html[data-mp-active="true"]) #mp-mobile-topbar #mp-topbar-logout-btn > span {
     position: absolute;
     width: 1px;
@@ -1417,7 +1446,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-brand {
-  padding: 16px 16px 12px;
+  padding: 22px 24px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1432,18 +1461,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-logo {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--mp-radius-inner);
-  background: var(--mp-surface-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--mp-text);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 11px;
-  flex-shrink: 0;
+  display: none;
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-text {
@@ -1453,9 +1471,8 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-title {
-  font-weight: 800;
-  font-size: 16px;
-  font-stretch: 88%;
+  font-weight: 700;
+  font-size: 21px;
   letter-spacing: -0.01em;
   color: var(--mp-text);
   line-height: 1.2;
@@ -1465,7 +1482,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-brand-sub {
-  font-size: 11px;
+  font-size: 13.5px;
   color: var(--mp-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1473,20 +1490,21 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-nav {
-  padding: 0 0 8px;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
 }
 
 :where(html[data-mp-active="true"]) .mp-nav-link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 16px;
+  gap: 11px;
+  padding: 10px;
+  border-radius: var(--mp-radius-inner);
   color: var(--mp-text) !important;
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 500;
+  font-size: 16.5px;
   text-decoration: none !important;
   transition: background-color 120ms ease-out, color 120ms ease-out;
   cursor: pointer;
@@ -1497,19 +1515,20 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   text-align: left;
 }
 
-:where(html[data-mp-active="true"]) .mp-nav-link:hover {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-nav-link:hover {
   background: var(--mp-surface-hover);
 }
 
 :where(html[data-mp-active="true"]) .mp-nav-link.active {
-  background: var(--mp-accent-fill);
-  color: var(--accent-fg) !important;
+  background: var(--text-shell);
+  color: var(--bg-shell) !important;
+  font-weight: 600;
 }
 
 :where(html[data-mp-active="true"]) .mp-sidebar-courses-hdr {
-  padding: 12px 16px 8px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 24px 24px 8px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--mp-text-muted);
   display: flex;
   align-items: center;
@@ -1524,87 +1543,104 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) .mp-sidebar-courses {
   flex: 1;
   overflow-y: auto;
-  padding: 0 0 8px;
+  padding: 0 16px 8px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 3px 12px 3px 16px;
+  padding: 4px 8px;
+  border-radius: var(--mp-radius-inner);
   color: var(--mp-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15.5px;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
-:where(html[data-mp-active="true"]) .mp-sb-course-item:hover {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-course-item:hover {
   background: var(--mp-surface-hover);
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-item.active {
-  background: var(--mp-accent-fill);
-  color: var(--accent-fg);
+  background: var(--text-shell);
+  color: var(--bg-shell);
+  font-weight: 600;
 }
 
-/* A course is known by its colour and its first letter wherever there is room for no more. */
-:where(html[data-mp-active="true"]) .mp-course-tile {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mp-radius-small);
-  background: var(--course);
-  color: var(--on-course);
-  font-size: 15px;
-  font-weight: 800;
-  font-stretch: 75%;
-  line-height: 1;
+:where(html[data-mp-active="true"]) .mp-sb-course-link > .mp-cover {
+  width: 32px;
+  height: 42px;
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-link {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   color: inherit !important;
   text-decoration: none !important;
-  line-height: 1.25;
+  line-height: 1.15;
 }
 
-:where(html[data-mp-active="true"]) .mp-sb-course-link > span:last-child {
-  white-space: nowrap;
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-course-link > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-pin {
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 2px;
+  padding: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: inherit;
-  opacity: 0.45;
+  opacity: 0;
   border-radius: var(--mp-radius-small);
   flex-shrink: 0;
 }
-:where(html[data-mp-active="true"]) .mp-sb-pin:hover,
-:where(html[data-mp-active="true"]) .mp-sb-pin.pinned {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-course-item:hover .mp-sb-pin,
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-pin:is(:focus-visible, .pinned) {
   opacity: 1;
 }
 
+/* No pointer to hover with: the pin has to be there already. */
+@media (hover: none) {
+  :where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-pin {
+    opacity: 0.6;
+  }
+}
+
+/* How many tasks of the course are still open; the pin takes its place under the pointer. */
+:where(html[data-mp-active="true"]) .mp-sb-count {
+  min-width: 21px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(html[data-mp-active="true"]) .mp-sb-course-item:has(.mp-sb-count) .mp-sb-pin:not(.pinned) {
+  display: none;
+}
+
+:where(html[data-mp-active="true"]) .mp-sb-course-item:is(:hover, :focus-within):has(.mp-sb-pin:not(.pinned)) .mp-sb-count {
+  display: none;
+}
+
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-course-item:is(:hover, :focus-within) .mp-sb-pin {
+  display: inline-flex;
+}
+
 :where(html[data-mp-active="true"]) .mp-sidebar-footer {
-  padding: 0;
-  border-top: 1px solid var(--mp-border);
+  padding: 10px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1636,25 +1672,22 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) .mp-view-toggles {
   display: inline-flex;
   align-items: center;
-  background: transparent;
-  border-radius: var(--mp-radius-inner);
-  border: 1px solid var(--mp-text);
-  overflow: hidden;
+  gap: 4px;
 }
 
 :where(html[data-mp-active="true"]) .mp-view-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 14px;
   border: none;
+  border-radius: var(--mp-radius-inner);
+  background: transparent;
   color: var(--mp-text);
-  min-width: 30px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
@@ -1667,8 +1700,8 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   transform: scale(0.97);
 }
 
-:where(html[data-mp-active="true"]) .mp-view-btn.active,
-:where(html[data-mp-active="true"]) .mp-view-btn.active:hover {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-view-btn.active,
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-view-btn.active:hover {
   background: var(--mp-accent-fill);
   color: var(--accent-fg);
 }
@@ -1677,13 +1710,13 @@ html[data-mp-active="true"] .mp-search-wrapper {
   flex: 1 1 260px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   background: var(--mp-surface);
-  border: 1px solid var(--mp-border-strong);
-  padding: 6px 10px;
+  border: 1px solid transparent;
+  padding: 6px 14px;
   border-radius: var(--mp-radius-inner);
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: 42px;
 }
 
 html[data-mp-active="true"] .mp-search-wrapper:focus-within {
@@ -1700,7 +1733,7 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input {
   padding: 0 !important;
   height: auto !important;
   color: var(--mp-text) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-visible {
@@ -1708,7 +1741,7 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-
 }
 
 :where(html[data-mp-active="true"]) .mp-search-badge {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--mp-text-muted);
@@ -1723,19 +1756,23 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-
 }
 
 :where(html[data-mp-active="true"]) .mp-chip {
-  background: transparent;
-  border: 1px solid var(--mp-border-strong);
-  color: var(--mp-text);
-  min-height: 32px;
-  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
   border-radius: var(--mp-radius-inner);
-  font-size: 13px;
-  font-weight: 700;
+  background: transparent;
+  color: var(--mp-text);
+  font-size: 15.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out, transform 60ms ease-out;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
 
-:where(html[data-mp-active="true"]) .mp-chip:hover {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-chip:not(.active):hover {
   background: var(--mp-surface-hover);
   color: var(--mp-text);
 }
@@ -1746,26 +1783,12 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input:focus-
 
 :where(html[data-mp-active="true"]) .mp-chip.active {
   background: var(--mp-accent-fill);
-  border-color: var(--mp-accent-fill);
   color: var(--accent-fg);
 }
 
-:where(html[data-mp-active="true"]) #mp-tasks-filters {
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) #mp-tasks-filters {
   flex-wrap: nowrap;
-  gap: 0;
-  border: 1px solid var(--mp-text);
-  border-radius: var(--mp-radius-inner);
-  overflow: hidden;
-}
-
-:where(html[data-mp-active="true"]) #mp-tasks-filters .mp-chip {
-  border: none;
-  border-radius: 0;
-  min-height: 34px;
-}
-
-:where(html[data-mp-active="true"]) #mp-tasks-filters .mp-chip:focus-visible {
-  outline-offset: -4px !important;
+  gap: 4px;
 }
 
 html[data-mp-active="true"] .mp-dash-layout {
@@ -1808,11 +1831,10 @@ html[data-mp-active="true"] .mp-cal-header {
 
 html[data-mp-active="true"] .mp-cal-title {
   margin: 0;
-  font-size: 30px;
-  font-stretch: 88%;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.06;
   color: var(--mp-text);
 }
 
@@ -1835,7 +1857,7 @@ html[data-mp-active="true"] .mp-cal-ext-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--mp-text-muted) !important;
   text-decoration: underline !important;
   text-underline-offset: 0.15em;
@@ -1856,25 +1878,22 @@ html[data-mp-active="true"] .mp-cal-controls {
 html[data-mp-active="true"] .mp-cal-nav {
   display: inline-flex;
   align-items: center;
-  background: transparent;
-  border-radius: var(--mp-radius-inner);
-  border: 1px solid var(--mp-text);
-  overflow: hidden;
+  gap: 4px;
 }
 
 html[data-mp-active="true"] .mp-cal-nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 14px;
   border: none;
+  border-radius: var(--mp-radius-inner);
+  background: transparent;
   color: var(--mp-text);
-  min-width: 30px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
 }
@@ -1896,24 +1915,22 @@ html[data-mp-active="true"] .mp-cal-body {
 html[data-mp-active="true"] .mp-cal-month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 2px solid var(--mp-text);
-  border-left: 1px solid var(--mp-border);
+  overflow: hidden;
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
 }
 
 html[data-mp-active="true"] .mp-cal-weekday {
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--mp-text-muted);
-  background: var(--mp-surface);
-  border-right: 1px solid var(--mp-border);
   border-bottom: 1px solid var(--mp-border);
 }
 
 html[data-mp-active="true"] .mp-cal-day-cell {
   min-height: 104px;
-  padding: 3px;
-  background: var(--mp-surface);
+  padding: 4px;
   border-right: 1px solid var(--mp-border);
   border-bottom: 1px solid var(--mp-border);
   display: flex;
@@ -1925,6 +1942,14 @@ html[data-mp-active="true"] .mp-cal-day-cell {
 html[data-mp-active="true"] body[data-mp-density="compact"] .mp-cal-day-cell {
   min-height: 82px;
   padding: 3px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-cal-month-grid > :nth-child(7n) {
+  border-right: none;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-cal-month-grid > :nth-last-child(-n + 7) {
+  border-bottom: none;
 }
 
 html[data-mp-active="true"] .mp-cal-day-cell.is-outside {
@@ -1942,9 +1967,8 @@ html[data-mp-active="true"] .mp-cal-day-num {
   background: transparent;
   border: none;
   color: var(--mp-text);
-  font-size: 16px;
-  font-weight: 800;
-  font-stretch: 75%;
+  font-size: 17px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
   min-width: 24px;
@@ -1960,10 +1984,6 @@ html[data-mp-active="true"] .mp-cal-day-num:hover {
 }
 html[data-mp-active="true"] .mp-cal-day-num:active {
   transform: scale(0.97);
-}
-html[data-mp-active="true"] .mp-cal-day-cell.is-today .mp-cal-day-top {
-  background: var(--mp-accent-fill);
-  border-radius: var(--mp-radius-small);
 }
 html[data-mp-active="true"] .mp-cal-day-cell.is-today .mp-cal-day-num {
   background: var(--mp-accent-fill);
@@ -1988,16 +2008,16 @@ html[data-mp-active="true"] .mp-cal-day-events {
 
 html[data-mp-active="true"] .mp-cal-event-pill {
   display: block;
-  padding: 4px 6px;
-  border-radius: var(--mp-radius-small);
+  padding: 4px 6px 4px 9px;
+  border-radius: 2px 5px 5px 2px;
   background: var(--course);
   color: var(--on-course) !important;
-  font-size: 12px;
-  font-weight: 700;
-  font-stretch: 80%;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.15;
   text-decoration: none !important;
   min-width: 0;
+  box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.16);
 }
 html[data-mp-active="true"] .mp-cal-event-pill:hover {
   text-decoration: underline !important;
@@ -2023,7 +2043,7 @@ html[data-mp-active="true"] .mp-cal-more-btn {
   background: transparent;
   border: none;
   padding: 1px 4px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--mp-text-muted);
@@ -2042,8 +2062,9 @@ html[data-mp-active="true"] .mp-cal-more-btn:active {
 html[data-mp-active="true"] .mp-cal-week-list {
   display: flex;
   flex-direction: column;
-  border-top: 2px solid var(--mp-text);
-  border-bottom: 1px solid var(--mp-border);
+  overflow: hidden;
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
 }
 
 html[data-mp-active="true"] .mp-cal-week-row {
@@ -2113,20 +2134,20 @@ html[data-mp-active="true"] .mp-cal-week-day-btn:active {
 }
 
 html[data-mp-active="true"] .mp-cal-week-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--mp-text);
 }
-html[data-mp-active="true"] .mp-cal-week-row.is-today .mp-cal-week-day-btn,
-html[data-mp-active="true"] .mp-cal-week-row.is-today .mp-cal-week-day-btn:hover {
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-cal-week-row.is-today .mp-cal-week-day-btn,
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-cal-week-row.is-today .mp-cal-week-day-btn:hover {
   background: var(--mp-accent-fill);
 }
-html[data-mp-active="true"] .mp-cal-week-row.is-today :is(.mp-cal-week-name, .mp-cal-week-date) {
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-cal-week-row.is-today :is(.mp-cal-week-name, .mp-cal-week-date) {
   color: var(--accent-fg);
 }
 
 html[data-mp-active="true"] .mp-cal-week-date {
-  font-size: 12px;
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
   color: var(--mp-text-muted);
 }
@@ -2142,14 +2163,14 @@ html[data-mp-active="true"] .mp-cal-week-events {
 
 html[data-mp-active="true"] .mp-cal-no-ev {
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--mp-text-muted);
 }
 
 html[data-mp-active="true"] .mp-cal-detail-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  overflow: hidden;
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
 }
 
 html[data-mp-active="true"] .mp-deadlines-hdr {
@@ -2157,7 +2178,7 @@ html[data-mp-active="true"] .mp-deadlines-hdr {
 }
 
 html[data-mp-active="true"] .mp-cal-empty-note {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--mp-text-muted);
   margin: 0;
 }
@@ -2166,50 +2187,63 @@ html[data-mp-active="true"] .mp-cal-empty-note {
 html[data-mp-active="true"] #mp-deadlines-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-deadlines-panel h2 {
   margin: 0 !important;
-  min-height: 32px;
-  font-size: 19px !important;
-  line-height: 32px;
+  min-height: 36px;
+  font-size: 22px !important;
+  line-height: 36px;
 }
 
 html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row {
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr);
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel .mp-task-side {
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row > .mp-cover {
+  grid-row: 1 / span 2;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-deadlines-panel .mp-task-side {
   grid-column: 2;
   margin-top: 2px;
   flex-direction: row;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 6px;
   text-align: left;
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row:not([data-next="true"]) .mp-task-time {
-  grid-row: 1 / span 2;
-}
-
 /* What is due next is what this column is for. */
 html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] {
-  grid-template-columns: minmax(0, 1fr);
-  padding: 12px 14px 14px;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  padding: 14px 16px 14px 14px;
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-time {
-  font-size: 44px;
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] > .mp-cover {
+  width: 76px;
+  height: 100px;
 }
 
-html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-name {
-  white-space: normal;
-  font-size: 16px;
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-main {
+  align-self: end;
 }
 
 html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-side {
-  grid-column: 1;
+  align-self: start;
+}
+
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] :is(.mp-task-name, .mp-task-course) {
+  white-space: normal;
+}
+
+html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] .mp-task-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.12;
 }
 
 /* --------------------------------------------------------------------------
@@ -2218,7 +2252,7 @@ html[data-mp-active="true"] #mp-deadlines-panel a.mp-task-row[data-next="true"] 
 html[data-mp-active="true"] .mp-tasks {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   container-type: inline-size;
 }
 
@@ -2230,9 +2264,9 @@ html[data-mp-active="true"] #mp-task-preview {
 @container (min-width: 820px) {
   html[data-mp-active="true"] .mp-tasks-columns {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     align-items: start;
-    gap: 20px;
+    gap: 28px;
   }
 
   html[data-mp-active="true"] #mp-task-preview {
@@ -2241,24 +2275,24 @@ html[data-mp-active="true"] #mp-task-preview {
     position: sticky;
     top: var(--mp-preview-top);
     /* In line with the first row of the list, below its heading */
-    margin-top: 30px;
+    margin-top: 32px;
     box-sizing: border-box;
     max-height: calc(100vh / var(--mp-ui-scale, 1) - var(--mp-preview-top) - 16px);
     overflow-y: auto;
-    background: var(--mp-surface-2);
+    background: var(--mp-surface);
     border-radius: var(--mp-radius);
     color: var(--mp-text);
-    font-size: 13px;
+    font-size: 15px;
   }
 
   html[data-mp-active="true"] body[data-mp-nav="topbar"] #mp-task-preview {
-    --mp-preview-top: 64px;
+    --mp-preview-top: 72px;
   }
 }
 
 @media (max-width: 960px) {
   html[data-mp-active="true"] body #mp-task-preview {
-    --mp-preview-top: 64px;
+    --mp-preview-top: 72px;
   }
 }
 
@@ -2268,74 +2302,79 @@ html[data-mp-active="true"] #mp-task-preview[hidden] {
 
 /* Nothing picked yet: one quiet line of help */
 html[data-mp-active="true"] #mp-task-preview.is-empty {
-  padding: 48px 24px;
+  padding: 56px 24px;
   text-align: center;
 }
 
+/* The book on the left, what it asks for beside it. */
 html[data-mp-active="true"] .mp-preview-head {
-  padding: 16px 18px;
-  background: var(--course);
-  color: var(--on-course);
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  min-height: 218px;
+}
+
+html[data-mp-active="true"] .mp-preview-head > .mp-cover {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  font-size: 17px;
+}
+
+html[data-mp-active="true"] .mp-preview-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 22px 24px;
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-task-preview h2.mp-preview-title {
   margin: 0 !important;
-  font-size: 23px !important;
-  font-stretch: 88%;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
+  font-size: 26px !important;
+  line-height: 1.08;
   overflow-wrap: anywhere;
-  color: inherit !important;
 }
 
-html[data-mp-active="true"] .mp-preview-due {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 16px 18px 0;
-}
-
-html[data-mp-active="true"] .mp-preview-left {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 800;
-  font-stretch: 75%;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+html[data-mp-active="true"] .mp-preview-when {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   color: var(--mp-text);
 }
 
-html[data-mp-active="true"] .mp-preview-when {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--mp-text-muted);
+html[data-mp-active="true"] .mp-preview-when + .mp-preview-when {
+  margin-top: 0;
 }
 
-html[data-mp-active="true"] #mp-preview-body {
-  padding: 0 18px 18px;
+html[data-mp-active="true"] .mp-preview-in .mp-btn {
+  margin-top: auto;
+}
+
+html[data-mp-active="true"] .mp-preview-in .mp-preview-when:nth-last-child(2) {
+  padding-bottom: 18px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-preview-body {
+  padding: 4px 24px 24px;
 }
 
 html[data-mp-active="true"] .mp-preview-hint {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--mp-text-muted);
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-task-preview h3.mp-preview-label {
   margin: 18px 0 6px !important;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 16px;
   color: var(--mp-text);
 }
 
 html[data-mp-active="true"] .mp-preview-text {
   max-width: 80ch;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
   color: var(--mp-text);
 }
@@ -2346,7 +2385,7 @@ html[data-mp-active="true"] .mp-preview-text > :last-child {
 
 html[data-mp-active="true"] .mp-preview-text :is(h1, h2, h3, h4, h5, h6) {
   margin: 14px 0 6px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--mp-text);
 }
@@ -2378,13 +2417,19 @@ html[data-mp-active="true"] .mp-preview-text :is(td, th) {
 html[data-mp-active="true"] .mp-preview-files {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 html[data-mp-active="true"] .mp-preview-files .mp-btn {
   min-width: 0;
   max-width: 100%;
+  border-color: transparent;
+  background: var(--mp-surface-2);
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-preview-files .mp-btn:hover {
+  background: var(--mp-surface-hover);
 }
 
 html[data-mp-active="true"] .mp-preview-files .mp-btn span {
@@ -2397,14 +2442,14 @@ html[data-mp-active="true"] .mp-preview-rows {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
 html[data-mp-active="true"] .mp-preview-rows :is(dt, dd) {
   margin: 0;
-  padding: 7px 0;
-  border-top: 1px solid var(--mp-border-strong);
+  padding: 8px 0;
+  border-top: 1px solid var(--mp-border);
   overflow-wrap: anywhere;
 }
 
@@ -2421,12 +2466,17 @@ html[data-mp-active="true"] .mp-preview-rows dd {
 html[data-mp-active="true"] .mp-tasks-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 html[data-mp-active="true"] .mp-tasks-heading {
-  flex: 1;
-  min-width: 0;
+  margin-right: auto;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-top .mp-search-wrapper {
+  flex: 1 1 170px;
+  max-width: 270px;
 }
 
 html[data-mp-active="true"] #mp-tasks-refresh:disabled {
@@ -2437,21 +2487,27 @@ html[data-mp-active="true"] #mp-tasks-refresh:disabled {
 html[data-mp-active="true"] #mp-tasks-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-deadlines-panel h3.mp-tasks-part-title,
 html[data-mp-active="true"] #mp-overhaul-dashboard #mp-tasks-list h2.mp-tasks-part-title {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 22px;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 24px;
   margin: 0 0 8px !important;
-  font-size: 17px !important;
+  font-size: 18px !important;
+  line-height: 24px;
   color: var(--mp-text);
 }
 
-html[data-mp-active="true"] [data-part="late"] .mp-tasks-part-title > span:first-child {
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-part-title .mp-search-badge {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) [data-part="late"] .mp-tasks-part-title > span:first-child {
   color: var(--mp-danger) !important;
 }
 
@@ -2459,10 +2515,10 @@ html[data-mp-active="true"] .mp-tasks-warning {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   background: var(--mp-warning-tint);
-  border: 2px solid var(--mp-warning);
-  border-radius: var(--mp-radius-inner);
+  border: 1.5px solid var(--mp-warning);
+  border-radius: var(--mp-radius);
   color: var(--mp-text);
 }
 html[data-mp-active="true"] .mp-tasks-warning[hidden] {
@@ -2477,217 +2533,96 @@ html[data-mp-active="true"] .mp-tasks-warning > svg {
   color: var(--mp-warning);
 }
 
+/* A task shows the cover of its course; the rows of one group share a card. */
 html[data-mp-active="true"] .mp-tasks-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  overflow: hidden;
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
 }
 
-/* A task is a solid block in the colour of its course. What is done keeps only the outline. */
 html[data-mp-active="true"] a.mp-task-row {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border-radius: var(--mp-radius-inner);
-  background: var(--course);
-  color: var(--on-course) !important;
+  column-gap: 14px;
+  min-height: 47px;
+  padding: 9px 16px 9px 12px;
+  color: var(--mp-text) !important;
   text-decoration: none !important;
 }
 
-html[data-mp-active="true"] a.mp-task-row[data-done="true"] {
-  background: transparent;
-  color: var(--mp-text) !important;
-  box-shadow: inset 0 0 0 2px var(--course);
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) body[data-mp-density="compact"] a.mp-task-row {
+  padding-block: 5px;
 }
 
-html[data-mp-active="true"] a.mp-task-row:hover .mp-task-name {
-  text-decoration: underline;
+html[data-mp-active="true"] a.mp-task-row + a.mp-task-row {
+  border-top: 1px solid var(--mp-border);
 }
 
-html[data-mp-active="true"] a.mp-task-row:is([aria-current="true"], :focus-visible) {
-  outline: 3px solid var(--mp-text) !important;
-  outline-offset: 2px !important;
-  z-index: 1;
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) a.mp-task-row:hover {
+  background: var(--mp-surface-2);
 }
 
-html[data-mp-active="true"] a.mp-task-row[aria-current="true"] {
-  margin: 4px 0;
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) a.mp-task-row[aria-current="true"] {
+  background: var(--mp-surface-hover);
 }
 
-html[data-mp-active="true"] .mp-task-time {
-  font-size: 23px;
-  font-weight: 800;
-  font-stretch: 75%;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+html[data-mp-active="true"] a.mp-task-row:focus-visible {
+  outline-offset: -2px !important;
+  border-radius: var(--mp-radius);
 }
 
-html[data-mp-active="true"] [data-done="true"] .mp-task-time {
-  font-size: 15px;
-}
-
-html[data-mp-active="true"] .mp-tasks-part a.mp-task-row:not(:has(.mp-task-time)) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-/* Two weeks at a glance, as a timetable: a column is a day, a block is a task. */
-html[data-mp-active="true"] .mp-weeks {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 2px solid var(--mp-text);
-  border-left: 1px solid var(--mp-border);
-}
-
-html[data-mp-active="true"] .mp-weeks[hidden] {
-  display: none;
-}
-
-html[data-mp-active="true"] .mp-weeks-day {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  min-height: 72px;
-  margin: 0;
-  padding: 3px;
-  border-right: 1px solid var(--mp-border);
-  border-bottom: 1px solid var(--mp-border);
-}
-
-html[data-mp-active="true"] .mp-weeks-date {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 1px 4px;
-  border-radius: var(--mp-radius-small);
-  font-size: 11px;
-  color: var(--mp-text-muted);
-}
-
-html[data-mp-active="true"] .mp-weeks-date b {
-  font-size: 18px;
-  font-weight: 800;
-  font-stretch: 75%;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  color: var(--mp-text);
-}
-
-html[data-mp-active="true"] .mp-weeks-day.is-past .mp-weeks-date b {
-  font-weight: 600;
-  color: var(--mp-text-muted);
-}
-
-html[data-mp-active="true"] .mp-weeks-day.is-today .mp-weeks-date,
-html[data-mp-active="true"] .mp-weeks-day.is-today .mp-weeks-date b {
-  background: var(--mp-accent-fill);
-  color: var(--accent-fg);
-}
-
-html[data-mp-active="true"] a.mp-weeks-block {
-  flex: 1 0 auto;
+/* A cover: the picture of the course's subject (covers.js), and a darker spine on the left. */
+html[data-mp-active="true"] .mp-cover {
+  flex: none;
+  position: relative;
   display: block;
-  box-sizing: border-box;
-  min-height: 34px;
-  padding: 5px 6px;
-  border-radius: var(--mp-radius-small);
-  background: var(--course);
-  color: var(--on-course) !important;
-  font-size: 12px;
+  width: 36px;
+  height: 47px;
+  overflow: hidden;
+  border-radius: 2px 5px 5px 2px;
+  background: var(--mp-surface-hover);
+}
+
+html[data-mp-active="true"] .mp-cover > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-mp-active="true"] .mp-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+html[data-mp-active="true"] .mp-cover-label {
+  position: relative;
+  display: block;
+  padding: 0.75em 0.8em 0.6em 1em;
+  background: #ffffff;
+  color: #12201f;
   font-weight: 700;
-  font-stretch: 78%;
-  line-height: 1.12;
-  text-decoration: none !important;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
-html[data-mp-active="true"] a.mp-weeks-block[data-done="true"] {
-  background: transparent;
-  color: var(--mp-text) !important;
-  box-shadow: inset 0 0 0 2px var(--course);
-}
-
-html[data-mp-active="true"] a.mp-weeks-block:hover {
-  text-decoration: underline !important;
-}
-
-html[data-mp-active="true"] a.mp-weeks-block:is([aria-current="true"], :focus-visible) {
-  outline: 3px solid var(--mp-text) !important;
-  outline-offset: 1px !important;
-  z-index: 1;
-}
-
-html[data-mp-active="true"] .mp-weeks-block small {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-html[data-mp-active="true"] .mp-weeks-letter {
-  display: none;
-}
-
-@container (min-width: 1040px) {
-  html[data-mp-active="true"] .mp-weeks {
-    grid-template-columns: repeat(14, minmax(0, 1fr));
-  }
-
-  html[data-mp-active="true"] .mp-weeks-day {
-    min-height: 128px;
-  }
-}
-
-/* No room for a name in a seventh of a phone: the letter of the course stands for it. */
-@container (max-width: 560px) {
-  html[data-mp-active="true"] .mp-weeks-day {
-    min-height: 58px;
-    padding: 2px;
-  }
-
-  html[data-mp-active="true"] .mp-weeks-date {
-    justify-content: center;
-    padding: 0;
-  }
-
-  html[data-mp-active="true"] .mp-weeks-date span,
-  html[data-mp-active="true"] .mp-weeks-name,
-  html[data-mp-active="true"] .mp-weeks-block small {
-    display: none;
-  }
-
-  html[data-mp-active="true"] a.mp-weeks-block {
-    display: grid;
-    place-items: center;
-    min-height: 24px;
-    padding: 0;
-    font-size: 15px;
-    font-weight: 800;
-  }
-
-  html[data-mp-active="true"] .mp-weeks-letter {
-    display: block;
-  }
-}
-
-/* The course colours of the Android app (Palette in Theme.kt). Their text is always ink. */
-html[data-mp-active="true"] [data-colour="0"] { --course: #52c3f0; }
-html[data-mp-active="true"] [data-colour="1"] { --course: #8fd660; }
-html[data-mp-active="true"] [data-colour="2"] { --course: #ffc21f; }
-html[data-mp-active="true"] [data-colour="3"] { --course: #ff8fb8; }
-html[data-mp-active="true"] [data-colour="4"] { --course: #b9a2ff; }
-html[data-mp-active="true"] [data-colour="5"] { --course: #3fd0b6; }
-html[data-mp-active="true"] [data-colour="6"] { --course: #ff9f5a; }
-html[data-mp-active="true"] [data-colour="7"] { --course: #c6d23a; }
-html[data-mp-active="true"] [data-colour] { --on-course: #12151f; }
-html[data-mp-active="true"] [data-colour="none"] { --course: var(--mp-surface-2); --on-course: var(--mp-text); }
+/* The paper of the covers, for the days of the calendar. Text on it is always the same dark ink. */
+/* covers: written by scripts/covers.mjs, do not edit by hand */
+:where(html[data-mp-active="true"]) [data-colour="0"] { --course: #f26b3a; }
+:where(html[data-mp-active="true"]) [data-colour="1"] { --course: #f6c445; }
+:where(html[data-mp-active="true"]) [data-colour="2"] { --course: #f0a9c4; }
+:where(html[data-mp-active="true"]) [data-colour="3"] { --course: #7cc6e8; }
+:where(html[data-mp-active="true"]) [data-colour="4"] { --course: #b4d058; }
+:where(html[data-mp-active="true"]) [data-colour="5"] { --course: #f2e2c0; }
+:where(html[data-mp-active="true"]) [data-colour="6"] { --course: #4cc4b0; }
+:where(html[data-mp-active="true"]) [data-colour="7"] { --course: #bbabf2; }
+/* end of covers */
+html[data-mp-active="true"] [data-colour] { --on-course: #12201f; }
+html[data-mp-active="true"] [data-colour="none"] { --course: var(--mp-surface-hover); --on-course: var(--mp-text); }
 
 html[data-mp-active="true"] .mp-task-main {
   flex: 1;
@@ -2705,15 +2640,14 @@ html[data-mp-active="true"] .mp-task-course {
 }
 
 html[data-mp-active="true"] .mp-task-name {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 16.5px;
+  font-weight: 600;
   line-height: 1.25;
 }
 
-html[data-mp-active="true"] .mp-task-course,
-html[data-mp-active="true"] .mp-task-side {
-  font-size: 12px;
-  font-weight: 500;
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-task-course {
+  font-size: 14px;
+  color: var(--mp-text-muted);
 }
 
 html[data-mp-active="true"] .mp-task-side {
@@ -2722,43 +2656,51 @@ html[data-mp-active="true"] .mp-task-side {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
   text-align: right;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--mp-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* No room beside the name on a phone, so the day and the state go under it. */
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-task-side > b {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--mp-text);
+}
+
+/* No room beside the name on a phone, so the day and the time go under it. */
 @container (max-width: 560px) {
-  html[data-mp-active="true"] .mp-tasks-part a.mp-task-row {
-    grid-template-columns: 58px minmax(0, 1fr);
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-top .mp-search-wrapper {
+    flex-basis: 100%;
+    max-width: none;
   }
 
-  html[data-mp-active="true"] .mp-tasks-part a.mp-task-row:not(:has(.mp-task-time)) {
-    grid-template-columns: minmax(0, 1fr);
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-part a.mp-task-row {
+    grid-template-columns: 36px minmax(0, 1fr);
   }
 
-  html[data-mp-active="true"] .mp-tasks-part .mp-task-side {
-    grid-column: -2;
+  html[data-mp-active="true"] .mp-tasks-part a.mp-task-row > .mp-cover {
+    grid-row: 1 / span 2;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-part .mp-task-name {
+    white-space: normal;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-part .mp-task-side {
+    grid-column: 2;
     margin-top: 2px;
     flex-flow: row wrap;
+    align-items: baseline;
     gap: 0 6px;
     text-align: left;
   }
-
-  html[data-mp-active="true"] .mp-tasks-part .mp-task-time {
-    grid-row: 1 / span 2;
-  }
 }
 
-/* On a block the text is ink; the state is said in words, heavier when it is urgent. */
-html[data-mp-active="true"] .mp-task-state {
-  font-weight: 700;
-}
-
-html[data-mp-active="true"] [data-done="true"] .mp-task-state[data-tone="done"] { color: var(--mp-success); }
-html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="late"] { color: var(--mp-danger); }
-html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="soon"] { color: var(--mp-warning); }
-html[data-mp-active="true"] .mp-preview-when .mp-task-state[data-tone="done"] { color: var(--mp-success); }
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(.mp-task-side > b, .mp-task-state)[data-tone="late"] { color: var(--mp-danger); }
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(.mp-task-side > b, .mp-task-state)[data-tone="soon"] { color: var(--mp-warning); }
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(.mp-task-side > b, .mp-task-state)[data-tone="done"] { color: var(--mp-success); }
 
 /* --------------------------------------------------------------------------
    5. Course Page Workspace, Module Pages (/mod/*) & Deep Activity Unwrapper
@@ -2779,31 +2721,38 @@ html[data-mp-active="true"] #mp-module-header {
   gap: 12px;
 }
 
-/* The page of a course opens in the colour that the course has everywhere else. */
-html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
-  padding: 18px 20px 20px;
+/* The page of a course opens like the book itself: the cover, and beside it the name. */
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+  padding: 20px 24px 20px 154px;
   border-radius: var(--mp-radius);
-  background: var(--course);
-  color: var(--on-course);
+  background: var(--mp-surface);
 }
 
-html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top :is(.mp-back-link, .mp-back-link:hover, .mp-btn, .mp-course-hero-title, .mp-act-icon-badge) {
-  color: inherit !important;
+html[data-mp-active="true"] .mp-course-hero-top > .mp-cover {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 130px;
+  height: auto;
+  border-radius: 0;
+  font-size: 14px;
 }
 
-html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top .mp-btn {
-  border-color: currentColor;
+@media (max-width: 600px) {
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
+    padding: 16px 16px 16px 92px;
+  }
+
+  html[data-mp-active="true"] .mp-course-hero-top > .mp-cover {
+    width: 76px;
+  }
+
+  html[data-mp-active="true"] .mp-course-hero-top > .mp-cover > .mp-cover-label {
+    display: none;
+  }
 }
-
-html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top .mp-btn:hover {
-  background: rgba(18, 21, 31, 0.12);
-}
-
-html[data-mp-active="true"] :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top :focus-visible {
-  outline-color: var(--on-course) !important;
-}
-
-
 
 html[data-mp-active="true"] .mp-course-hero-top {
   display: flex;
@@ -2832,7 +2781,7 @@ html[data-mp-active="true"] .mp-mod-date-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--mp-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2841,7 +2790,7 @@ html[data-mp-active="true"] .mp-back-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   text-decoration: none !important;
   color: var(--mp-text-muted) !important;
@@ -2854,11 +2803,10 @@ html[data-mp-active="true"] .mp-back-link:hover {
 
 html[data-mp-active="true"] .mp-course-hero-title {
   margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  font-stretch: 88%;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.06;
   color: var(--mp-text);
   min-width: 0;
 }
@@ -2876,7 +2824,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .cour
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .course-content ul.weeks li.section,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section.main {
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 16px !important;
   margin: 0 0 12px 0 !important;
@@ -2917,7 +2865,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.se
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section h3.sectionname,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .sectionname,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .sectionname a {
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   line-height: 1.35 !important;
   color: var(--mp-text) !important;
@@ -3042,7 +2990,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .acti
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .activity-item [data-region="activity-dates"] {
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -3050,7 +2998,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .acti
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .activity-item a.aal_full,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .activity-item .activityname a {
   color: var(--mp-text) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   text-decoration: none !important;
 }
@@ -3070,7 +3018,7 @@ html[data-mp-active="true"] body.mp-overhaul-active [data-region="completion-inf
   background: transparent !important;
   border: 1px solid var(--mp-border-strong) !important;
   color: var(--mp-text-muted) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
   box-shadow: none !important;
   display: inline-flex !important;
@@ -3111,7 +3059,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[class*="path-mod-"]:not(.pat
 html[data-mp-active="true"] body.mp-overhaul-active[class*="path-mod-"]:not(.path-mod-supervideo) #intro.box.generalbox,
 html[data-mp-active="true"] body.mp-overhaul-active[class*="path-mod-"]:not(.path-mod-supervideo) .activity-description {
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 16px !important;
   margin: 0 0 12px 0 !important;
@@ -3126,7 +3074,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[class*="path-mod-"]:not(.pat
 html[data-mp-active="true"] body.mp-overhaul-active .submissionstatustable,
 html[data-mp-active="true"] body.mp-overhaul-active .gradingsummary {
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 16px !important;
   margin-top: 12px !important;
@@ -3135,7 +3083,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .gradingsummary {
 
 html[data-mp-active="true"] body.mp-overhaul-active .submissionstatustable h3,
 html[data-mp-active="true"] body.mp-overhaul-active .gradingsummary h3 {
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   margin: 0 0 4px 0 !important;
   color: var(--mp-text) !important;
@@ -3150,7 +3098,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .gradingsummary table.genera
   overflow: hidden !important;
   border-collapse: separate !important;
   border-spacing: 0 !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active .submissionstatustable th,
@@ -3245,7 +3193,7 @@ html[data-mp-active="true"] body.mp-overhaul-active ul:has(> li .fileuploadsubmi
 }
 html[data-mp-active="true"] body.mp-overhaul-active .fileuploadsubmissiontime {
   margin-top: 4px !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
 }
 
@@ -3254,7 +3202,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .fileuploadsubmission {
   flex-wrap: wrap !important;
   align-items: center !important;
   gap: 8px !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -3269,7 +3217,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .mp-file-pill {
   border: 1px solid var(--mp-border-strong) !important;
   border-radius: var(--mp-radius-inner) !important;
   color: var(--mp-text) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 500 !important;
   text-decoration: none !important;
   transition: border-color 120ms ease-out, background-color 120ms ease-out !important;
@@ -3300,9 +3248,9 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .submissionaction .btn,
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-secondary,
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-primary:not(.mp-btn) {
-  height: 32px !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
+  height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   border-radius: var(--mp-radius-inner) !important;
   background: transparent !important;
@@ -3394,7 +3342,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   justify-content: space-between;
   gap: 8px;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 :where(html[data-mp-active="true"]) .mp-inline-file-row + .mp-inline-file-row {
@@ -3456,7 +3404,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 
 :where(html[data-mp-active="true"]) #mp-cinema-header .mp-cinema-title {
   margin: 0 !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   letter-spacing: normal !important;
   color: var(--mp-text);
@@ -3519,7 +3467,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 :where(html[data-mp-active="true"]) #mp-cinema-mobile-bar {
   display: none;
   margin: 12px 0 0;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--mp-text-muted);
 }
 
@@ -3529,7 +3477,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   }
   /* One row of buttons: only the download keeps its label */
   :where(html[data-mp-active="true"]) #mp-cinema-header .mp-cin-more {
-    width: 32px;
+    width: 38px;
     padding: 0;
   }
   :where(html[data-mp-active="true"]) #mp-cinema-header .mp-cin-more span {
@@ -3545,12 +3493,12 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: var(--mp-radius-inner);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   border: 1px solid var(--mp-border-strong);
@@ -3580,7 +3528,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 
 :where(html[data-mp-active="true"]) .mp-btn-icon {
-  width: 32px;
+  width: 38px;
   padding: 0;
 }
 
@@ -3670,7 +3618,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   max-width: 420px !important;
   margin: 0 auto !important;
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border-strong) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 20px 22px !important;
   box-shadow: none !important;
@@ -3680,7 +3628,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .box.generalbox,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #notice {
   background: var(--mp-surface) !important;
-  border: 1px solid var(--mp-border-strong) !important;
+  border: none !important;
   border-radius: var(--mp-radius) !important;
   padding: 20px 22px !important;
   margin: 0 auto !important;
@@ -3717,7 +3665,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 
 :where(html[data-mp-active="true"]) .mp-login-site {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--mp-text);
   white-space: nowrap;
@@ -3726,7 +3674,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 
 :where(html[data-mp-active="true"]) .mp-login-domain {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mp-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -3742,7 +3690,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   background: var(--mp-surface-2);
   border: 1px solid var(--mp-warning);
   color: var(--mp-text);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
 }
 
@@ -3819,13 +3767,13 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .loginform > p.text-muted,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-container > p {
-  font-size: 13px !important;
+  font-size: 15px !important;
   line-height: 1.45 !important;
   margin: -8px 0 20px 0 !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] form#login .form-label,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] form#login label {
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
   color: var(--mp-text-muted) !important;
   margin-bottom: 6px !important;
@@ -3856,7 +3804,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-languagemenu a,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-cookiesnotice .btn-link {
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
   text-decoration: none !important;
 }
@@ -3891,7 +3839,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   border: 1px solid color-mix(in srgb, var(--mp-danger) 40%, transparent) !important;
   color: var(--mp-text) !important;
   border-radius: var(--mp-radius-inner) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   padding: 8px 10px !important;
   margin-bottom: 12px !important;
 }
@@ -3899,7 +3847,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] form#login .form-control {
   height: 36px !important;
   padding: 6px 10px !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn,
@@ -3912,7 +3860,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   border: 1px solid var(--mp-accent-fill) !important;
   border-radius: var(--mp-radius-inner) !important;
   color: var(--accent-fg) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   transition: filter 120ms ease-out, transform 60ms ease-out !important;
 }
@@ -3934,7 +3882,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   border: 1px solid var(--mp-border-strong) !important;
   border-radius: var(--mp-radius-inner) !important;
   color: var(--mp-text) !important;
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   font-weight: 500 !important;
 }
 
@@ -3946,7 +3894,7 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a {
-  font-size: 12px !important;
+  font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a:hover,

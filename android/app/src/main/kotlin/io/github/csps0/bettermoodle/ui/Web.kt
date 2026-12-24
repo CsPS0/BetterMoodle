@@ -257,7 +257,7 @@ fun HtmlView(html: String, modifier: Modifier = Modifier) {
         <style>:root{color-scheme:${if (c.dark) "dark" else "light"}}
         body{margin:0;padding:8px 20px 40px;background:${css(c.canvas)};color:${css(c.text)};font:16px/1.55 sans-serif;overflow-wrap:break-word}
         body *{color:inherit!important;background-color:transparent!important;max-width:100%}
-        a{color:${css(c.accent)}!important}img,video{height:auto;border-radius:3px}audio{width:100%}
+        a{color:${css(c.accent)}!important}img,video{height:auto;border-radius:4px}audio{width:100%}
         table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid ${css(if (c.dark) c.hover else c.lineStrong)};padding:6px 10px;text-align:left}
         pre{overflow-x:auto}</style><body>${Html.framesToLinks(html)}</body>"""
     }

@@ -14,7 +14,7 @@ Requirements: a Chromium browser and Node.js 24+ (only for the scripts; the exte
 node scripts/verify.mjs
 ```
 
-Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palette with the app's `Theme.kt`, and checks that the website has a single download linking the latest release. CI runs the same script.
+Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palettes with the app's `Theme.kt` and `Original.kt` and every copy of the course covers with `scripts/covers-art.mjs` (`node scripts/covers.mjs` rewrites them), and checks that the website has a single download linking the latest release. CI runs the same script.
 
 The video joiner has its own test, which needs ffmpeg and ffprobe on the PATH:
 
@@ -23,6 +23,9 @@ node scripts/test-video.mjs
 
 # Reading and sorting assignments (extension/content/tasks.js)
 node scripts/test-tasks.mjs
+
+# Which cover a course gets (extension/content/covers.js)
+node scripts/test-covers.mjs
 ```
 
 It makes separate picture and sound streams, joins them with `extension/download/mp4.js`, and checks that every packet comes out unchanged, at the right time, in a file ffmpeg reads without a warning.

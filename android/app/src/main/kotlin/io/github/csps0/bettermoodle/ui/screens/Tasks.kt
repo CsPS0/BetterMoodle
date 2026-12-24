@@ -20,6 +20,7 @@ import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.ui.Bm
 import io.github.csps0.bettermoodle.ui.Choice
+import io.github.csps0.bettermoodle.ui.DeadlineRow
 import io.github.csps0.bettermoodle.ui.Empty
 import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
@@ -28,7 +29,8 @@ import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.TabTitle
-import io.github.csps0.bettermoodle.ui.TimeBlock
+import io.github.csps0.bettermoodle.ui.cardItems
+import io.github.csps0.bettermoodle.ui.dueTone
 import io.github.csps0.bettermoodle.ui.rememberTasks
 
 private enum class Show(val label: String) { All("Mind"), Open("Teendő"), Past("Korábbi") }
@@ -46,13 +48,13 @@ fun TasksScreen() {
         TabTitle("Feladatok")
         val all = tasks.data.orEmpty()
         if (all.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = 16.dp)) {
+            Box(Modifier.padding(start = Bm.edge, end = Bm.edge, top = 10.dp)) {
                 Field(query, { query = it }, "Feladat vagy kurzus keresése", trailing = {
                     if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                     else IconAction(Icons.Close, "Keresés törlése") { query = "" }
                 })
             }
-            Box(Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)) {
+            Box(Modifier.horizontalScroll(rememberScrollState()).padding(start = Bm.edge, end = Bm.edge, top = if (Bm.original) 4.dp else 10.dp, bottom = 2.dp)) {
                 Choice(Show.entries.map { s -> s to "${s.label} (${all.count { s.has(it, now) }})" }, show) { show = it }
             }
         }
@@ -66,7 +68,7 @@ fun TasksScreen() {
             }
             for ((part, list) in Tasks.parts(found, now)) {
                 item(key = part.name) { SectionTitle(part.title, color = if (part == Tasks.Part.Late) Bm.colors.danger else Bm.colors.text, trailing = "${list.size}") }
-                items(list.size, key = { list[it].assignment.id }) { TaskRow(list[it], part, now) }
+                cardItems(list.size, key = { list[it].assignment.id }) { TaskRow(list[it], part, now) }
             }
         }
     }
@@ -80,25 +82,35 @@ private fun Show.has(t: Task, now: Long) = when (this) {
 
 @Composable
 private fun TaskRow(t: Task, part: Tasks.Part, now: Long) {
+    if (Bm.original) return StateRow(t, part, now)
     val nav = LocalNav.current
     val a = t.assignment
-    val (state, tone) = when (t.work) {
-        Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: "Értékelve") to Bm.colors.success
-        Work.HandedIn -> "Beadva" to Bm.colors.success
-        Work.Offline -> "Nem itt kell beadni" to Bm.colors.muted
-        Work.Unknown -> "" to Bm.colors.muted
-        else -> when {
-            part == Tasks.Part.Later -> "" to Bm.colors.muted
-            part == Tasks.Part.Past -> "Nem adtad be" to Bm.colors.danger
-            t.work == Work.Draft -> "Piszkozat" to Bm.colors.warning
-            t.work == Work.Reopened -> "Újranyitva" to Bm.colors.warning
-            part == Tasks.Part.Coming -> "Még ${Format.span(t.due - now)}" to if (t.due - now < 86400) Bm.colors.warning else Bm.colors.secondary
-            else -> "Nincs beadva" to if (part == Tasks.Part.Late) Bm.colors.danger else Bm.colors.secondary
+    val day = if (t.due > 0) Format.listDay(Format.date(t.due)).lowercase() else ""
+    var tone = Bm.colors.text
+    val (main, small) = when (part) {
+        Tasks.Part.Late, Tasks.Part.Coming -> {
+            val side = Format.dueSide(t.due, now)
+            tone = dueTone(side)
+            // That it is not handed in yet goes without saying here; anything else does not.
+            val more = when (t.work) { Work.Draft -> ", piszkozat"; Work.Reopened -> ", újranyitva"; else -> "" }
+            side.main to side.small + more
+        }
+        Tasks.Part.Later -> Format.dueSide(a.opens, now).let { it.main to it.small }
+        else -> when (t.work) {
+            Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: "Értékelve") to day
+            Work.HandedIn -> "Beadva" to day
+            Work.Offline -> "Nem itt kell beadni" to day
+            Work.Unknown -> "" to day
+            else -> {
+                if (part == Tasks.Part.Past) tone = Bm.colors.danger
+                when {
+                    part == Tasks.Part.Past -> "Nem adtad be"
+                    t.work == Work.Draft -> "Piszkozat"
+                    t.work == Work.Reopened -> "Újranyitva"
+                    else -> "Nincs beadva"
+                } to day
+            }
         }
     }
-    val time = if (part == Tasks.Part.Later) a.opens else t.due
-    TimeBlock(
-        a.courseId, a.name, a.courseName, time = if (time > 0 && part != Tasks.Part.Past) Format.time(time) else "",
-        day = if (time > 0) Format.listDay(Format.date(time)) else "", state = state, stateColour = tone, done = t.work == Work.Graded || t.work == Work.HandedIn,
-    ) { nav.go("module/${a.courseId}/${a.cmid}") }
+    DeadlineRow(a.courseId, a.name, a.courseName, main, small, tone) { nav.go("module/${a.courseId}/${a.cmid}") }
 }

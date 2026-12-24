@@ -3,76 +3,81 @@
    ========================================================================== */
 
 @font-face {
-  font-family: "BM Archivo";
-  src: url("../fonts/archivo.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
+  font-family: "BM Gabarito";
+  src: url("../fonts/gabarito.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: block;
 }
 
 :root {
   color-scheme: dark;
-  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Gabarito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #171a26;
-  --bg-surface: #171a26;
-  --bg-elevated: #212536;
-  --bg-hover: #2c3145;
-  --text-primary: #f3f5fa;
-  --text-secondary: #b4bbcf;
-  --text-muted: #959db5;
-  --border-subtle: #383e54;
-  --border-strong: #6e7692;
-  --accent: #f3f5fa;
-  --accent-fg: #171a26;
-  --accent-fill: #f3f5fa;
-  --success: #6fd9a4;
-  --warning: #ffc04d;
-  --danger: #ff8c96;
+  --bg-canvas: #0c2b29;
+  --bg-surface: #133b38;
+  --bg-elevated: #194440;
+  --bg-hover: #1f514c;
+  --text-primary: #edf6f4;
+  --text-secondary: #aac8c3;
+  --text-muted: #a3c2bd;
+  --border-subtle: #23524d;
+  --border-strong: #6b9a93;
+  --accent: #f6c445;
+  --accent-fg: #0f2a28;
+  --accent-fill: #f6c445;
+  --success: #7fe0ae;
+  --warning: #ffb86b;
+  --danger: #ffafa6;
+  --bg-shell: #082120;
+  --text-shell: #eaf5f2;
 
-  --radius-outer: 3px;
-  --radius-inner: 3px;
+  --radius-outer: 12px;
+  --radius-inner: 8px;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-ui-scheme="dark"]) {
     color-scheme: light;
-    --bg-canvas: #ffffff;
+    --bg-canvas: #f1f4f3;
     --bg-surface: #ffffff;
-    --bg-elevated: #eef0f4;
-    --bg-hover: #e4e7ee;
-    --text-primary: #12151f;
-    --text-secondary: #4a5266;
-    --text-muted: #5f677a;
-    --border-subtle: #d3d8e2;
-    --border-strong: #8a92a6;
-    --accent: #12151f;
+    --bg-elevated: #e8eeec;
+    --bg-hover: #cfe6df;
+    --text-primary: #0f2a28;
+    --text-secondary: #47625e;
+    --text-muted: #4e6a66;
+    --border-subtle: #d2ddda;
+    --border-strong: #748f8a;
+    --accent: #0e4a44;
     --accent-fg: #ffffff;
-    --accent-fill: #12151f;
-    --success: #0b7a4b;
-    --warning: #9a5b00;
-    --danger: #c4182e;
+    --accent-fill: #0e4a44;
+    --success: #0b7048;
+    --warning: #8a5300;
+    --danger: #b3261e;
+    --bg-shell: #0e4a44;
+    --text-shell: #eaf5f2;
   }
 }
 
 :root[data-ui-scheme="light"] {
   color-scheme: light;
-  --bg-canvas: #ffffff;
+  --bg-canvas: #f1f4f3;
   --bg-surface: #ffffff;
-  --bg-elevated: #eef0f4;
-  --bg-hover: #e4e7ee;
-  --text-primary: #12151f;
-  --text-secondary: #4a5266;
-  --text-muted: #5f677a;
-  --border-subtle: #d3d8e2;
-  --border-strong: #8a92a6;
-  --accent: #12151f;
+  --bg-elevated: #e8eeec;
+  --bg-hover: #cfe6df;
+  --text-primary: #0f2a28;
+  --text-secondary: #47625e;
+  --text-muted: #4e6a66;
+  --border-subtle: #d2ddda;
+  --border-strong: #748f8a;
+  --accent: #0e4a44;
   --accent-fg: #ffffff;
-  --accent-fill: #12151f;
-  --success: #0b7a4b;
-  --warning: #9a5b00;
-  --danger: #c4182e;
+  --accent-fill: #0e4a44;
+  --success: #0b7048;
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --bg-shell: #0e4a44;
+  --text-shell: #eaf5f2;
 }
 
 * {
@@ -84,7 +89,7 @@
 html,
 body {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.45;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
@@ -112,8 +117,8 @@ select {
 
 .options-shell {
   width: 100%;
-  max-width: 680px;
-  padding: 20px 24px 36px;
+  max-width: 728px;
+  padding: 0 24px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -121,6 +126,16 @@ select {
 
 /* Compact Header */
 .options-header {
+  --text-primary: var(--text-shell);
+  --text-muted: color-mix(in srgb, var(--text-shell) 78%, var(--bg-shell));
+  --bg-elevated: color-mix(in srgb, var(--text-shell) 13%, var(--bg-shell));
+  --accent: var(--text-shell);
+  --success: var(--text-shell);
+  /* The dark band runs to both edges of the window, its content stays above the settings. */
+  padding: 14px 0;
+  background-color: var(--bg-shell);
+  box-shadow: 0 0 0 100vmax var(--bg-shell);
+  clip-path: inset(0 -100vmax);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -147,9 +162,8 @@ select {
 }
 
 .page-title {
-  font-size: 16px;
-  font-weight: 800;
-  font-stretch: 88%;
+  font-size: 18px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-primary);
   white-space: nowrap;
@@ -165,12 +179,12 @@ select {
 }
 
 .version-pill {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--text-muted);
 }
 
 .save-status {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--success);
   opacity: 0;
@@ -190,17 +204,16 @@ select {
 
 .section-heading {
   font-size: 17px;
-  font-weight: 800;
-  font-stretch: 88%;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--text-primary);
 }
 
 
 .settings-group {
-  border-top: 2px solid var(--text-primary);
-  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-outer);
+  background-color: var(--bg-surface);
   overflow: hidden;
 }
 
@@ -209,8 +222,8 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 2px;
-  min-height: 52px;
+  padding: 9px 16px;
+  min-height: 54px;
 }
 
 .settings-row + .settings-row {
@@ -226,13 +239,13 @@ select {
 }
 
 .row-label {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .row-desc {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--text-secondary);
 }
 
@@ -251,7 +264,7 @@ select {
   border-radius: var(--radius-inner);
   height: 32px;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
 .select-control {
@@ -262,7 +275,7 @@ select {
 .hex-input {
   width: 82px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .url-input {
@@ -303,7 +316,7 @@ select {
 .range-value {
   min-width: 40px;
   text-align: right;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--text-secondary);
 }
 
@@ -374,7 +387,7 @@ select {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-inner);
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 120ms ease-out, transform 60ms ease-out;
@@ -408,10 +421,64 @@ select {
 
 kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12.5px;
   padding: 3px 6px;
-  border-radius: 2px;
+  border-radius: 4px;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
+}
+
+/* The original look (developer settings); what the pages share is in ../eredeti.css */
+:where([data-look="eredeti"]) .options-shell {
+  max-width: 680px;
+  padding: 20px 24px 36px;
+}
+
+:where([data-look="eredeti"]) .options-header {
+  --text-primary: inherit;
+  --text-muted: inherit;
+  --bg-elevated: inherit;
+  --accent: inherit;
+  --success: inherit;
+  padding: 0;
+  background-color: transparent;
+  box-shadow: none;
+  clip-path: none;
+}
+
+:where([data-look="eredeti"]) .page-title,
+:where([data-look="eredeti"]) .section-heading {
+  font-size: 15px;
+  line-height: inherit;
+  letter-spacing: normal;
+}
+
+:where([data-look="eredeti"]) .version-pill,
+:where([data-look="eredeti"]) .save-status,
+:where([data-look="eredeti"]) .row-desc,
+:where([data-look="eredeti"]) .hex-input {
+  font-size: 12px;
+}
+
+:where([data-look="eredeti"]) .settings-group {
+  border: 1px solid var(--border-subtle);
+}
+
+:where([data-look="eredeti"]) .settings-row {
+  min-height: 52px;
+  padding: 8px 16px;
+}
+
+:where([data-look="eredeti"]) .row-label,
+:where([data-look="eredeti"]) .input-control,
+:where([data-look="eredeti"]) .select-control,
+:where([data-look="eredeti"]) .range-value,
+:where([data-look="eredeti"]) .btn-secondary,
+:where([data-look="eredeti"]) .btn-danger {
+  font-size: 13px;
+}
+
+:where([data-look="eredeti"]) .input-control.hex-input {
+  font-size: 12px;
 }

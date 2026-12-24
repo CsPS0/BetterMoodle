@@ -3,76 +3,81 @@
    ========================================================================== */
 
 @font-face {
-  font-family: "BM Archivo";
-  src: url("../fonts/archivo.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
+  font-family: "BM Gabarito";
+  src: url("../fonts/gabarito.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: block;
 }
 
 :root {
   color-scheme: dark;
-  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "BM Gabarito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #171a26;
-  --bg-surface: #171a26;
-  --bg-elevated: #212536;
-  --bg-hover: #2c3145;
-  --text-primary: #f3f5fa;
-  --text-secondary: #b4bbcf;
-  --text-muted: #959db5;
-  --border-subtle: #383e54;
-  --border-strong: #6e7692;
-  --accent: #f3f5fa;
-  --accent-fg: #171a26;
-  --accent-fill: #f3f5fa;
-  --success: #6fd9a4;
-  --warning: #ffc04d;
-  --danger: #ff8c96;
+  --bg-canvas: #0c2b29;
+  --bg-surface: #133b38;
+  --bg-elevated: #194440;
+  --bg-hover: #1f514c;
+  --text-primary: #edf6f4;
+  --text-secondary: #aac8c3;
+  --text-muted: #a3c2bd;
+  --border-subtle: #23524d;
+  --border-strong: #6b9a93;
+  --accent: #f6c445;
+  --accent-fg: #0f2a28;
+  --accent-fill: #f6c445;
+  --success: #7fe0ae;
+  --warning: #ffb86b;
+  --danger: #ffafa6;
+  --bg-shell: #082120;
+  --text-shell: #eaf5f2;
 
-  --radius-outer: 3px;
-  --radius-inner: 3px;
+  --radius-outer: 12px;
+  --radius-inner: 8px;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-ui-scheme="dark"]) {
     color-scheme: light;
-    --bg-canvas: #ffffff;
+    --bg-canvas: #f1f4f3;
     --bg-surface: #ffffff;
-    --bg-elevated: #eef0f4;
-    --bg-hover: #e4e7ee;
-    --text-primary: #12151f;
-    --text-secondary: #4a5266;
-    --text-muted: #5f677a;
-    --border-subtle: #d3d8e2;
-    --border-strong: #8a92a6;
-    --accent: #12151f;
+    --bg-elevated: #e8eeec;
+    --bg-hover: #cfe6df;
+    --text-primary: #0f2a28;
+    --text-secondary: #47625e;
+    --text-muted: #4e6a66;
+    --border-subtle: #d2ddda;
+    --border-strong: #748f8a;
+    --accent: #0e4a44;
     --accent-fg: #ffffff;
-    --accent-fill: #12151f;
-    --success: #0b7a4b;
-    --warning: #9a5b00;
-    --danger: #c4182e;
+    --accent-fill: #0e4a44;
+    --success: #0b7048;
+    --warning: #8a5300;
+    --danger: #b3261e;
+    --bg-shell: #0e4a44;
+    --text-shell: #eaf5f2;
   }
 }
 
 :root[data-ui-scheme="light"] {
   color-scheme: light;
-  --bg-canvas: #ffffff;
+  --bg-canvas: #f1f4f3;
   --bg-surface: #ffffff;
-  --bg-elevated: #eef0f4;
-  --bg-hover: #e4e7ee;
-  --text-primary: #12151f;
-  --text-secondary: #4a5266;
-  --text-muted: #5f677a;
-  --border-subtle: #d3d8e2;
-  --border-strong: #8a92a6;
-  --accent: #12151f;
+  --bg-elevated: #e8eeec;
+  --bg-hover: #cfe6df;
+  --text-primary: #0f2a28;
+  --text-secondary: #47625e;
+  --text-muted: #4e6a66;
+  --border-subtle: #d2ddda;
+  --border-strong: #748f8a;
+  --accent: #0e4a44;
   --accent-fg: #ffffff;
-  --accent-fill: #12151f;
-  --success: #0b7a4b;
-  --warning: #9a5b00;
-  --danger: #c4182e;
+  --accent-fill: #0e4a44;
+  --success: #0b7048;
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --bg-shell: #0e4a44;
+  --text-shell: #eaf5f2;
 }
 
 * {
@@ -89,7 +94,7 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.45;
 }
 
@@ -103,7 +108,7 @@ main {
 }
 
 h1 {
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -212,4 +217,9 @@ progress::-moz-progress-bar {
 select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The original look (developer settings); what the pages share is in ../eredeti.css */
+:where([data-look="eredeti"]) h1 {
+  font-size: 15px;
 }

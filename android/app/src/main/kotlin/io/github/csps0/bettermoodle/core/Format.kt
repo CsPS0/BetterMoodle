@@ -32,9 +32,6 @@ object Format {
         else -> if (date.year == today.year) date.format(monthDay).replaceFirstChar { it.titlecase(hu) } else date.format(DateTimeFormatter.ofPattern("yyyy. MMMM d.", hu))
     }
 
-    /** The first letter or digit of a course's name, for its square and its blocks. */
-    fun letter(name: String) = name.firstOrNull { it.isLetterOrDigit() }?.toString()?.uppercase(hu).orEmpty()
-
     /** Fits a narrow column: "Tegnap", "Dec. 22." */
     fun shortDay(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         if (ChronoUnit.DAYS.between(today, date) in -1..1) day(date, today) else date.format(shortMonthDay).replaceFirstChar { it.titlecase(hu) }
@@ -43,10 +40,28 @@ object Format {
     fun listDay(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         if (date.year == today.year || ChronoUnit.DAYS.between(today, date) in -1..1) shortDay(date, today) else "${date.year}. ${date.format(shortMonthDay)}"
 
+    /** The date itself, where the day's name stands beside it: "december 25." */
+    fun plainDay(date: LocalDate): String = date.format(monthDay)
+
     fun longDay(date: LocalDate, today: LocalDate = LocalDate.now()): String {
         val name = day(date, today)
         val plain = date.format(monthDay)
         return if (name.equals(plain, true) || date.year != today.year) name else "$name, $plain"
+    }
+
+    /** The end of a deadline's row, in two lines: "Holnap" and "20:00", or "2 napja lejárt" and "dec. 22." */
+    class DueSide(val main: String, val small: String, val late: Boolean = false, val soon: Boolean = false)
+
+    /** The same words as dueSide() in the extension's tasks.js. */
+    fun dueSide(due: Long, now: Long): DueSide {
+        val date = date(due)
+        val today = date(now)
+        val days = ChronoUnit.DAYS.between(today, date)
+        return when {
+            due < now && days >= -1 -> DueSide(if (days == 0L) "Ma lejárt" else "Tegnap lejárt", time(due), late = true)
+            due < now -> DueSide("${-days} napja lejárt", listDay(date, today).lowercase(hu), late = true)
+            else -> DueSide(if (days in 2..6) day(date, today) else listDay(date, today), time(due), soon = due - now < 86400)
+        }
     }
 
     fun ago(seconds: Long, now: Long = now()): String = when (val d = now - seconds) {

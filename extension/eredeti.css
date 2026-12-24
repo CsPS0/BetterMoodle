@@ -1,0 +1,108 @@
+/* The original look of BetterMoodle, from before the textbooks, for the popup, the side panel, the options
+   and the download page: what they share. It is chosen in the developer settings (html[data-look="eredeti"]). */
+
+:root[data-look="eredeti"] {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #18181c;
+  --bg-hover: #222228;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #85858f;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #6ca8ff;
+  --accent-fg: #ffffff;
+  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
+  --bg-shell: #09090b;
+  --text-shell: #f4f4f5;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-look="eredeti"]:not([data-ui-scheme="dark"]) {
+    --bg-canvas: #f4f4f5;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f8f8fa;
+    --bg-hover: #efeff2;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #6b6b75;
+    --border-subtle: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+    --success: #047857;
+    --warning: #b45309;
+    --danger: #dc2626;
+    --bg-shell: #f4f4f5;
+    --text-shell: #18181b;
+  }
+}
+
+:root[data-look="eredeti"][data-ui-scheme="light"] {
+  --bg-canvas: #f4f4f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8f8fa;
+  --bg-hover: #efeff2;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6b6b75;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-fill: #2563eb; /* filled controls with white text: >= 4.5:1 */
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --bg-shell: #f4f4f5;
+  --text-shell: #18181b;
+}
+
+:where([data-look="eredeti"]) body {
+  font-size: 13px;
+}
+
+:where([data-look="eredeti"]) .monogram {
+  border: 1px solid var(--border-strong);
+}
+
+:where([data-look="eredeti"]) kbd {
+  font-size: 11px;
+}
+
+:where([data-look="eredeti"]) .btn-primary {
+  font-size: 13px;
+}
+
+:where([data-look="eredeti"]) .btn-primary:hover {
+  opacity: 1;
+  filter: brightness(1.08);
+}
+
+/* No covers: a course is a bar in its colour. */
+:where([data-look="eredeti"]) .cover {
+  align-self: stretch;
+  width: 4px;
+  height: auto;
+  border-radius: 99px;
+}
+
+:where([data-look="eredeti"]) .cover > svg,
+:where([data-look="eredeti"]) .cover::after {
+  display: none;
+}
+
+:where([data-look="eredeti"]) .cover[data-colour="0"] { background: light-dark(#2563eb, #6ca8ff); }
+:where([data-look="eredeti"]) .cover[data-colour="1"] { background: light-dark(#07805a, #4fcb9c); }
+:where([data-look="eredeti"]) .cover[data-colour="2"] { background: light-dark(#b26a00, #f0b24b); }
+:where([data-look="eredeti"]) .cover[data-colour="3"] { background: light-dark(#cf3f3f, #f58a8a); }
+:where([data-look="eredeti"]) .cover[data-colour="4"] { background: light-dark(#7446d8, #b79bff); }
+:where([data-look="eredeti"]) .cover[data-colour="5"] { background: light-dark(#0b7d94, #4cc7db); }
+:where([data-look="eredeti"]) .cover[data-colour="6"] { background: light-dark(#bd3480, #f08fc4); }
+:where([data-look="eredeti"]) .cover[data-colour="7"] { background: light-dark(#567d10, #a5cc5a); }

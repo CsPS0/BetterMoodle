@@ -6,14 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,8 +39,9 @@ import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.Section
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Bm
+import io.github.csps0.bettermoodle.ui.CardRow
 import io.github.csps0.bettermoodle.ui.Chevron
-import io.github.csps0.bettermoodle.ui.CourseTile
+import io.github.csps0.bettermoodle.ui.CoverRow
 import io.github.csps0.bettermoodle.ui.Empty
 import io.github.csps0.bettermoodle.ui.FileRow
 import io.github.csps0.bettermoodle.ui.IconAction
@@ -50,24 +52,28 @@ import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalCourse
 import io.github.csps0.bettermoodle.ui.LocalNav
+import io.github.csps0.bettermoodle.ui.OnShell
 import io.github.csps0.bettermoodle.ui.RichText
 import io.github.csps0.bettermoodle.ui.Screen
 import io.github.csps0.bettermoodle.ui.TabTitle
 import io.github.csps0.bettermoodle.ui.attempt
+import io.github.csps0.bettermoodle.ui.barColour
+import io.github.csps0.bettermoodle.ui.cardItems
+import io.github.csps0.bettermoodle.ui.rememberCourses
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import kotlinx.coroutines.launch
 
 @Composable
 fun CoursesScreen() {
     val session = LocalApp.current.session ?: return
-    val courses = rememberLoaded(remember(session.userId) { Queries.courses(session) }, Parse::courses)
+    val courses = rememberCourses(session)
     var query by rememberSaveable { mutableStateOf("") }
     var showPast by rememberSaveable { mutableStateOf(false) }
     val now = Format.now()
 
     Column {
         TabTitle("Kurzusok")
-        if ((courses.data?.size ?: 0) > 5) Box(Modifier.padding(horizontal = 16.dp)) {
+        if ((courses.data?.size ?: 0) > 5) Box(Modifier.padding(start = Bm.edge, end = Bm.edge, top = 10.dp)) {
             Field(query, { query = it }, "Kurzus keresése", trailing = {
                 if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                 else IconAction(Icons.Close, "Keresés törlése") { query = "" }
@@ -75,46 +81,41 @@ fun CoursesScreen() {
         }
         LoadedList(courses) {
             val all = courses.data.orEmpty()
+            item(key = "gap") { Spacer(Modifier.height(12.dp)) }
             val q = query.trim()
             if (q.isNotEmpty()) {
                 val found = all.filter { it.name.contains(q, true) || it.shortName.contains(q, true) }
                 if (found.isEmpty()) item { Empty("Nincs ilyen kurzusod", "Próbáld a kurzus nevének egy másik részletével.") }
-                items(found.size, key = { found[it].id }) { CourseRow(found[it]) }
+                cardItems(found.size, key = { found[it].id }) { CourseRow(found[it]) }
                 return@LoadedList
             }
             val (past, current) = all.partition { it.isPast(now) }
             if (all.isEmpty()) item { Empty("Még nincs kurzusod", "Ha a tanárod felvesz egy kurzusra, itt jelenik meg.") }
-            items(current.size, key = { current[it].id }) { CourseRow(current[it]) }
+            cardItems(current.size, key = { current[it].id }) { CourseRow(current[it]) }
             if (past.isNotEmpty()) {
                 item(key = "past") {
-                    ItemRow("Korábbi kurzusok", subtitle = "${past.size} kurzus", onClick = { showPast = !showPast }) {
-                        Icon(if (showPast) Icons.Down else Icons.Right, if (showPast) "Becsukás" else "Kinyitás", Modifier.size(18.dp), tint = Bm.colors.muted)
+                    Spacer(Modifier.height(16.dp))
+                    CardRow(last = !showPast) {
+                        ItemRow("Korábbi kurzusok", subtitle = "${past.size} kurzus", onClick = { showPast = !showPast }) {
+                            Icon(if (showPast) Icons.Down else Icons.Right, if (showPast) "Becsukás" else "Kinyitás", Modifier.size(18.dp), tint = Bm.colors.muted)
+                        }
                     }
                 }
-                if (showPast) items(past.size, key = { past[it].id }) { CourseRow(past[it]) }
+                if (showPast) items(past.size, key = { past[it].id }) { CardRow(first = false, last = it == past.lastIndex) { CourseRow(past[it]) } }
             }
         }
     }
 }
 
 @Composable
-fun CourseRow(course: Course) {
+internal fun CourseRow(course: Course) {
     val nav = LocalNav.current
-    Row(
-        Modifier.fillMaxWidth().clickable { nav.go("course/${course.id}") }.heightIn(min = 60.dp)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CourseTile(course.id, course.name)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(course.name, style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (course.shortName.isNotEmpty() && course.shortName != course.name) {
-                Text(course.shortName, style = Bm.type.bodySmall, color = Bm.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (course.favourite) Icon(Icons.Star, "Kedvenc", Modifier.padding(start = 8.dp).size(16.dp), tint = Bm.colors.warning)
-        if (course.progress != null) Text("${course.progress}%", Modifier.padding(start = 12.dp), style = Bm.type.titleMedium, color = Bm.colors.text)
+    CoverRow(course.id, course.name, course.name, course.shortName.takeIf { it != course.name }.orEmpty(), { nav.go("course/${course.id}") }) {
+        if (course.favourite) Icon(Icons.Star, "Kedvenc", Modifier.padding(end = 8.dp).size(16.dp), tint = Bm.colors.warning)
+        if (course.progress != null) Text("${course.progress}%", style = if (Bm.original) Bm.type.bodySmall else Bm.type.labelLarge, color = if (Bm.original) Bm.colors.secondary else Bm.colors.text)
+        if (course.progress != null && Bm.original) CircularProgressIndicator(
+            { course.progress / 100f }, Modifier.padding(start = 8.dp).size(18.dp), color = barColour(course.id), trackColor = Bm.colors.hover, strokeWidth = 3.dp, gapSize = 0.dp,
+        )
     }
 }
 
@@ -122,15 +123,20 @@ fun CourseRow(course: Course) {
 fun CourseScreen(courseId: Long, startTab: Int = 0) {
     val app = LocalApp.current
     val session = app.session ?: return
-    val course = rememberLoaded(remember(session.userId) { Queries.courses(session) }) { d -> Parse.courses(d) }.data?.firstOrNull { it.id == courseId }
+    val course = rememberCourses(session).data?.firstOrNull { it.id == courseId }
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val hasGrades = session.has("gradereport_user_get_grade_items")
 
     CompositionLocalProvider(LocalCourse provides courseId) {
         Screen(course?.name ?: "Kurzus") {
-            if (hasGrades) SecondaryTabRow(tab, containerColor = Bm.colors.canvas, contentColor = Bm.colors.text, divider = { Line(0) }) {
-                listOf("Tananyag", "Jegyek").forEachIndexed { i, label ->
-                    Tab(tab == i, { tab = i }, text = { Text(label, style = Bm.type.labelLarge) }, unselectedContentColor = Bm.colors.muted)
+            if (hasGrades) OnShell {
+                SecondaryTabRow(
+                    tab, containerColor = Bm.colors.canvas, contentColor = Bm.colors.text, divider = { if (Bm.original) Line(0) },
+                    indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(tab), if (Bm.original) 2.dp else 3.dp, if (Bm.original) Bm.colors.accentFill else Bm.colors.text) },
+                ) {
+                    listOf("Tananyag", "Jegyek").forEachIndexed { i, label ->
+                        Tab(tab == i, { tab = i }, text = { Text(label, style = Bm.type.labelLarge) }, unselectedContentColor = Bm.colors.muted)
+                    }
                 }
             }
             if (tab == 0) CourseContents(courseId) else Grades(courseId)
@@ -149,7 +155,7 @@ private fun CourseContents(courseId: Long) {
         val all = sections.data.orEmpty()
         if (all.isEmpty()) item { Empty("Ez a kurzus még üres", "Amit a tanár feltölt, itt jelenik meg.") }
         if (all.sumOf { it.modules.size } > 12) item(key = "search") {
-            Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+            Box(Modifier.padding(start = Bm.edge, end = Bm.edge, top = 12.dp)) {
                 Field(query, { query = it }, "Keresés a kurzusban", trailing = {
                     if (query.isEmpty()) Icon(Icons.Search, null, Modifier.size(20.dp), tint = Bm.colors.muted)
                     else IconAction(Icons.Close, "Keresés törlése") { query = "" }
@@ -160,7 +166,8 @@ private fun CourseContents(courseId: Long) {
         if (q.isNotEmpty()) {
             val found = all.flatMap { it.modules }.filter { it.type != "label" && it.name.contains(q, true) }
             if (found.isEmpty()) item { Quiet("Nincs találat.") }
-            items(found.size, key = { "f${found[it].id}" }) { ModuleRow(courseId, found[it]) }
+            item(key = "gap") { Spacer(Modifier.height(12.dp)) }
+            cardItems(found.size, key = { "f${found[it].id}" }) { ModuleRow(courseId, found[it]) }
             return@LoadedList
         }
         for (section in all) section(courseId, section, section.id !in folded) {
@@ -170,25 +177,29 @@ private fun CourseContents(courseId: Long) {
 }
 
 private fun LazyListScope.section(courseId: Long, section: Section, open: Boolean, onToggle: () -> Unit) {
+    val summary = open && (Html.toText(section.summary).isNotEmpty() || Html.hasMedia(section.summary))
+    val modules = if (open) section.modules else emptyList()
     item(key = "s${section.id}") {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Becsukás" else "Kinyitás", onClick = onToggle).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(section.name.ifEmpty { "Szakasz" }, Modifier.weight(1f), style = Bm.type.titleMedium, color = Bm.colors.text)
-            Icon(if (open) Icons.Down else Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
+        if (Bm.original) Line(0)
+        Spacer(Modifier.height(12.dp))
+        CardRow(last = !summary && modules.isEmpty()) {
+            Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Becsukás" else "Kinyitás", onClick = onToggle).padding(horizontal = Bm.inset, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(section.name.ifEmpty { "Szakasz" }, Modifier.weight(1f), style = Bm.type.titleMedium, color = Bm.colors.text)
+                Icon(if (open) Icons.Down else Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
+            }
         }
     }
-    if (!open) return
-    if (Html.toText(section.summary).isNotEmpty() || Html.hasMedia(section.summary)) item(key = "t${section.id}") {
-        RichText(section.summary, section.name, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+    if (summary) item(key = "t${section.id}") {
+        CardRow(first = false, last = modules.isEmpty()) { RichText(section.summary, section.name, Modifier.padding(horizontal = Bm.inset, vertical = 10.dp)) }
     }
-    items(section.modules.size, key = { "m${section.modules[it].id}" }) { ModuleRow(courseId, section.modules[it]) }
-    item(key = "e${section.id}") { Line(0) }
+    items(modules.size, key = { "m${modules[it].id}" }) { CardRow(first = false, last = it == modules.lastIndex) { ModuleRow(courseId, modules[it]) } }
 }
 
 @Composable
 private fun ModuleRow(courseId: Long, m: Module) {
     val nav = LocalNav.current
     if (m.type == "label") {
-        RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = Bm.inset, vertical = 10.dp))
         return
     }
     val dates = m.dates.map { (label, time) -> "${label.trimEnd(':')}: ${Format.dateTime(time)}" }
@@ -254,24 +265,31 @@ private fun Grades(courseId: Long) {
         val total = all.firstOrNull { it.isTotal && hasGrade(it) }
         if (all.none(::hasGrade)) item { Empty("Még nincs jegyed", "Az értékelt feladatok itt jelennek meg.") }
         if (total != null) item(key = "total") {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Bottom) {
-                Text(total.grade, style = Bm.type.displayMedium, color = Bm.colors.text)
-                Spacer(Modifier.width(10.dp))
-                Text(listOf(total.name, total.percentage.takeIf { it != "-" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(", "), Modifier.padding(bottom = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
+            Spacer(Modifier.height(12.dp))
+            CardRow {
+                Row(Modifier.padding(horizontal = Bm.inset, vertical = 14.dp)) {
+                    Text(total.grade, Modifier.alignByBaseline(), style = Bm.type.displayMedium, color = Bm.colors.text)
+                    Text(
+                        listOf(total.name, total.percentage.takeIf { it != "-" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(", "),
+                        Modifier.alignByBaseline().padding(start = 10.dp), style = Bm.type.bodySmall, color = Bm.colors.muted,
+                    )
+                }
             }
         }
         val rows = all.filter { !it.isTotal }
-        if (rows.any(::hasGrade)) items(rows.size) { i ->
-            val g = rows[i]
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(g.name, Modifier.weight(1f), style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(if (hasGrade(g)) g.grade else "Még nincs jegy", Modifier.padding(start = 12.dp), style = if (hasGrade(g)) Bm.type.titleLarge else Bm.type.bodySmall, color = if (hasGrade(g)) Bm.colors.text else Bm.colors.muted)
+        if (rows.any(::hasGrade)) {
+            item(key = "gap") { Spacer(Modifier.height(12.dp)) }
+            cardItems(rows.size) { i ->
+                val g = rows[i]
+                Column(Modifier.fillMaxWidth().padding(horizontal = Bm.inset, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(g.name, Modifier.weight(1f), style = Bm.type.titleSmall, color = Bm.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(if (hasGrade(g)) g.grade else "Még nincs jegy", Modifier.padding(start = 12.dp), style = if (hasGrade(g)) Bm.type.titleLarge else Bm.type.bodySmall, color = if (hasGrade(g)) Bm.colors.text else Bm.colors.muted)
+                    }
+                    if (g.range.isNotEmpty() && hasGrade(g)) Text("Adható: ${g.range}", style = Bm.type.bodySmall, color = Bm.colors.muted)
+                    if (g.feedback.isNotEmpty()) Text(g.feedback, Modifier.padding(top = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.secondary)
                 }
-                if (g.range.isNotEmpty() && hasGrade(g)) Text("Adható: ${g.range}", style = Bm.type.bodySmall, color = Bm.colors.muted)
-                if (g.feedback.isNotEmpty()) Text(g.feedback, Modifier.padding(top = 4.dp), style = Bm.type.bodySmall, color = Bm.colors.secondary)
             }
-            Line()
         }
     }
 }
