@@ -26,7 +26,7 @@ Each release's section below is also used as its GitHub release notes (`release.
 - The calendar, the deadlines, **Feladatok**, course pages and the app use the same colour for the same course.
 - Buttons and the selected menu item are black on light themes and white on dark ones, unless you set your own accent colour.
 - The deadlines beside the calendar show overdue tasks first, then what is due next, with the date and the time left.
-- The popup is shorter: the settings are now only on the settings page and in **Testreszabás**.
+- The popup now shows your next deadlines. Theme and size stay there; the settings you change less often moved to the settings page.
 - New typeface: Archivo, bundled, so nothing is loaded from another server.
 - Themes are now called **Éjfél**, **Fekete (OLED)**, **Catppuccin** and **Világos**. If you set the corner rounding yourself, your value stays.
 
