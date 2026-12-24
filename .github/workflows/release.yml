@@ -5,15 +5,15 @@ name: Build and Release BetterMoodle
 #   BetterMoodle.zip                     Chrome / Edge extension (Load unpacked)
 #   BetterMoodle-firefox.zip             Firefox extension (about:debugging, or for signing on AMO)
 #   BetterMoodle-webapp.zip              Web app (PWA) as static files; also deployed by pages.yml
-#   BetterMoodle-android.apk             Android wrapper, signed with the release key when one is configured
-#                                        (see below), otherwise debug-signed
+#   BetterMoodle-android.apk             Android app, signed with the release key when one is configured
+#                                        (see below), otherwise with a throwaway key
 #   SHA256SUMS.txt
 #
 # The Android build runs only when android/ exists in the tagged commit.
 # Release signing (optional) uses these repository secrets:
 #   ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-# Without them the APK is debug-signed with a throwaway key, so a newer one cannot be
+# Without them the APK is signed with a throwaway key, so a newer one cannot be
 # installed over an older one (uninstall first).
 
 on:
@@ -93,21 +93,25 @@ jobs:
           node -e 'const f="extension/manifest.json",fs=require("fs"),m=JSON.parse(fs.readFileSync(f));m.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(m,null,2)+"\n")'
           cd android
           chmod +x gradlew
+          # Always the release build: a debug build of a Compose app scrolls noticeably slower.
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          KEYSTORE="${RUNNER_TEMP}/release.jks"
           if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
-            ./gradlew --no-daemon assembleRelease
-            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/release.jks"
-            BUILD_TOOLS="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
-            "${BUILD_TOOLS}/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "${RUNNER_TEMP}/aligned.apk"
-            "${BUILD_TOOLS}/apksigner" sign \
-              --ks "${RUNNER_TEMP}/release.jks" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-              --ks-key-alias "${ANDROID_KEY_ALIAS}" --key-pass env:ANDROID_KEY_PASSWORD \
-              --out ../dist/BetterMoodle-android.apk "${RUNNER_TEMP}/aligned.apk"
-            rm -f "${RUNNER_TEMP}/release.jks"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
           else
-            echo "::warning::No Android release key configured; publishing a debug-signed APK."
-            ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../dist/BetterMoodle-android.apk
+            echo "::warning::No Android release key configured; signing the APK with a throwaway key."
+            export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 16)" ANDROID_KEY_ALIAS=throwaway
+            export ANDROID_KEY_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+            keytool -genkeypair -keystore "${KEYSTORE}" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+              -alias "${ANDROID_KEY_ALIAS}" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=BetterMoodle throwaway"
           fi
+          BUILD_TOOLS="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
+          "${BUILD_TOOLS}/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "${RUNNER_TEMP}/aligned.apk"
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks "${KEYSTORE}" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" --key-pass env:ANDROID_KEY_PASSWORD \
+            --out ../dist/BetterMoodle-android.apk "${RUNNER_TEMP}/aligned.apk"
+          rm -f "${KEYSTORE}"
 
       - name: Checksums
         run: |

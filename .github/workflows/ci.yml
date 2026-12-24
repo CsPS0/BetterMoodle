@@ -1,7 +1,7 @@
 name: CI
 
-# Every push and pull request: run the verification suite and make sure both extension
-# builds (Chrome and Firefox) still package. Releases are built by release.yml from v* tags.
+# Every push and pull request: run the verification suite, the video and Android tests, and make
+# sure both extension builds (Chrome and Firefox) still package. Releases are built by release.yml from v* tags.
 
 on:
   push:
@@ -27,7 +27,33 @@ jobs:
       - name: Verify
         run: node scripts/verify.mjs
 
+      - name: Test the assignment page
+        run: node scripts/test-tasks.mjs
+
       - name: Package Chrome and Firefox extensions
         run: |
           node scripts/package.mjs
           node scripts/package.mjs --target firefox
+
+      - name: Test the video joiner
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          node scripts/test-video.mjs
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Test the Android app
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest

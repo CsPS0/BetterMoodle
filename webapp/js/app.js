@@ -292,7 +292,7 @@
     if (theme && theme !== 'auto') document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#09090b'));
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#171a26'));
   }
 
   async function openThemeDialog() {
@@ -459,6 +459,10 @@
   const hasFn = (name) => !session.functions || session.functions.includes(name);
   const versionAtLeast = (v) => Number(session.version || 0) >= v;
 
+  // The same colour and letter for a course as in the extension (content/tasks.js) and the Android app.
+  const colourOf = (courseId) => Math.floor((Number(courseId) * 2654435761) / 256) % 8;
+  const letterOf = (title) => (/\p{L}|\p{N}/u.exec(title)?.[0] || '?').toLocaleUpperCase('hu');
+
   function getCourses(force) {
     if (force) memo.delete('courses');
     return cached('courses', () =>
@@ -495,7 +499,7 @@
 
       const courseRow = (c) =>
         h('a', { class: 'row', href: `#/course/${c.id}` },
-          h('span', { class: 'row-icon' }, icon('book')),
+          h('span', { class: 'row-icon course-tile', 'data-colour': colourOf(c.id), 'aria-hidden': 'true' }, letterOf(toText(c.fullname))),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title', title: toText(c.fullname) }, toText(c.fullname)),
             h('span', { class: 'row-meta' },
@@ -550,7 +554,7 @@
       const inApp = ev.modulename === 'assign' && cmid && ev.course && ev.course.id;
       const href = inApp ? `#/assign/${ev.course.id}/${cmid}` : safeHref(ev.url);
       const name = toText(ev.activityname || ev.name);
-      return h('a', { class: `row deadline${overdue ? ' is-overdue' : ''}`, href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener' },
+      return h('a', { class: `row deadline${overdue ? ' is-overdue' : ''}`, href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener', 'data-colour': ev.course ? colourOf(ev.course.id) : null },
         h('span', { class: 'when' },
           h('span', { class: 'when-day' }, dayLabel(ev.timesort)),
           h('span', { class: 'when-time num' }, timeFmt.format(new Date(ev.timesort * 1000)))),
@@ -626,7 +630,7 @@
 
       const visible = (sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
       fill(view, 
-        h('section', { class: 'course-head' },
+        h('section', { class: 'course-head', 'data-colour': colourOf(courseid) },
           h('h1', { title }, title),
           course && course.shortname ? h('p', { class: 'muted' }, toText(course.shortname)) : null),
         visible.length
@@ -764,11 +768,11 @@
       if (ticket !== renderTicket) return;
       const name = toText(m.name);
       setBar({ title: name, back });
-      renderVideo(m, name, content || {});
+      renderVideo(courseid, m, name, content || {});
     }, () => showVideo(courseid, cmid));
   }
 
-  function renderVideo(m, name, c) {
+  function renderVideo(courseid, m, name, c) {
     const type = String(c.type || '');
     const providerId = c.providerid || ((/\/file\/d\/([\w-]+)/.exec(c.fileurl || '') || [])[1]) || '';
     const actions = [];
@@ -834,7 +838,7 @@
       }, icon('maximize'), 'Teljes képernyő'));
     }
     fill(view,
-      h('section', { class: 'course-head' }, h('h1', { title: name }, name)),
+      h('section', { class: 'course-head', 'data-colour': colourOf(courseid) }, h('h1', { title: name }, name)),
       wrap || h('p', { class: 'note' }, 'Ez a videótípus az alkalmazásban nem játszható le. Nyisd meg a Moodle weboldalán.'),
       type === 'drive'
         ? h('p', { class: 'fine' }, 'A Google Drive-videók csak akkor indulnak, ha a böngészőben be vagy jelentkezve egy olyan Google-fiókkal, amely hozzáfér a fájlhoz.')
@@ -923,7 +927,7 @@
     const feedbackFiles = feedback ? (feedback.plugins || []).flatMap((p) => (p.fileareas || []).flatMap((fa) => fa.files || [])) : [];
 
     fill(view, 
-      h('section', { class: 'course-head' }, h('h1', { title: toText(a.name) }, toText(a.name))),
+      h('section', { class: 'course-head', 'data-colour': colourOf(courseid) }, h('h1', { title: toText(a.name) }, toText(a.name))),
       h('section', { class: 'card' }, meta),
       intro || introFiles.length
         ? h('section', { class: 'block' },

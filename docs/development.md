@@ -14,11 +14,24 @@ Requirements: a Chromium browser and Node.js 24+ (only for the scripts; the exte
 node scripts/verify.mjs
 ```
 
-Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, and checks that the website has a single download linking the latest release. CI runs the same script.
+Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palette with the app's `Theme.kt`, and checks that the website has a single download linking the latest release. CI runs the same script.
+
+The video joiner has its own test, which needs ffmpeg and ffprobe on the PATH:
+
+```bash
+node scripts/test-video.mjs
+
+# Reading and sorting assignments (extension/content/tasks.js)
+node scripts/test-tasks.mjs
+```
+
+It makes separate picture and sound streams, joins them with `extension/download/mp4.js`, and checks that every packet comes out unchanged, at the right time, in a file ffmpeg reads without a warning.
+
+The Android app's tests are described in [android.md](android.md#test).
 
 ## Versioning
 
-`extension/manifest.json` is the only place a version is written (`1.2.1` is the local default; keep it at the latest release so local and Android builds match). The popup, options page and customizer read it at runtime via `chrome.runtime.getManifest().version`. Release builds take the version from the git tag, so the repository never needs a version bump commit.
+`extension/manifest.json` is the only place a version is written (it is the local default; keep it at the latest release so local and Android builds match). The popup, options page and customizer read it at runtime via `chrome.runtime.getManifest().version`. Release builds take the version from the git tag, so the repository never needs a version bump commit.
 
 ## Local build
 
@@ -53,10 +66,10 @@ Before tagging, add a `## 1.1.0`-style section for the new version to [`CHANGELO
 | `BetterMoodle.zip`, `BetterMoodle-v1.0.0.zip` | Chrome / Edge extension |
 | `BetterMoodle-firefox.zip`, `BetterMoodle-firefox-v1.0.0.zip` | Firefox extension |
 | `BetterMoodle-webapp.zip` | The web app (`webapp/`) as static files |
-| `BetterMoodle-android.apk` | Android wrapper (`android/`) |
+| `BetterMoodle-android.apk` | Android app (`android/`) |
 | `SHA256SUMS.txt` | Checksums of the above |
 
-The Android APK is signed with the release key when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. Without them (the current setup) it is debug-signed with a throwaway key, so each new APK must replace the old one by uninstalling first. The file name is the same either way, so the website's download link keeps working.
+The Android APK is signed with the release key when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. Without them (the current setup) it is signed with a throwaway key, so each new APK must replace the old one by uninstalling first. The file name is the same either way, so the website's download link keeps working.
 
 `ci.yml` runs `verify.mjs` and packages both extension builds on every push and pull request. The website's download button always points at `https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip`, so it picks up each new release automatically.
 
@@ -67,3 +80,5 @@ The Android APK is signed with the release key when the repository secrets `ANDR
 One-time setup: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**. The site is then served at `https://csps0.github.io/BetterMoodle/`.
 
 To preview locally: `python -m http.server -d website` (or `npx serve website`). To preview the web app at its published path, copy `webapp/` to `app/` inside a copy of `website/` and serve that.
+
+The pictures in `website/assets/` show a made-up school in both colour modes. The app's come from its screen tests (`android/app/build/screens/`); the extension's are 1280x800 screenshots on a simulated Moodle with the same courses. Never use pictures from a real Moodle.

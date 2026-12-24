@@ -25,7 +25,7 @@ To inspect it, open `chrome://inspect` on the desktop.
 
 ### Installing it
 
-A web app is not downloaded like an APK: the browser installs it from the page, after which it has its own home-screen icon and window. The website's **Telepítés** button opens `app/#/install`, which shows the start screen plus an install dialog:
+A web app is not downloaded like an APK: the browser installs it from the page, after which it has its own home-screen icon and window. The website's **Kezdőképernyőre** button opens `app/#/install`, which shows the start screen plus an install dialog:
 
 - **Android Chrome, desktop Chrome and Edge** offer a one-tap install (`beforeinstallprompt`). The dialog shows a **Telepítés** button that opens the browser's install prompt.
 - **iPhone (Safari)** and other browsers have no such prompt, so the dialog lists the steps for that platform (for example Megosztás → *Főképernyőhöz adás* on iPhone, or ⋮ → *Alkalmazás telepítése* in Chrome).

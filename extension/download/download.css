@@ -1,0 +1,215 @@
+/* ==========================================================================
+   BetterMoodle - Video Download Window
+   ========================================================================== */
+
+@font-face {
+  font-family: "BM Archivo";
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+  --font-sans: "BM Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg-canvas: #171a26;
+  --bg-surface: #171a26;
+  --bg-elevated: #212536;
+  --bg-hover: #2c3145;
+  --text-primary: #f3f5fa;
+  --text-secondary: #b4bbcf;
+  --text-muted: #959db5;
+  --border-subtle: #383e54;
+  --border-strong: #6e7692;
+  --accent: #f3f5fa;
+  --accent-fg: #171a26;
+  --accent-fill: #f3f5fa;
+  --success: #6fd9a4;
+  --warning: #ffc04d;
+  --danger: #ff8c96;
+
+  --radius-outer: 3px;
+  --radius-inner: 3px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-ui-scheme="dark"]) {
+    color-scheme: light;
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-elevated: #eef0f4;
+    --bg-hover: #e4e7ee;
+    --text-primary: #12151f;
+    --text-secondary: #4a5266;
+    --text-muted: #5f677a;
+    --border-subtle: #d3d8e2;
+    --border-strong: #8a92a6;
+    --accent: #12151f;
+    --accent-fg: #ffffff;
+    --accent-fill: #12151f;
+    --success: #0b7a4b;
+    --warning: #9a5b00;
+    --danger: #c4182e;
+  }
+}
+
+:root[data-ui-scheme="light"] {
+  color-scheme: light;
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eef0f4;
+  --bg-hover: #e4e7ee;
+  --text-primary: #12151f;
+  --text-secondary: #4a5266;
+  --text-muted: #5f677a;
+  --border-subtle: #d3d8e2;
+  --border-strong: #8a92a6;
+  --accent: #12151f;
+  --accent-fg: #ffffff;
+  --accent-fill: #12151f;
+  --success: #0b7a4b;
+  --warning: #9a5b00;
+  --danger: #c4182e;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+select {
+  min-width: 170px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+select:disabled {
+  color: var(--text-muted);
+}
+
+progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--bg-hover);
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+#status {
+  min-height: 38px;
+  color: var(--text-secondary);
+}
+
+#status[data-tone="error"] {
+  color: var(--danger);
+}
+
+#status[data-tone="done"] {
+  color: var(--success);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+}
+
+.btn-primary {
+  background: var(--accent-fill);
+  border-color: transparent;
+  color: var(--accent-fg);
+}
+
+.btn-primary:hover {
+  opacity: 0.88;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

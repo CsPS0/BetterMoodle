@@ -1,123 +1,61 @@
 (() => {
-  const STORAGE_KEY = 'color-scheme';
-  const metaEl = document.querySelector('meta[name="color-scheme"]');
-  const schemeSelect = document.getElementById('schemeSelect');
-  const tabButtons = Array.from(document.querySelectorAll('.segment-btn[role="tab"]'));
-  const tabPanels = Array.from(document.querySelectorAll('.preview-panel[role="tabpanel"]'));
-  const previewCaptionText = document.getElementById('previewCaptionText');
-  const previewIndexText = document.getElementById('previewIndexText');
+  // Colour mode: the choice is kept in this browser, "Rendszer" follows the device.
+  const KEY = 'color-scheme';
+  const select = document.getElementById('schemeSelect');
+  const sources = document.querySelectorAll('source[data-theme-source]');
+  const LIGHT = '(prefers-color-scheme: light)';
 
-  const CAPTIONS = {
-    dashboard: 'Kurzusnézet bal oldalsávval, ikon alapú kurzus navigációval, kereséssel, típusszűrőkkel és helyben letölthető tananyagokkal.',
-    popup: '360px-es popup gyors szűrővel és felületméret-léptetővel, mellette az oldalsó panel a médiákhoz, kurzusokhoz és határidőkhöz.',
-    cinema: 'Naptáras irányítópult megnyitott Testreszabás panellel: 4 téma, egyéni színek, felületméret és kurzus navigációs sáv beállítások.'
-  };
-
-  function getStoredScheme() {
+  function stored() {
     try {
-      const val = localStorage.getItem(STORAGE_KEY);
-      return val === 'light' || val === 'dark' ? val : 'light dark';
+      const value = localStorage.getItem(KEY);
+      return value === 'light' || value === 'dark' ? value : 'auto';
     } catch (_) {
-      return 'light dark';
+      return 'auto';
     }
   }
 
-  function formatSystemLabel() {
-    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    return isDark ? 'Rendszer (Sötét)' : 'Rendszer (Világos)';
+  function apply(scheme) {
+    if (scheme === 'auto') delete document.documentElement.dataset.uiScheme;
+    else document.documentElement.dataset.uiScheme = scheme;
+    // The pictures come in both modes too.
+    sources.forEach((source) => { source.media = scheme === 'light' ? 'all' : scheme === 'dark' ? 'not all' : LIGHT; });
+    select.value = scheme;
   }
 
-  // Preview screenshots follow the page's colour mode: "Rendszer" lets each
-  // <picture> pick by prefers-color-scheme, Világos/Sötét force a variant.
-  const themeSources = Array.from(document.querySelectorAll('source[data-theme-source]'));
-  function syncPreviewImages(scheme) {
-    const media = scheme === 'light' ? 'all' : scheme === 'dark' ? 'not all' : '(prefers-color-scheme: light)';
-    themeSources.forEach((source) => {
-      source.media = media;
-    });
-  }
-
-  function syncSchemeUI(scheme) {
-    if (metaEl) {
-      metaEl.content = scheme;
-    }
-    syncPreviewImages(scheme);
-    if (schemeSelect) {
-      const systemOption = schemeSelect.querySelector('option[value="light dark"]');
-      if (systemOption) {
-        systemOption.textContent = formatSystemLabel();
-      }
-      schemeSelect.value = scheme;
-    }
-  }
-
-  if (schemeSelect) {
-    syncSchemeUI(getStoredScheme());
-
-    schemeSelect.addEventListener('change', (e) => {
-      const value = e.target.value;
-      try {
-        if (value === 'light' || value === 'dark') {
-          localStorage.setItem(STORAGE_KEY, value);
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch (_) {}
-      syncSchemeUI(value === 'light' || value === 'dark' ? value : 'light dark');
-    });
-  }
-
-  const mql = window.matchMedia('(prefers-color-scheme: dark)');
-  mql.addEventListener('change', () => {
-    if (schemeSelect) {
-      const systemOption = schemeSelect.querySelector('option[value="light dark"]');
-      if (systemOption) {
-        systemOption.textContent = formatSystemLabel();
-      }
-    }
+  select.addEventListener('change', () => {
+    try {
+      if (select.value === 'auto') localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, select.value);
+    } catch (_) {}
+    apply(select.value);
   });
+  window.addEventListener('storage', (e) => { if (e.key === KEY) apply(stored()); });
+  apply(stored());
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) {
-      syncSchemeUI(getStoredScheme());
-    }
-  });
-
-  function activateTab(targetKey) {
-    tabButtons.forEach((btn, idx) => {
-      const isActive = btn.dataset.target === targetKey;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      btn.tabIndex = isActive ? 0 : -1;
-      if (isActive && previewIndexText) {
-        previewIndexText.textContent = `${idx + 1} / ${tabButtons.length}`;
-      }
-    });
-
-    tabPanels.forEach((panel) => {
-      const match = panel.id === `panel-${targetKey}`;
-      panel.hidden = !match;
-    });
-
-    if (previewCaptionText && CAPTIONS[targetKey]) {
-      previewCaptionText.textContent = CAPTIONS[targetKey];
-    }
+  // The Android file is no use on an iPhone; there the button leads to the web app. An iPad calls itself a Mac.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    document.getElementById('phoneLink').hash = '#web';
   }
 
-  tabButtons.forEach((btn, idx) => {
-    btn.addEventListener('click', () => {
-      activateTab(btn.dataset.target);
+  // Pictures of the extension
+  const tabs = [...document.querySelectorAll('.tab')];
+  function show(tab) {
+    tabs.forEach((other) => {
+      const on = other === tab;
+      other.setAttribute('aria-selected', String(on));
+      other.tabIndex = on ? 0 : -1;
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
     });
-
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const dir = e.key === 'ArrowRight' ? 1 : -1;
-        const nextBtn = tabButtons[(idx + dir + tabButtons.length) % tabButtons.length];
-        activateTab(nextBtn.dataset.target);
-        nextBtn.focus();
-      }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => show(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      show(next);
+      next.focus();
     });
   });
-
 })();

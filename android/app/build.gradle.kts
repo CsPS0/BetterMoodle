@@ -2,11 +2,11 @@ import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Single source of truth: the extension manifest (the release workflow stamps it from the git tag).
-val extensionDir = rootProject.file("../extension")
-val manifest = JsonSlurper().parse(extensionDir.resolve("manifest.json")) as Map<*, *>
+val manifest = JsonSlurper().parse(rootProject.file("../extension/manifest.json")) as Map<*, *>
 val extVersion = manifest["version"] as String
 val (vMajor, vMinor, vPatch) = extVersion.split(".").map { it.toInt() }
 
@@ -22,7 +22,16 @@ android {
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
     }
 
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
     buildTypes {
+        // Installs next to a released app, which is signed with another key.
+        debug {
+            applicationIdSuffix = ".teszt"
+        }
         release {
             isMinifyEnabled = false
         }
@@ -32,16 +41,29 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-}
 
-// The wrapper ships the extension's own content.js / content.css unchanged.
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addStaticSourceDirectory(extensionDir.resolve("content").absolutePath)
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
 dependencies {
-    implementation("androidx.activity:activity:1.13.0")
-    implementation("androidx.webkit:webkit:1.15.0")
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.00")
+    implementation(composeBom)
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-ui:1.11.2")
+    // Streams (.m3u8, .mpd): without these the player crashes on them.
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
+    implementation("androidx.media3:media3-exoplayer-dash:1.11.2")
+
+    testImplementation(composeBom)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.json:json:20250517")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
