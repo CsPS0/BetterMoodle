@@ -144,6 +144,9 @@ class ScreensTest {
 
     @Test fun tasksShowWithoutConnection() {
         open()
+        // Only what has been on the screen is sure to be saved.
+        waitFor("Matematika 11.B")
+        tap("Kurzusok"); waitFor("Hálózati ismeretek gyakorlat")
         tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
         moodle.close()
         val offline = AppState(app.context, TestVault)
