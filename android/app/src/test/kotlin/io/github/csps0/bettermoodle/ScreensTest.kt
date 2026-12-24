@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextInput
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.Tokens
@@ -296,6 +298,8 @@ class ScreensTest {
         rule.onNode(hasContentDescription("Visszaállítás: regi.pkt")).assertExists()
         moodle.uploadBodies.clear()
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Beadás"))
+        // The message about the change is still on the screen: the list must scroll the button clear of it.
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         rule.onNode(hasText("Beadás") and hasClickAction()).performClick()
         waitFor("Beadod a megoldást?")
         assertTrue(moodle.uploadBody.contains("final.pkt") && !moodle.uploadBody.contains("regi.pkt"))

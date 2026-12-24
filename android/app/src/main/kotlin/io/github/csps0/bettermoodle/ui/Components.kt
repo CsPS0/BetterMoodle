@@ -187,7 +187,8 @@ fun LoadedList(
         Column {
             // Above the list, not in it: a list keeps its place when something is added at the top, out of sight.
             if (main.data != null && error != null) Notice(if (error.network) "Nincs kapcsolat. A legutóbb mentett adatokat látod." else error.message.orEmpty(), Icons.Alert)
-            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 32.dp)) {
+            // Room below the last item, so a message at the bottom of the screen never hides a button there.
+            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 96.dp)) {
                 when {
                     main.data != null -> content()
                     error != null -> item(key = "failed") {
