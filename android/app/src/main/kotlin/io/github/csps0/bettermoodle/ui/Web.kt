@@ -242,7 +242,8 @@ fun WebScreen(url: String, title: String) {
 
 /**
  * Teacher-written HTML with its pictures and tables. Scripts stay off, and files of the site are
- * fetched by the app, so the page itself never sees the access token.
+ * fetched by the app, so the page itself never sees the access token. The page's policy also stops
+ * forms: sending one would open its address here, past the link handling below.
  */
 @Composable
 fun HtmlView(html: String, modifier: Modifier = Modifier) {
@@ -252,6 +253,7 @@ fun HtmlView(html: String, modifier: Modifier = Modifier) {
     fun css(color: androidx.compose.ui.graphics.Color) = "#%06X".format(color.toArgb() and 0xFFFFFF)
     val page = remember(html, c) {
         """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src https: data:;media-src https:;style-src 'unsafe-inline';form-action 'none';base-uri 'none'">
         <style>:root{color-scheme:${if (c.dark) "dark" else "light"}}
         body{margin:0;padding:8px 20px 40px;background:${css(c.canvas)};color:${css(c.text)};font:16px/1.55 sans-serif;overflow-wrap:break-word}
         body *{color:inherit!important;background-color:transparent!important;max-width:100%}
