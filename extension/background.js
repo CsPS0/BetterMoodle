@@ -48,7 +48,7 @@ async function downloadDriveVideo({ id, title, original }) {
 
 // Parts of the extension that a page fetches only when they are needed.
 const PARTS = {
-  settings: ['core/words-plugins.js', 'core/words-settings.js', 'core/cover-sets.js', 'core/plugins.js', 'core/settings-css.js', 'core/settings.js', 'core/settings-pages.js', 'core/settings-plugins.js'],
+  settings: ['core/words-plugins.js', 'core/words-settings.js', 'core/cover-sets.js', 'core/plugins.js', 'core/settings-css.js', 'core/settings.js', 'core/report.js', 'core/settings-pages.js', 'core/settings-plugins.js'],
   plugins: ['core/words-plugins.js', 'core/plugins.js', 'plugins/api.js', 'core/plugin-view.js', 'core/plugin-host.js'],
   notices: ['content/notices.js', 'content/notices-panel.js']
 };

@@ -129,7 +129,7 @@ export const SITE = {
   'Töltsd le az APK-fájlt, és nyisd meg.': ['Download the APK file and open it.', 'Lade die APK-Datei herunter und öffne sie.'],
   'Engedélyezd a telepítést, ha az Android rákérdez.': ['Allow the installation if Android asks.', 'Erlaube die Installation, wenn Android nachfragt.'],
   'Add meg az iskolád Moodle-címét, és jelentkezz be.': ['Enter the address of your school’s Moodle and sign in.', 'Gib die Moodle-Adresse deiner Schule ein und melde dich an.'],
-  'Frissítés előtt töröld a régi változatot, utána pedig jelentkezz be újra.': ['Before updating, remove the old version, then sign in again.', 'Lösche vor einem Update die alte Version und melde dich danach neu an.'],
+  'Ha az Android nem engedi a frissítést, töröld a régi változatot, és utána jelentkezz be újra.': ['If Android does not allow the update, remove the old version, then sign in again.', 'Wenn Android das Update nicht zulässt, lösche die alte Version und melde dich danach neu an.'],
   'APK letöltése': ['Download APK', 'APK herunterladen'],
   'iPhone-ra webes alkalmazás van. A böngészőben fut, minden más eszközön is, és kiteheted a kezdőképernyőre. Megnézheted benne a határidőidet, a kurzusaidat és a fájlokat, és feladatot is beadhatsz.': ['For the iPhone there is a web app. It runs in the browser, on every other device too, and you can put it on your home screen. It shows your deadlines, courses and files, and you can hand in assignments.', 'Fürs iPhone gibt es eine Web-App. Sie läuft im Browser, auch auf jedem anderen Gerät, und passt auf den Startbildschirm. Du siehst darin deine Termine, Kurse und Dateien und kannst Aufgaben abgeben.'],
   'Megnyitás': ['Open', 'Öffnen'],
@@ -158,6 +158,7 @@ export const SITE = {
   'Kiadások': ['Releases', 'Versionen'],
   'Dokumentáció': ['Documentation', 'Dokumentation'],
   'Hibabejelentés': ['Report a problem', 'Fehler melden'],
+  'Csak akkor történik valami, ha megnyomod a gombot. Ilyenkor a GitHub oldala nyílik meg, és megkapja a BetterMoodle változatát, a böngésződ vagy a telefonod típusát, a nyelvet, a témát és a bekapcsolt kiegészítők nevét. Mások csak azt látják, amit ott elküldesz.': ['Nothing happens until you press the button. Then a page of GitHub opens and gets the version of BetterMoodle, the type of your browser or phone, the language, the theme and the names of the plugins that are on. Others only see what you submit there.', 'Es passiert erst etwas, wenn du auf den Knopf drückst. Dann öffnet sich eine Seite von GitHub und bekommt die Version von BetterMoodle, den Typ deines Browsers oder Handys, die Sprache, das Design und die Namen der eingeschalteten Plugins. Andere sehen nur, was du dort abschickst.'],
 
   // ---- Privacy (privacy.html) ----------------------------------------------------------------------
   'BetterMoodle: adatvédelem': ['BetterMoodle: privacy', 'BetterMoodle: Datenschutz'],

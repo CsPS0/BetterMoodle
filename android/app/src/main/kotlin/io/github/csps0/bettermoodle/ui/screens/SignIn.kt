@@ -77,6 +77,7 @@ fun SignInScreen() {
     var keepPassword by rememberSaveable { mutableStateOf(true) }
     var showPassword by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
 
     fun run(block: suspend () -> Unit) {
         if (busy) return
@@ -180,8 +181,10 @@ fun SignInScreen() {
                 }
             }
             Choice(Lang.ALL, Lang.id, Modifier.padding(top = 18.dp)) { app.signInMessage = null; app.change(app.settings.copy(language = it)) }
+            TextButton({ reporting = true }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Hibabejelentés"), color = Bm.colors.secondary) }
         }
     }
+    if (reporting) ReportDialog { reporting = false }
 }
 
 @Composable

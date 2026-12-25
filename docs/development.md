@@ -42,6 +42,9 @@ node scripts/test-names.mjs
 # New versions: which one is later, when GitHub is asked, who is told (extension/background.js)
 node scripts/test-updates.mjs
 
+# Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
+node scripts/test-report.mjs
+
 # Languages: every text of the extension and the web app in English and German
 node scripts/test-i18n.mjs
 ```

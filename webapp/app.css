@@ -691,6 +691,11 @@ details > summary::-webkit-details-marker { display: none; }
 .status[data-kind="error"] { border-color: var(--danger); }
 .status[data-kind="success"] { border-color: var(--success); }
 
+/* Under every page, also the one for signing in */
+.foot { max-width: 720px; margin: 0 auto; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); text-align: center; }
+.foot .link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; cursor: pointer; }
+.foot .link:hover { color: var(--text-primary); }
+
 /* Login ------------------------------------------------------------------- */
 .login {
   display: flex;

@@ -884,6 +884,25 @@ class ScreensTest {
         assertNull(app.session)
     }
 
+    /** Who cannot sign in needs it the most, so it is there as well. Nothing in it tells who reports. */
+    @Test fun reportingAProblem() {
+        fun sent() = shadowOf(rule.activity).nextStartedActivity
+        open("light")
+        waitFor("Matematika 11.B"); tap("Profil"); waitFor("Kijelentkezés"); tap("Hibabejelentés"); waitFor("A GitHubon bárki láthatja"); dialog("report")
+        tap("Bejelentés a GitHubon"); rule.waitForIdle()
+        val page = sent().data!!
+        assertEquals("https://github.com/CsPS0/BetterMoodle/issues/new", page.toString().substringBefore('?'))
+        val report = page.getQueryParameter("body")!!
+        for (part in listOf("Mi történt?", "BetterMoodle ${BuildConfig.VERSION_NAME} (Android)", "Nyelv: hu-HU", "Kinézet: Világos")) assertTrue(report, part in report)
+        for (own in listOf(moodle.site.removePrefix("https://"), app.session!!.fullName, "Matematika")) assertFalse(report, own in report)
+
+        tap("Hibabejelentés"); waitFor("Küldés üzenetben"); tap("Küldés üzenetben"); rule.waitForIdle()
+        @Suppress("DEPRECATION") val message = sent().getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+        assertEquals(report, message.getStringExtra(android.content.Intent.EXTRA_TEXT))
+        tap("Kijelentkezés"); waitFor("Kijelentkezel?"); rule.onAllNodesWithText("Kijelentkezés").onLast().performClick()
+        waitFor("Jelszó megjegyzése"); rule.onNodeWithText("Hibabejelentés").performScrollTo().performClick(); waitFor("A GitHubon bárki láthatja"); dialog("report-signin")
+    }
+
     @Test fun signInScreen() {
         open(signedIn = false)
         picture("signin")

@@ -2,7 +2,7 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
-## Unreleased
+## 1.4.0
 
 ### What's new
 
@@ -34,6 +34,11 @@ Each release's section below is also used as its GitHub release notes (`release.
 - Your phone asks your school's Moodle about every 15 minutes, straight from the phone. Android decides the exact moment to save battery, so a notification can be late. There is no BetterMoodle server that would see them.
 
 **BetterMoodle says when there is a new version.** The app and the extension ask GitHub once a day for the number of the latest one, and send nothing about you. You see it on the first page, with **Most nem** if you do not want it now. In the extension **Névjegy** leads you through the update and starts the new version with one button, so your settings stay. You can switch the question off.
+
+**Found a problem? Report it with a button.** It opens a report on GitHub with the version, your browser or phone, the language and the theme already in it. Your name, your school's address and your courses are not. Without a GitHub account you can copy the same text or send it in a message.
+
+- Extension: the **!** button at the bottom of the popup, or **Névjegy** in the settings. Web app: **Hibabejelentés** at the bottom of every page. Android app: under **Profil**. In the web app and the Android app it is on the sign-in page as well.
+- Anyone can see a report on GitHub, so leave out names and cover them in pictures too.
 
 **A new look: every course is a school textbook.** The same in the app, the extension, the web app and on the website.
 
@@ -89,6 +94,8 @@ Each release's section below is also used as its GitHub release notes (`release.
 **In the Android app,** all this is under **Profil → Beállítások**, except the plugins, the fonts and the backgrounds. You can also choose which page the app opens with, what **Kezdőlap** shows, and to download only on Wi-Fi. Here too the books arrive on the shelf when the app opens, and a new theme spreads from your finger.
 
 **Fixed:** on a page with a video or a file, the popup and the side panel stayed half empty. The names there, and the names of saved videos, no longer end in an extra "Fájl". Covers in the pixel style no longer have thin lines across them. In the Android app a task's page now counts the days since the deadline the same way as the list.
+
+**If you have 1.3.0 on your phone,** remove it before you install this version, then sign in again. Your downloaded files stay.
 
 ## 1.3.0
 

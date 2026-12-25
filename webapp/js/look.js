@@ -381,5 +381,5 @@ globalThis.BMLook = (() => {
   apply();
   Themes.watchSystem(() => { if (state.themeAuto) apply(); });
 
-  return { build, courses, know, courseName, renameCourse, apply, isOriginal, logo, labelColours: (id) => Covers.labelColours(id) };
+  return { build, theme: () => Themes.current(state).theme, courses, know, courseName, renameCourse, apply, isOriginal, logo, labelColours: (id) => Covers.labelColours(id) };
 })();

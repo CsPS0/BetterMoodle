@@ -249,6 +249,7 @@ export const outputs = () => ({
   'webapp/js/i18n.js': read('extension/core/i18n.js'),
   'webapp/js/themes.js': read('extension/core/themes.js'),
   'webapp/js/names.js': read('extension/core/names.js'),
+  'webapp/js/report.js': read('extension/core/report.js').replace("const VERSION = '';", `const VERSION = '${JSON.parse(read('extension/manifest.json')).version}';`),
   'webapp/js/notices.js': read('extension/content/notices.js'),
   [`${KT}/ui/CoverArt.kt`]: KOTLIN,
   [`${KT}/core/ThemeList.kt`]: KOTLIN_THEMES,
