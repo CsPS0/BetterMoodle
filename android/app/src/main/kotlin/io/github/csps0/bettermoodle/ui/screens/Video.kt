@@ -33,6 +33,7 @@ import io.github.csps0.bettermoodle.core.Module
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.Playback
 import io.github.csps0.bettermoodle.core.RemoteFile
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Bm
@@ -96,16 +97,16 @@ private fun VideoPage(m: Module, p: Playback) {
             when {
                 embed != null -> EmbedView(embed, Modifier.fillMaxSize())
                 direct != null -> Player(direct, p, Modifier.fillMaxSize())
-                else -> Empty("Ez a videó csak a weboldalon játszható le", "", "Megnyitás") { m.url?.let { nav.go(webRoute(it, m.name)) } }
+                else -> Empty(tr("Ez a videó csak a weboldalon játszható le"), "", tr("Megnyitás")) { m.url?.let { nav.go(webRoute(it, m.name)) } }
             }
             if (full && embed != null) Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
-                IconAction(Icons.Close, "Kilépés a teljes képernyőből", Color.White) { app.fullscreen = false }
+                IconAction(Icons.Close, tr("Kilépés a teljes képernyőből"), Color.White) { app.fullscreen = false }
             }
         }
         if (!full) Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 32.dp)) {
-            p.file?.let { CardRow { FileRow(it, title = "Letöltés a telefonra", icon = Icons.Video) } }
+            p.file?.let { CardRow { FileRow(it, title = tr("Letöltés a telefonra"), icon = Icons.Video) } }
             Column(Modifier.padding(horizontal = Bm.edge, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (embed != null) MainButton("Teljes képernyő", Modifier.fillMaxWidth(), Icons.Fullscreen) { app.fullscreen = true }
+                if (embed != null) MainButton(tr("Teljes képernyő"), Modifier.fillMaxWidth(), Icons.Fullscreen) { app.fullscreen = true }
                 watchPage(p)?.let { (label, url) -> SideButton(label, Modifier.fillMaxWidth(), Icons.External) { nav.external(url) } }
                 if (m.description.isNotEmpty()) RichText(m.description, m.name)
             }
@@ -115,9 +116,9 @@ private fun VideoPage(m: Module, p: Playback) {
 
 private fun watchPage(p: Playback): Pair<String, String>? = when {
     p.providerId.isEmpty() -> null
-    p.type == "drive" -> "Megnyitás a Google Drive-ban" to "https://drive.google.com/file/d/${p.providerId}/view"
-    p.type == "youtube" -> "Megnyitás a YouTube-on" to "https://www.youtube.com/watch?v=${p.providerId}"
-    p.type == "vimeo" -> "Megnyitás a Vimeón" to "https://vimeo.com/${p.providerId}"
+    p.type == "drive" -> tr("Megnyitás a Google Drive-ban") to "https://drive.google.com/file/d/${p.providerId}/view"
+    p.type == "youtube" -> tr("Megnyitás a YouTube-on") to "https://www.youtube.com/watch?v=${p.providerId}"
+    p.type == "vimeo" -> tr("Megnyitás a Vimeón") to "https://vimeo.com/${p.providerId}"
     else -> null
 }
 

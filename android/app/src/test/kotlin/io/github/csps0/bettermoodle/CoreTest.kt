@@ -1,21 +1,39 @@
 package io.github.csps0.bettermoodle
 
+import io.github.csps0.bettermoodle.core.Aside
 import io.github.csps0.bettermoodle.core.Assignment
+import io.github.csps0.bettermoodle.core.CodeException
+import io.github.csps0.bettermoodle.core.Course
+import io.github.csps0.bettermoodle.core.CourseCovers
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
+import io.github.csps0.bettermoodle.core.Names
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.RemoteFile
 import io.github.csps0.bettermoodle.core.Site
+import io.github.csps0.bettermoodle.core.Settings
+import io.github.csps0.bettermoodle.core.Shape
+import io.github.csps0.bettermoodle.core.ShareCode
 import io.github.csps0.bettermoodle.core.Submission
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.core.Tasks
+import io.github.csps0.bettermoodle.core.PathTravel
+import io.github.csps0.bettermoodle.core.ThemeSpec
+import io.github.csps0.bettermoodle.core.Themes
 import io.github.csps0.bettermoodle.core.Upload
 import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.core.WorkFile
+import io.github.csps0.bettermoodle.core.builtInThemes
+import io.github.csps0.bettermoodle.core.objects
+import io.github.csps0.bettermoodle.core.text
 import io.github.csps0.bettermoodle.ui.Cover
+import io.github.csps0.bettermoodle.ui.coverStyles
+import io.github.csps0.bettermoodle.ui.coverSubjects
+import io.github.csps0.bettermoodle.ui.otherCovers
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import org.junit.After
@@ -272,5 +290,220 @@ class CoreTest {
         assertTrue(names.size > 30)
         for ((name, subject) in names) assertEquals(name, subject, Cover.subjectOf(name).ifEmpty { "-" })
         assertEquals(listOf(0, 1, 2, 3), listOf(24L, 48L, 49L, 21L).map(Cover::colourOf))
+    }
+
+    /** Courses with the same picture, whatever the colour. scripts/test-covers.mjs has the same ones. */
+    @Test fun coursesWithTheSamePicture() {
+        Cover.readSets = { File("src/main/res/raw/cover_sets.json").readText() }
+        val own = listOf(21L to "Angol B2", 48L to "Matematika 11.B", 49L to "Magyar nyelv", 51L to "Matek szakkör", 52L to "Angol társalgás").map { (id, name) -> Course(id, name, "", null, 0, 0, false) }
+        fun twins(settings: Settings = Settings(), vararg accepted: Set<Long>) = Cover.twins(own, settings, accepted.asList()).map { group -> group.map { it.id.toInt() } }
+        val english = listOf(21, 52)
+        val maths = listOf(48, 51)
+        assertEquals(listOf(english, maths), twins())
+        assertEquals(listOf(english), twins(Settings(), setOf(48, 51)))
+        assertEquals(emptyList<List<Int>>(), twins(Settings(), setOf(21, 52), setOf(51, 48, 60)))
+        assertEquals(listOf(maths), twins(Settings(), setOf(48, 21), setOf(21, 48, 52)))
+        assertEquals(listOf(english, listOf(49, 51)), twins(Settings(courses = mapOf(51L to CourseCovers(art = "fizika"), 49L to CourseCovers(art = "fizika")))))
+        assertEquals(listOf(english, maths), twins(Settings(courses = mapOf(51L to CourseCovers(ink = 3)))))
+        // Our own pictures are all different ones. The other sets are smaller: there some of them are the same.
+        val names = (coverSubjects + otherCovers).map { it.subject }
+        fun different(set: String) = names.map { Cover.shapesOf(it, Settings(pictures = set)) }.toSet().size
+        assertEquals(names.size, different("tankonyv"))
+        for (set in Cover.sets.drop(1)) assertTrue(set.id, different(set.id) > 15)
+    }
+
+    @Test fun whatIsPutAside() {
+        val some = Aside().without(7).without(9).without(7)
+        assertEquals(listOf(9L, 7L), some.gone)
+        assertEquals(listOf(false, true, false, true), (6L..9L).map(some::isGone))
+        val all = some.withoutAllTo(8)
+        assertEquals(Aside(8, listOf(9)), all)
+        assertEquals(all, all.withoutAllTo(3))
+        assertTrue(all.isGone(1))
+        val covers = all.copy(same = listOf(setOf(48, 51)))
+        assertEquals(some.copy(same = covers.same), covers.withGoneOf(some))
+        assertEquals(covers, Aside.from(JSONObject(covers.json().toString())))
+        assertEquals(Aside(), Aside.from(JSONObject("""{"gone":4,"same":"x"}""")))
+        assertEquals(500, (1L..600).fold(Aside(), Aside::without).gone.size)
+    }
+
+    // ---- Themes, covers and codes: scripts/covers.mjs writes what the extension makes of the same things --------
+
+    private fun resource(name: String) = javaClass.getResource("/$name")!!.readText()
+    private fun JSONArray.strings() = List(length(), ::getString)
+
+    @Test fun themesHaveTheColoursOfTheExtension() {
+        val list = JSONArray(resource("themes.json")).objects()
+        assertEquals(builtInThemes.map { it.id }, list.mapNotNull { it.getJSONObject("theme").text("id") })
+        for (one in list) {
+            val raw = one.getJSONObject("theme")
+            val theme = builtInThemes.firstOrNull { it.id == raw.optString("id") } ?: Themes.clean(raw)!!
+            assertEquals(raw.toString(), one.getJSONArray("tokens").strings(), Themes.derive(theme).map(Themes::hex))
+        }
+    }
+
+    @Test fun shortNamesAreThoseOfTheExtension() {
+        val given = JSONObject(resource("names.json"))
+        val raw = given.getJSONObject("settings")
+        val settings = Settings.from(JSONObject().put("courseStyles", raw.getJSONObject("courseStyles")).put("names", raw.getJSONObject("names")))
+        val names = settings.namesFor(raw.getJSONArray("cachedCourses").objects().associate { it.getLong("id") to it.getString("title") })
+        val cases = given.getJSONArray("cases").let { List(it.length(), it::getJSONArray) }.map { it.strings() }
+        assertTrue(cases.size > 15)
+        for ((from, to) in cases) assertEquals("\"$from\"", to, names.say(from))
+        for ((from) in cases) assertEquals(from, Settings().namesFor(emptyMap()).say(from))
+        // Where the number of the course is known, two with the same title have their own names.
+        assertEquals(listOf("Egyik", "Másik", "Régi kémia", "Fizika"), listOf(4L to "Osztályközösség", 5L to "Osztályközösség", 7L to "Kémia", 2L to "Fizika").map { (id, title) -> names.course(id, title) })
+        assertTrue(names.fits("matek", "Matematika 11.B 2025/2026 (1. félév)", 1) && names.fits("11.b", "Matematika 11.B 2025/2026 (1. félév)", 1))
+        assertFalse(names.fits("töri", "Fizika", 2))
+        // In a teacher's HTML the addresses stay.
+        assertEquals("<a title=\"Minta Anna\" href=\"/x?n=C++\">Anna néni</a>, <b>cpp</b>", names.inHtml("<a title=\"Minta Anna\" href=\"/x?n=C++\">Minta&nbsp;Anna</a>, <b>C++</b>"))
+    }
+
+    @Test fun onlyUsableNamesAreKept() {
+        val raw = mapOf(" Minta  Tanárnő Dr. " to " Tanárnő ", "ab" to "x", "Üres név" to "", "Ugyanaz" to "Ugyanaz", "Szám" to 5)
+        assertEquals(mapOf("Minta Tanárnő Dr." to "Tanárnő"), Names.clean(raw))
+        assertEquals(300, Names.clean((1..400).associate { "Név $it" to "x" }).size)
+        val mine = Settings(names = mapOf("Minta Anna" to "Anna"), courses = mapOf(24L to CourseCovers(name = "Hálózat"), 7L to CourseCovers(ink = 2)))
+        assertEquals(mine, Settings.from(JSONObject(mine.json().toString())))
+        // A look is for others, so it has no names; and one that arrives leaves the user's own where they are.
+        val code = ShareCode.decode(mine.share(original = false)).toString()
+        assertFalse(code.contains("Anna") || code.contains("Hálózat"))
+        assertEquals(CourseCovers("zene", 5, "Hálózat"), mine.receive(SETUP_CODE).settings.courses.getValue(24))
+        // A full backup of the extension brings them along.
+        val backup = ShareCode.encode("setup", JSONObject("""{"settings":{},"courses":{"24":{"name":"Háló"},"9":{"name":"Kilences"}},"names":{"Minta Béla":"Béla"}}"""))
+        with(mine.receive(backup).settings) {
+            assertEquals(listOf("Háló", null, "Kilences"), listOf(24L, 7L, 9L).map { courses.getValue(it).name })
+            assertEquals(mapOf("Minta Anna" to "Anna", "Minta Béla" to "Béla"), names)
+        }
+    }
+
+    @Test fun everySetHasEveryPicture() {
+        Cover.readSets = { File("src/main/res/raw/cover_sets.json").readText() }
+        val names = (coverSubjects + otherCovers).map { it.subject }.toSet()
+        assertEquals(listOf("tankonyv", "allatok", "vilagur", "formak"), Cover.sets.map { it.id })
+        val drawings = JSONArray(Cover.readSets()).objects().map { it.getJSONObject("art") }
+        for ((set, raw) in Cover.sets.drop(1).zip(drawings)) {
+            assertEquals(set.id, names, set.art.keys)
+            for ((name, shapes) in set.art) assertEquals("${set.id} $name", raw.getJSONArray(name).length(), shapes.size)
+            // The app reads its own pictures without the checks for those of others, so here they have to pass them.
+            assertEquals(set.id, Settings.pictures(raw), set.art)
+        }
+        assertEquals("allatok", Settings().receive(Settings(pictures = "allatok").share(original = false)).settings.pictures)
+    }
+
+    @Test fun coverStylesPaintLikeTheExtension() {
+        val given = JSONObject(resource("covers.json"))
+        val paths = given.getJSONArray("paths").strings()
+        val styles = given.getJSONArray("styles").objects()
+        assertEquals(styles.map { it.getString("id") to it.getString("name") }, coverStyles.map { it.id to it.name })
+        val numbers = Regex("-?\\d+(\\.\\d+)?")
+        fun numbers(d: String) = numbers.findAll(d).map { it.value.toFloat() }.toList()
+        for ((style, one) in coverStyles.zip(styles)) {
+            val inks = one.getJSONArray("inks").strings().map { Themes.colour(it)!! }
+            val plate = one.optJSONArray("plate")?.strings() ?: listOf("#ffffff", "#12201f")
+            assertEquals(style.id, plate, style.plate(inks).toList().map(Themes::hex))
+            val drawings = one.getJSONObject("drawings")
+            for (art in drawings.keys()) {
+                val layers = style.draw(inks, coverSubjects.first { it.subject == art }.shapes)
+                val expected = drawings.getJSONArray(art).let { List(it.length(), it::getJSONArray) }
+                assertEquals("${style.id} $art", expected.size, layers.size)
+                layers.zip(expected).forEachIndexed { i, (l, e) ->
+                    val where = "${style.id} $art $i"
+                    assertEquals(where, numbers(paths[e.getInt(0)]), numbers(l.path))
+                    assertEquals(where, e.getString(1), Themes.hex(l.colour))
+                    listOf(l.width, l.alpha, l.dx, l.dy).forEachIndexed { n, value -> assertEquals("$where $n", e.getDouble(n + 2), value.toDouble(), 0.001) }
+                    assertEquals(where, e.getString(6).split(' ').filter { it.isNotEmpty() }.map { it.toFloat() }, l.dash?.toList().orEmpty())
+                }
+            }
+        }
+    }
+
+    @Test fun codesOfTheExtension() {
+        val theme = Settings().receive("Nézd meg:\n  $THEME_CODE  ")
+        assertEquals("Téma hozzáadva: Őszi erdő", theme.message)
+        with(theme.settings) {
+            assertEquals(themes.single().id, this.theme)
+            assertFalse(auto)
+            assertEquals("Példa", themes.single().author)
+            assertTrue(themes.single().dark)
+            assertEquals(mapOf("--danger" to 0xFF8A73), themes.single().tokens)
+        }
+
+        val mine = Settings(start = "tasks", tabNames = false, themes = theme.settings.themes)
+        val look = mine.receive(SETUP_CODE)
+        assertEquals(false, look.original)
+        with(look.settings) {
+            assertEquals(listOf("sajat-erdo1", "papir", "tabla", "csomag-proba1", "oszi"), listOf(this.theme, light, dark, cover, inks))
+            assertFalse(coverNames)
+            assertEquals(2, themes.size)
+            assertEquals("tasks", start) // how the app works stays as it was
+            assertFalse(tabNames)
+            assertEquals(mapOf(24L to CourseCovers("zene", 5)), courses)
+            assertEquals(listOf(Shape(2, "M20 60h60v60h-60z"), Shape(4, "M20 60L80 120", 4f)), packs.single().art["matek"])
+            assertEquals(8, packs.single().inks!!.size)
+        }
+        // The second time it takes the place of the first.
+        assertEquals(look.settings, look.settings.receive(SETUP_CODE).settings)
+        // Into the phone's storage and back, and on to somebody else.
+        assertEquals(look.settings, Settings.from(JSONObject(look.settings.json().toString())))
+        val other = Settings().receive(look.settings.share(original = true))
+        assertEquals(true, other.original)
+        assertEquals(look.settings.themes.filter { it.id == "sajat-erdo1" }, other.settings.themes)
+        assertEquals(look.settings.packs, other.settings.packs)
+        assertEquals("home", other.settings.start)
+    }
+
+    @Test fun codesThatWouldHarm() {
+        fun covers(art: String) = Settings().receive("{\"kind\":\"covers\",\"pack\":{\"style\":\"kreta\",\"art\":{$art}}}").settings.packs.single().art
+        // The same numbers as in scripts/test-covers.mjs.
+        for ((path, far) in listOf(
+            "M0 0h10v10z" to 34.142, "m10 0-10 0 5,5" to 27.071, "M0 0C0 10 10 10 10 0S20-10 20 0" to 60.0, "M0 0Q5 5 10 0T20 0" to 28.284, "M0 0a5 5 0 0110 0" to 41.416,
+            "M0 0A1000 .001 0 0 1 0 100" to 314159365.359, "M1000 0" + "L0 0z".repeat(1000) to 2001000.0, "M0 0" + "h999h-999".repeat(500) to 999000.0,
+        )) assertEquals(path.take(40), far, PathTravel.of(path), 0.01)
+        for (wrong in listOf("M0 0L5", "M0 0a5 5 0 2 1 1 1", "M0 0L5 5 .", "M0 0z5")) assertEquals(wrong, Double.POSITIVE_INFINITY, PathTravel.of(wrong), 0.0)
+        // Dashes along a line of millions, or endless paths, would stop the phone for seconds.
+        val bad = listOf("M0 0Q1500000 1 3000000 0", "M0 0" + "L999 0L0 0".repeat(500), "M1000 0" + "L0 0z".repeat(1000), "M0 0" + "h999".repeat(900), "M0 0L-99.5-20.25")
+        assertEquals(listOf(bad.last()), covers("\"matek\":[${bad.joinToString { "[2,\"$it\"]" }}]").getValue("matek").map { it.path })
+        assertEquals(3, covers("\"fizika\":[${List(60) { "[2,\"M0 0${"L10 20".repeat(900)}\"]" }.joinToString()}]").getValue("fizika").size)
+        // Text that nobody can see.
+        val black = Themes.TOKENS.joinToString { "\"$it\":\"#000000\"" }
+        assertTrue(Settings().receive("{\"kind\":\"theme\",\"theme\":{\"bg\":\"#101820\",\"accent\":\"#fee715\",\"tokens\":{$black}}}").settings.themes.single().tokens.isEmpty())
+        assertEquals(0x203040, Themes.pageColour(0x203040, 0xF4F4F5))
+        assertTrue(Themes.contrast(Themes.pageColour(0xF4F4F5, 0xF4F4F5), 0xF4F4F5) >= 3)
+        // A code brings at most 40 of them, wherever they stand in it.
+        val hundred = List(100) { "{\"id\":\"sajat-bbbb$it\",\"name\":\"T$it\",\"bg\":\"#101820\",\"accent\":\"#fee715\"}" }.joinToString()
+        val setup = Settings().receive("{\"kind\":\"setup\",\"settings\":{\"customThemes\":[$hundred]},\"themes\":[$hundred]}").settings
+        assertEquals(40, setup.themes.size)
+        // What the user has stays, however much it is.
+        val many = Settings(themes = List(60) { ThemeSpec("sajat-aaaa$it", "Téma $it", true, 0, 0xFFFFFF) })
+        assertEquals(60, Settings.from(many.json()).themes.size)
+        assertEquals(59, many.without(many.themes[3].copy(name = "Más")).themes.size)
+    }
+
+    @Test fun badCodes() {
+        fun refused(text: String) = try {
+            Settings().receive(text).message
+        } catch (e: CodeException) {
+            e.message
+        }
+        assertEquals("Illessz be egy kódot.", refused("  "))
+        assertEquals("Ez nem BetterMoodle-kód. A kódok így kezdődnek: BM1-", refused("helló"))
+        val broken = "A kód hiányos vagy sérült. Másold ki újra az egészet."
+        assertEquals(broken, refused(THEME_CODE.dropLast(20)))
+        assertEquals(broken, refused("BM1-A"))
+        assertEquals("Ebben nincs BetterMoodle-téma, borítócsomag vagy beállítás.", refused("{\"a\":1}"))
+        assertEquals("Ebben nincs BetterMoodle-téma, borítócsomag vagy beállítás.", refused("{\"a\":" + "[".repeat(100_000)))
+        assertEquals("Ebből a témából hiányoznak a színek.", refused("{\"kind\":\"theme\",\"theme\":{\"bg\":\"red\"}}"))
+        assertEquals("Ebben a csomagban nincs használható rajz vagy szín.", refused("{\"kind\":\"covers\",\"pack\":{\"art\":{\"matek\":[[2,\"url(x)\"]]}}}"))
+        assertEquals("A kiegészítők csak a böngészőbővítményben működnek.", refused("{\"kind\":\"plugin\",\"code\":\"\"}"))
+        assertEquals("A kód túl nagy.", refused(ShareCode.encode("theme", JSONObject().put("x", " ".repeat(2_000_000)))))
+        // Wrong kinds of values change nothing.
+        val odd = Settings().receive("{\"kind\":\"setup\",\"settings\":{\"theme\":5,\"themeAuto\":\"igen\",\"customAccent\":\"red\",\"coverStyle\":\"<b>\"},\"themes\":[1,null,{}],\"packs\":{},\"courses\":{\"24\":{\"colour\":9}}}")
+        assertEquals(Settings(), odd.settings)
+    }
+
+    private companion object {
+        const val THEME_CODE = "BM1-LY5dDoIwEISvYsbXklAQIT2FV1jb5UewJKUkRsId9Biew3Avs8SnTb7JfLML-s47GMSW7wz1v2ZBJ3SiG8WEgxs1FDxJhO01PbsDB7e9oUBzbMcAg8v3MziCwrWBwVGTzlMLhWkONVkpHrNSO53LCj-igDrn0p3FYi37HXFKp6KCQt0NgwBblGkmXkehh4lhZoU49uwn-TNJHPmGw66rKypzrOv6Aw"
+        const val SETUP_CODE = "BM1-7VM7jtswEL2KMWopgNTXULdBmgAOsEBKQ8VIoj4RLQokZeza0B2SY6TOERZ7r2Boa7HY9KnScMg3H857HF5hHKYGCrDSLTMwsm6YOgvFFVwvT5J8-B1dKE2jBbAb-rA4DUWLyso7chi63kEBM86D2cI-oxmhAIeVQmBQL9bp00Ndy4lC35BP3e2ktL6FT6Oens_k12dpvrlnRX3UVp-wC2ejKxSb88s0WihA28uwQQespLJv7bXa3-ZQzWhhvbdmoTheYWj-4jehJ_36w16GnTTN609ggIvrtYECHl9-qYa4VNRzIFDEvCbdFtNiTYlBlItGxCSBfKKLgzaWeZNRlY15IDkm6R4YtINSBNRpziOq23jJnFlIWD3KyT9FGDY4ddL4cu0e8xjWtWQwYz2-Y_JRoTuXR_Pyu8L3NKjju6qjkY58gxfyeIRAiCiKiUBANkloRzZNaUc2IzYB2TyHkv3P-Wc5JQM0jkbihE6O9GARg68R32W8z_g5432Y8QsVTzb8sOc7EXFgSVn6qan1Yqz0gxUltPqScJGT9H9I6cVAka4Mnsi7AWJd1z8"
     }
 }

@@ -1,0 +1,36 @@
+# BetterMoodle
+
+> A free, open-source (MIT) browser extension and native Android app for the Moodle site of any school. Both list the assignments of all courses in one place with deadlines and submission state. The extension also gives Moodle's pages a new look and saves lecture videos and files.
+
+- It is an independent project, not a product of Moodle.
+- The extension works in Chrome, Edge and Brave on a computer; a Firefox build is experimental. It recognises any Moodle site by itself and does nothing on other pages.
+- The Android app and the web app sign in through Moodle's mobile API, so the school must allow mobile access. The extension does not need that.
+- There is no BetterMoodle server, no account and no tracking. Settings and sign-in stay on the device.
+- Languages: Hungarian, English and German.
+- The newest version is at https://github.com/CsPS0/BetterMoodle/releases/latest. The files there keep their names: BetterMoodle.zip (Chrome, Edge, Brave), BetterMoodle-firefox.zip, BetterMoodle-android.apk, BetterMoodle-webapp.zip.
+
+## Website
+
+- [Magyar](https://csps0.github.io/BetterMoodle/): features, pictures and how to install
+- [English](https://csps0.github.io/BetterMoodle/en/): features, pictures and how to install
+- [Deutsch](https://csps0.github.io/BetterMoodle/de/): features, pictures and how to install
+- [Privacy](https://csps0.github.io/BetterMoodle/en/privacy.html): what is stored, where, and what BetterMoodle connects to
+- [Web app](https://csps0.github.io/BetterMoodle/app/): for iPhone and any other phone, opens in the browser
+
+## Documentation
+
+- [Everything in one file](https://csps0.github.io/BetterMoodle/llms-full.txt): all the documents below
+- [Overview](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/README.md): what the extension and the app do, installing, keyboard shortcuts
+- [Plugins](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/plugins.md): writing a plugin for the extension: its description, the `bm` tools, what it may see
+- [Themes and cover packs](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/themes.md): the JSON behind themes, course covers and the codes for sharing them
+- [Architecture](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/architecture.md): surfaces of the extension, runtime flow, messages, styling rules
+- [Android app](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/android.md): screens, sign-in, handing in, notifications, building and testing
+- [Web app](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/webapp.md): the installable web app on the Moodle mobile API
+- [Development](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/development.md): loading, checking, packaging, releases, the website
+- [Chrome Web Store](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/store.md): package, listing texts and answers for publishing the extension
+
+## Optional
+
+- [Source code](https://github.com/CsPS0/BetterMoodle): issues and pull requests are welcome
+- [Changelog](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/CHANGELOG.md): what changed in each version
+- [Example plugins, theme and cover pack](https://github.com/CsPS0/BetterMoodle/tree/main/examples)

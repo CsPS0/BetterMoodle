@@ -25,7 +25,16 @@ class FakeMoodle : AutoCloseable {
     val uploadBody get() = uploadBodies.joinToString("")
     var file = "file body" to "text/plain"
     @Volatile var token = "good"
+    /** The answer of the place where new versions are asked for, and how often that happened. */
+    var release = tagged("0.0.1")
+
+    /** GitHub's answer about a version, whose tag begins with a v. */
+    fun tagged(version: String) = """{"tag_name":"v$version"}"""
+    val releases get() = "http://127.0.0.1:${server.address.port}/releases"
+    val releaseCalls = AtomicInteger()
     val logins = AtomicInteger()
+    /** The notifications that were marked as read. */
+    val read = CopyOnWriteArrayList<String>()
 
     init {
         server.executor = pool
@@ -54,6 +63,7 @@ class FakeMoodle : AutoCloseable {
             if (x.requestURI.query.orEmpty().contains("token=$token")) x.reply(file.first, file.second)
             else x.reply("""{"error":"Invalid token","errorcode":"invalidtoken"}""")
         }
+        server.createContext("/releases") { x -> releaseCalls.incrementAndGet(); x.reply(release) }
         server.start()
     }
 
@@ -91,7 +101,7 @@ class FakeMoodle : AutoCloseable {
             val functions = listOf(
                 "mod_assign_save_submission", "mod_forum_get_forum_discussions", "mod_forum_add_discussion_post", "message_popup_get_popup_notifications",
                 "core_message_mark_all_notifications_as_read", "core_message_mark_notification_read", "gradereport_user_get_grade_items",
-                "gradereport_overview_get_course_grades", "mod_supervideo_get_playback_data",
+                "gradereport_overview_get_course_grades", "mod_supervideo_get_playback_data", "core_course_get_courses_by_field",
             ).joinToString(",") { """{"name":"$it","version":"1"}""" }
             """{"sitename":"Minta Gimnázium","firstname":"Anna","fullname":"Minta Anna","userid":5,"version":"2024100700.00","downloadfiles":1,"uploadfiles":1,"functions":[$functions]}"""
         }
@@ -100,6 +110,12 @@ class FakeMoodle : AutoCloseable {
             names.entries.mapIndexed { i, (id, name) ->
                 """{"id":$id,"fullname":"$name","shortname":"KURZUS-$id","progress":${listOf("62.5", "null", "30", "100")[i]},"enddate":0,"lastaccess":${now - i * 5000},"isfavourite":${i == 2}}"""
             }.plus("""{"id":2,"fullname":"Matematika 10.B","shortname":"MAT10","progress":100,"enddate":1000,"lastaccess":900,"isfavourite":false}""").joinToString(",", "[", "]")
+        }
+        answers["core_course_get_courses_by_field"] = { p ->
+            val teachers = mapOf("48" to listOf("Dr. Mintané Teszt Katalin"), "24" to listOf("Tanár Éva", "Dr. Mintané Teszt Katalin"))
+            p["value"].orEmpty().split(',').joinToString(",", "{\"courses\":[", "],\"warnings\":[]}") { id ->
+                """{"id":$id,"contacts":[${teachers[id].orEmpty().joinToString(",") { "{\"id\":7,\"fullname\":\"$it\"}" }}]}"""
+            }
         }
         answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${events.joinToString(",")}],"firstid":1,"lastid":9}""" }
         answers["core_calendar_get_calendar_monthly_view"] = {
@@ -144,9 +160,11 @@ class FakeMoodle : AutoCloseable {
         }
         answers["message_popup_get_popup_notifications"] = {
             val now = System.currentTimeMillis() / 1000
-            """{"notifications":[{"id":1,"subject":"Tanár Éva értékelte a feladatodat","fullmessagehtml":"<p>A Beszámoló értékelése elkészült.</p>","timecreated":${now - 4000},"read":false,"contexturl":"$site/mod/assign/view.php?id=102"},
+            """{"notifications":[{"id":1,"subject":"Tanár Éva értékelte a feladatodat","fullmessagehtml":"<p>A Beszámoló értékelése elkészült.</p>","timecreated":${now - 4000},"read":${"1" in read},"contexturl":"$site/mod/assign/view.php?id=102"},
             {"id":2,"subject":"Új bejegyzés: Elmarad a pénteki óra","fullmessagehtml":"","timecreated":${now - 200000},"read":true,"contexturl":null}],"unreadcount":1}"""
         }
+        answers["core_message_mark_notification_read"] = { read += it["notificationid"]!!; """{"notificationid":1,"warnings":[]}""" }
+        answers["core_message_mark_all_notifications_as_read"] = { read += "1"; "true" }
         answers["gradereport_user_get_grade_items"] = {
             """{"usergrades":[{"courseid":24,"gradeitems":[{"itemname":"1. labor","itemtype":"mod","gradeformatted":"5,00","rangeformatted":"1–5","percentageformatted":"100 %","feedback":"<p>Szép munka!</p>"},{"itemname":"Beszámoló","itemtype":"mod","gradeformatted":"-","rangeformatted":"1–5"},{"itemname":null,"itemtype":"course","gradeformatted":"4,67","percentageformatted":"92 %"}]}]}"""
         }

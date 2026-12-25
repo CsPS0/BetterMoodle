@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <!-- GitHub Pages shows this for any address that does not exist, in any folder, so the links begin at the site's own -->
+  <base href="/BetterMoodle/" />
+  <script>
+    try {
+      const scheme = localStorage.getItem("color-scheme");
+      if (scheme === "light" || scheme === "dark") document.documentElement.dataset.uiScheme = scheme;
+    } catch (_) {}
+  </script>
+  <title>BetterMoodle: 404</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page lost">
+    <div class="book" data-colour="1" aria-hidden="true"><b>404</b></div>
+    <div>
+      <h1>Ez az oldal nincs a polcon</h1>
+      <p class="lead">Lehet, hogy elköltözött, vagy elgépelték a címét.</p>
+      <p><a class="btn btn-primary" href="./">A kezdőlapra</a></p>
+      <p class="lead" lang="en">This page is not on the shelf. <a href="en/">Go to the first page</a></p>
+      <p class="lead" lang="de">Diese Seite steht nicht im Regal. <a href="de/">Zur Startseite</a></p>
+    </div>
+  </main>
+</body>
+</html>

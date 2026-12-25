@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/en/</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/de/</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/en/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/de/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  </url>
+  <url>
+    <loc>https://csps0.github.io/BetterMoodle/app/</loc>
+  </url>
+</urlset>

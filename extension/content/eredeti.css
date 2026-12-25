@@ -1,96 +1,8 @@
 /* The original look of BetterMoodle, from before the textbooks. It is chosen in the developer settings
    (html[data-mp-look="eredeti"]) and holds only what differs from content.css, in the same order. */
 
-html[data-mp-active="true"]:where([data-mp-look="eredeti"]),
-html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="midnight"] {
-  --bg-shell: var(--bg-canvas);
-  --text-shell: var(--text-primary);
+html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme] {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --bg-canvas: #09090b;
-  --bg-surface: #121215;
-  --bg-elevated: #18181c;
-  --bg-hover: #222228;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #85858f;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --accent: #6ca8ff;
-  --accent-fg: #ffffff;
-  --success: #34c796;
-  --warning: #f5ae3d;
-  --danger: #f87171;
-  --mp-accent-fill: #2563eb;
-  --mp-text-rgb: 244, 244, 245;
-  --mp-surface-rgb: 18, 18, 21;
-  --mp-wallpaper-scrim: rgba(9, 9, 11, 0.82);
-}
-
-html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="oled"] {
-  --bg-canvas: #000000;
-  --success: #34c796;
-  --warning: #f5ae3d;
-  --danger: #f87171;
-  --bg-shell: var(--bg-canvas);
-  --text-shell: var(--text-primary);
-  --bg-surface: #0a0a0c;
-  --bg-elevated: #131317;
-  --bg-hover: #1c1c22;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #7a889c;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --accent: #34c796;
-  --accent-fg: #03140d;
-  --mp-accent-fill: #10b981;
-  --mp-text-rgb: 248, 250, 252;
-  --mp-surface-rgb: 10, 10, 12;
-}
-
-html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="catppuccin"] {
-  --bg-canvas: #11111b;
-  --text-primary: #cdd6f4;
-  --accent: #89b4fa;
-  --accent-fg: #11111b;
-  --success: #a6e3a1;
-  --warning: #f9e2af;
-  --danger: #f38ba8;
-  --mp-text-rgb: 205, 214, 244;
-  --bg-shell: var(--bg-canvas);
-  --text-shell: var(--text-primary);
-  --bg-surface: #181825;
-  --bg-elevated: #1e1e2e;
-  --bg-hover: #313244;
-  --text-secondary: #a6adc8;
-  --text-muted: #8e94ae;
-  --border-subtle: #313244;
-  --border-strong: #45475a;
-  --mp-accent-fill: var(--mp-accent);
-  --mp-surface-rgb: 24, 24, 37;
-}
-
-html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="light"] {
-  --bg-surface: #ffffff;
-  --accent-fg: #ffffff;
-  --mp-surface-rgb: 255, 255, 255;
-  --bg-shell: var(--bg-canvas);
-  --text-shell: var(--text-primary);
-  --bg-canvas: #f4f4f5;
-  --bg-elevated: #f8f8fa;
-  --bg-hover: #efeff2;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #6b6b75;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --accent: #2563eb;
-  --success: #047857;
-  --warning: #b45309;
-  --danger: #dc2626;
-  --mp-accent-fill: var(--mp-accent);
-  --mp-text-rgb: 24, 24, 27;
-  --mp-wallpaper-scrim: rgba(244, 244, 245, 0.86);
 }
 
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active {
@@ -1042,6 +954,11 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-back-link {
   font-size: 12px;
 }
 
+/* This look stays as it was; a course gets its shorter name in the settings. */
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-rename {
+  display: none;
+}
+
 html[data-mp-active="true"]:where([data-mp-look="eredeti"]) .mp-course-hero-title {
   letter-spacing: normal;
   line-height: 1.2;
@@ -1220,17 +1137,6 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-act
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a,
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a {
   font-size: 12px !important;
-}
-
-/* The menu is a surface like any other here, not a band in its own colour. */
-:where(html[data-mp-active="true"][data-mp-look="eredeti"]) :is(#mp-sidebar, #mp-mobile-topbar) {
-  --mp-surface: inherit;
-  --mp-text: inherit;
-  --mp-text-muted: inherit;
-  --mp-surface-hover: inherit;
-  --mp-border: inherit;
-  --mp-border-strong: inherit;
-  --mp-accent: inherit;
 }
 
 /* No covers: a course is a bar in its colour. */

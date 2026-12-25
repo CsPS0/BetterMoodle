@@ -1,0 +1,5 @@
+# Everybody may read everything here, search engines and AI agents too. For the latter: https://csps0.github.io/BetterMoodle/llms.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://csps0.github.io/BetterMoodle/sitemap.xml

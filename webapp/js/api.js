@@ -12,11 +12,12 @@
 'use strict';
 
 (function (root) {
+  const { tr } = BetterMoodleI18n;
   const SERVICE = 'moodle_mobile_app';
 
   class MoodleError extends Error {
     constructor(errorcode, message, { auth = false, network = false } = {}) {
-      super(message || errorcode || 'Ismeretlen hiba');
+      super(message || errorcode || tr('Ismeretlen hiba'));
       this.name = 'MoodleError';
       this.errorcode = errorcode || '';
       this.auth = auth; // token no longer valid: the app sends the user back to login
@@ -26,26 +27,26 @@
 
   // Hungarian messages for the error codes a student is likely to meet.
   const MESSAGES = {
-    invalidlogin: 'Hibás felhasználónév vagy jelszó.',
-    servicenotavailable: 'Ezen a Moodle-oldalon nincs engedélyezve a mobilalkalmazás-szolgáltatás.',
-    enablewsdescription: 'Ezen a Moodle-oldalon ki vannak kapcsolva a webszolgáltatások.',
-    passwordisexpired: 'A jelszavad lejárt. Változtasd meg a Moodle weboldalán, majd próbáld újra.',
-    sitemaintenance: 'A Moodle-oldal karbantartás alatt áll.',
-    usernotconfirmed: 'A fiókod még nincs megerősítve.',
-    restoredaccountresetpassword: 'A fiókodhoz új jelszót kell beállítanod a Moodle weboldalán.',
-    noguest: 'Vendégfiókkal nem lehet bejelentkezni.',
-    sitepolicynotagreed: 'Előbb fogadd el az oldal szabályzatát a Moodle weboldalán, majd jelentkezz be újra.',
-    invalidtoken: 'A bejelentkezésed lejárt. Jelentkezz be újra.',
-    userquotalimit: 'Elfogyott a tárhelyed a Moodle-oldalon.',
-    filenameexist: 'Ilyen nevű fájl már van a piszkozatban.',
-    fileoversized: 'A fájl nagyobb a megengedettnél.',
-    nopermissions: 'Ehhez nincs jogosultságod.',
-    requireloginerror: 'Ehhez a kurzushoz nincs hozzáférésed.',
-    submissionslocked: 'A beadás zárolva van.'
+    invalidlogin: tr('Hibás felhasználónév vagy jelszó.'),
+    servicenotavailable: tr('Ezen a Moodle-oldalon nincs engedélyezve a mobilalkalmazás-szolgáltatás.'),
+    enablewsdescription: tr('Ezen a Moodle-oldalon ki vannak kapcsolva a webszolgáltatások.'),
+    passwordisexpired: tr('A jelszavad lejárt. Változtasd meg a Moodle weboldalán, majd próbáld újra.'),
+    sitemaintenance: tr('A Moodle-oldal karbantartás alatt áll.'),
+    usernotconfirmed: tr('A fiókod még nincs megerősítve.'),
+    restoredaccountresetpassword: tr('A fiókodhoz új jelszót kell beállítanod a Moodle weboldalán.'),
+    noguest: tr('Vendégfiókkal nem lehet bejelentkezni.'),
+    sitepolicynotagreed: tr('Előbb fogadd el az oldal szabályzatát a Moodle weboldalán, majd jelentkezz be újra.'),
+    invalidtoken: tr('A bejelentkezésed lejárt. Jelentkezz be újra.'),
+    userquotalimit: tr('Elfogyott a tárhelyed a Moodle-oldalon.'),
+    filenameexist: tr('Ilyen nevű fájl már van a piszkozatban.'),
+    fileoversized: tr('A fájl nagyobb a megengedettnél.'),
+    nopermissions: tr('Ehhez nincs jogosultságod.'),
+    requireloginerror: tr('Ehhez a kurzushoz nincs hozzáférésed.'),
+    submissionslocked: tr('A beadás zárolva van.')
   };
 
   function messageFor(code, fallback) {
-    return MESSAGES[code] || fallback || code || 'Ismeretlen hiba';
+    return MESSAGES[code] || fallback || code || tr('Ismeretlen hiba');
   }
 
   // Encodes nested params the way Moodle's REST server reads them:
@@ -74,7 +75,7 @@
     try {
       return JSON.parse(text);
     } catch {
-      throw new MoodleError('invalidresponse', 'A Moodle-oldal nem a várt választ adta. Ellenőrizd a címet.');
+      throw new MoodleError('invalidresponse', tr('A Moodle-oldal nem a várt választ adta. Ellenőrizd a címet.'));
     }
   }
 
@@ -83,10 +84,10 @@
     try {
       response = await fetch(url, { method: 'POST', body, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
     } catch {
-      throw new MoodleError('network', 'Nem sikerült elérni a Moodle-oldalt. Ellenőrizd a címet és az internetkapcsolatot.', { network: true });
+      throw new MoodleError('network', tr('Nem sikerült elérni a Moodle-oldalt. Ellenőrizd a címet és az internetkapcsolatot.'), { network: true });
     }
     if (!response.ok) {
-      throw new MoodleError(`http${response.status}`, `A Moodle-oldal hibát jelzett (HTTP ${response.status}).`);
+      throw new MoodleError(`http${response.status}`, tr('A Moodle-oldal hibát jelzett (HTTP {1}).', response.status));
     }
     return readJson(response);
   }
@@ -109,7 +110,7 @@
     const err = errorFrom(data);
     if (err) throw err;
     if (!data || typeof data.token !== 'string' || !data.token) {
-      throw new MoodleError('notoken', 'A Moodle-oldal nem adott tokent.');
+      throw new MoodleError('notoken', tr('A Moodle-oldal nem adott tokent.'));
     }
     // privatetoken is deliberately dropped: the app never needs it.
     return data.token;
@@ -160,10 +161,10 @@
       const data = await post(`${site}/webservice/upload.php`, body);
       const err = errorFrom(data);
       if (err) throw err;
-      if (!Array.isArray(data) || !data.length) throw new MoodleError('uploadfailed', 'A feltöltés nem sikerült.');
+      if (!Array.isArray(data) || !data.length) throw new MoodleError('uploadfailed', tr('A feltöltés nem sikerült.'));
       const bad = data.find((r) => r && r.error);
       if (bad) {
-        throw new MoodleError(bad.errortype || 'uploadfailed', `${bad.filename || 'Fájl'}: ${messageFor(bad.errortype, bad.error)}`);
+        throw new MoodleError(bad.errortype || 'uploadfailed', `${bad.filename || tr('Fájl')}: ${messageFor(bad.errortype, bad.error)}`);
       }
       return Number(data[0].itemid);
     }
@@ -190,19 +191,19 @@
 
     async function fetchFile(url) {
       const signed = fileUrl(url);
-      if (!signed) throw new MoodleError('badfileurl', 'Ez a fájl nem tölthető le az alkalmazásból.');
+      if (!signed) throw new MoodleError('badfileurl', tr('Ez a fájl nem tölthető le az alkalmazásból.'));
       let response;
       try {
         response = await fetch(signed, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
       } catch {
-        throw new MoodleError('network', 'Nem sikerült letölteni a fájlt.', { network: true });
+        throw new MoodleError('network', tr('Nem sikerült letölteni a fájlt.'), { network: true });
       }
       const type = response.headers.get('content-type') || '';
       if (type.includes('application/json')) {
         const err = errorFrom(await readJson(response));
         if (err) throw err;
       }
-      if (!response.ok) throw new MoodleError(`http${response.status}`, `A letöltés nem sikerült (HTTP ${response.status}).`);
+      if (!response.ok) throw new MoodleError(`http${response.status}`, tr('A letöltés nem sikerült (HTTP {1}).', response.status));
       return response.blob();
     }
 

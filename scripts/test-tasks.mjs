@@ -3,6 +3,7 @@
 // Usage: node scripts/test-tasks.mjs
 
 import assert from 'node:assert/strict';
+import '../extension/core/i18n.js';
 import '../extension/content/tasks.js';
 
 const { stateNames, fromOverview, fromPage, readDate, partOf, parts, dayOf, timeLeft } = globalThis.BetterMoodleTasks;

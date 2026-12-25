@@ -4,6 +4,8 @@
 
 (() => {
   'use strict';
+  const { tr } = BetterMoodleI18n;
+  const { textOf, pageTitle } = BetterMoodleNames;
 
   if (typeof window.__mpCleanup === 'function') {
     try { window.__mpCleanup(); } catch (_) {}
@@ -30,48 +32,25 @@
   }
 
   if (!isMoodlePage()) {
+    BetterMoodleLoader.hide();
     return;
   }
 
-  const STORAGE_KEY = 'bm_moodle_settings';
-
-  const DEFAULT_STATE = {
-    overhaulMode: true,
-    uiScheme: 'auto',    // 'auto' | 'dark' | 'light'
-    uiScale: 100,        // 85..125 (%)
-    theme: 'midnight',   // 'midnight' | 'oled' | 'catppuccin' | 'light'
-    look: 'tankonyv',    // 'tankonyv' | 'eredeti' (developer settings)
-    customAccent: '',
-    customBg: '',
-    wallpaperUrl: '',
-    navStyle: 'sidebar', // 'sidebar' | 'topbar'
-    courseNavStyle: 'icons', // 'icons' | 'both' | 'text'
-    courseNavBg: '',     // custom hex background color for course secondary nav
-    viewMode: 'grid',    // 'grid' | 'compact'
-    cardRadius: 12,
-    density: 'normal',   // 'normal' | 'compact'
-    autoUnwrap: true,
-    hideCompletion: false,
-    pinnedCourses: [],
-    cachedCourses: [],
-    cachedDeadlines: [],
-    lastMoodleOrigin: '',
-    lastMoodleWwwroot: '',
-    lastMoodleTitle: ''
-  };
-
-  let state = { ...DEFAULT_STATE };
+  let state = { ...BetterMoodleState.DEFAULTS };
   let activeCourseFilter = 'all';
-  let activeCalendarView = 'month'; // 'month' | 'week' | 'day'
+  let activeCalendarView = ''; // 'month' | 'week' | 'day', from the settings until the user picks one
   let activeCalendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 12, 0, 0);
   const calendarMonthCache = new Map();
   const calendarInFlightKeys = new Set();
   let cachedSesskey = null;
   const TASKS_HASH = '#bm-feladatok';
+  const NOTICES_HASH = '#bm-ertesitesek';
   const tasks = { all: null, fresh: false, filter: 'all', loading: false, failed: [], selected: '', pages: new Map(), previewHtml: '' };
   let markCoursesLoaded;
   const coursesLoaded = new Promise((resolve) => { markCoursesLoaded = resolve; });
+  // Both are closed: a page must not press the buttons in them or read what the user writes there.
   let shadowRoot = null;
+  let triggerRoot = null;
   let currentCinemaMedia = null;
   let unwrappedMediaMap = new Map();
 
@@ -133,11 +112,11 @@
   }
 
   function getMoodleSiteLabel() {
-    const brandText = document.querySelector('.navbar-brand .site-name, .navbar-brand, #page-header h1')?.textContent?.replace(/\s+/g, ' ').trim();
+    const brandText = textOf(document.querySelector('.navbar-brand .site-name, .navbar-brand, #page-header h1')).replace(/\s+/g, ' ').trim();
     if (brandText && brandText.length >= 2 && brandText.length <= 64) {
       return brandText;
     }
-    const parts = (document.title || '').split('|');
+    const parts = (pageTitle() || '').split('|');
     if (parts.length > 1) {
       const last = parts[parts.length - 1].trim();
       if (last && last.length <= 64) return last;
@@ -170,168 +149,115 @@
   }
 
   // --------------------------------------------------------------------------
-  // 0. Crisp 1.5px Stroke SVG Icon Library & Custom Brand Mark
+  // 0. Icons, shared with the settings (core/ui.js)
   // --------------------------------------------------------------------------
-  function svgLogoMark(size = 16) {
-    return `<svg width="${size}" height="${size}" viewBox="16 24 100 82" fill="none" aria-hidden="true"><path d="M 26 80 V 38 L 50 62 L 74 38 V 80" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M 97 34 V 56 M 86 45 H 108" stroke="var(--mp-accent, var(--accent))" stroke-width="10" stroke-linecap="round" /><path d="M 26 97 H 102" stroke="var(--mp-accent, var(--accent))" stroke-width="6" stroke-linecap="round" /></svg>`;
-  }
-
-  function svgIcon(name, size = 14) {
-    const attrs = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`;
-    const paths = {
-      bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />',
-      sliders: '<line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />',
-      book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />',
-      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />',
-      grades: '<line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /><line x1="2" y1="20" x2="22" y2="20" />',
-      activities: '<polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 12 12 17 22 12" /><polyline points="2 17 12 22 22 17" />',
-      competencies: '<circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />',
-      compass: '<circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />',
-      cat: '<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z" /><path d="M8 14v.5" /><path d="M16 14v.5" /><path d="M11.25 16.25h1.5L12 17l-.75-.75Z" />',
-      palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />',
-      eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />',
-      search: '<circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />',
-      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />',
-      'star-filled': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" />',
-      clock: '<circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />',
-      calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />',
-      upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />',
-      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />',
-      folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />',
-      video: '<polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" />',
-      file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="13 2 13 9 20 9" />',
-      play: '<polygon points="5 3 19 12 5 21 5 3" />',
-      square: '<rect x="5" y="5" width="14" height="14" rx="2" />',
-      tv: '<rect x="2" y="7" width="20" height="15" rx="2" ry="2" /><polyline points="17 2 12 7 7 2" />',
-      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />',
-      message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />',
-      home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />',
-      archive: '<polyline points="21 8 21 21 3 21 3 8" /><rect x="1" y="3" width="22" height="5" /><line x1="10" y1="12" x2="14" y2="12" />',
-      copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />',
-      map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" /><line x1="8" y1="2" x2="8" y2="18" /><line x1="16" y1="6" x2="16" y2="22" />',
-      grid: '<rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />',
-      list: '<line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />',
-      menu: '<line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" />',
-      x: '<line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />',
-      'arrow-left': '<line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />',
-      'arrow-right': '<line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />',
-      'external-link': '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />',
-      'chevron-left': '<polyline points="15 18 9 12 15 6" />',
-      'chevron-right': '<polyline points="9 18 15 12 9 6" />',
-      'chevron-down': '<polyline points="6 9 12 15 18 9" />',
-      'chevron-up': '<polyline points="18 15 12 9 6 15" />',
-      terminal: '<polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />',
-      check: '<polyline points="20 6 9 17 4 12" />',
-      tasks: '<rect x="9" y="3" width="6" height="4" /><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" /><path d="m8.5 14.5 2.5 2.5 4.500-5" />',
-      refresh: '<polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />',
-      'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />',
-      'zoom-in': '<circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" />',
-      'zoom-out': '<circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="8" y1="11" x2="14" y2="11" />',
-      'alert-circle': '<circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />'
-    };
-    return `<svg ${attrs}>${paths[name] || paths.bolt}</svg>`;
-  }
+  const svgLogoMark = BetterMoodleUI.markHtml;
+  const svgIcon = BetterMoodleUI.iconHtml;
 
   // --------------------------------------------------------------------------
   // 1. Storage Abstraction (chrome.storage.local + localStorage fallback)
   // --------------------------------------------------------------------------
-  function loadState() {
-    return new Promise((resolve) => {
-      let localFallback = {};
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) localFallback = JSON.parse(raw);
-      } catch (_) {}
-
-      if (hasChromeStorage) {
-        chrome.storage.local.get(DEFAULT_STATE, (items) => {
-          state = { ...DEFAULT_STATE, ...localFallback, ...items };
-          resolve(state);
-        });
-      } else {
-        state = { ...DEFAULT_STATE, ...localFallback };
-        resolve(state);
-      }
-    });
+  let early = {}; // what another tab changed before this page had read its settings; null once it has
+  async function loadState() {
+    const items = hasChromeStorage ? await chrome.storage.local.get(BetterMoodleState.KEYS) : {};
+    state = BetterMoodleState.complete({ ...items, ...early });
+    early = null;
+    BetterMoodleI18n.use(state.language);
+    BetterMoodleCovers.use(state);
+    useNames();
+    // An older version kept a copy of everything where the site could read it.
+    try { localStorage.removeItem('bm_moodle_settings'); } catch (_) {}
   }
 
+  /** Gives a promise, for whoever loads the page again after it. */
   function saveState(patch) {
     Object.assign(state, patch);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
-
     if (hasChromeStorage) {
-      chrome.storage.local.set(patch);
+      // After an update of the extension this page still has the old one; it goes on working without saving.
+      try { return chrome.storage.local.set(patch).catch((err) => { if (/quota/i.test(err?.message)) showToast(tr('Nem sikerült elmenteni: megtelt a böngésző tárhelye.'), 'alert-circle'); }); } catch (_) {}
     }
   }
 
+  /** The shorter names that the user gave, on Moodle's pages and on what BetterMoodle draws. Without its look, everything is as Moodle has it. */
+  function useNames() {
+    BetterMoodleNames.use(state.overhaulMode ? state : {});
+  }
+
+  /** What the next page needs before anything is drawn (loader.js), so that the old look never flashes up. */
+  function rememberForLoader() {
+    if (isLoginRoute()) return; // whether there will be a loading screen is not decided here
+    if (!state.overhaulMode || !state.loader) {
+      BetterMoodleLoader.remember(null);
+      return;
+    }
+    const { tokens } = BetterMoodleThemes.current(state);
+    BetterMoodleLoader.remember({ root: getWwwroot(), bg: tokens['--bg-canvas'], text: tokens['--text-primary'], fill: tokens['--accent-fill'], style: state.loaderStyle, still: BetterMoodleState.motionOf(state) !== 'teljes', label: tr('Betöltés') });
+  }
+
   if (hasChromeStorage) {
+    const take = (fresh) => {
+      if (early) { Object.assign(early, fresh); return; }
+      const patch = {};
+      for (const [key, value] of Object.entries(fresh)) {
+        // Otherwise this page made the change itself and has shown it already.
+        if (key in state && JSON.stringify(state[key]) !== JSON.stringify(value)) patch[key] = value ?? BetterMoodleState.DEFAULTS[key];
+      }
+      if (Object.keys(patch).length > 0) {
+        Object.assign(state, patch);
+        const repaint = 'theme' in patch || 'look' in patch;
+        BetterMoodleThemes.reveal(() => { showChanges(patch); BetterMoodleSettingsWindow()?.sync(); }, { on: repaint && state.themeReveal && mayMove(), within: document.getElementById('mp-shadow-host')?.shadowRoot });
+      }
+    };
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local') return;
-      let changedVisual = false;
-      let changedDash = false;
-      for (const [k, ch] of Object.entries(changes)) {
-        state[k] = ch.newValue;
-        if ([
-          'overhaulMode', 'uiScheme', 'uiScale', 'theme', 'look', 'customAccent', 'customBg',
-          'wallpaperUrl', 'navStyle', 'courseNavStyle', 'courseNavBg',
-          'cardRadius', 'density', 'hideCompletion'
-        ].includes(k)) {
-          changedVisual = true;
-        }
-        if (['viewMode', 'pinnedCourses', 'overhaulMode', 'cachedDeadlines', 'look'].includes(k)) {
-          changedDash = true;
-        }
-      }
-      if (changedVisual) {
-        applyVisualSettings();
-        syncShadowControls();
-      }
-      if (changedDash) {
-        // The two looks build the task page differently.
-        if (changes.look) document.querySelector('#mp-overhaul-dashboard .mp-tasks')?.remove();
-        renderSidebarCourses();
-        renderDashboardHub();
-      }
+      if (area === 'local') take(Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])));
     });
+    // A page that the browser kept for its back button has not heard of what changed since.
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && state) chrome.storage.local.get(BetterMoodleState.KEYS).then((items) => take(BetterMoodleState.complete(items))).catch(() => {});
+    });
+  }
+
+  // The parts of the page that have to be built again when one of these changes. For the rest a few attributes are enough.
+  const REBUILDS = ['look', 'cachedDeadlines', 'cachedCourses', 'pinnedCourses', 'courseStyles', 'sameCovers', 'updateCheck', 'updateFound', 'updateLeft', 'coverArt', 'coverStyle', 'coverInks', 'coverPacks', 'coverLabels', 'sidebarCounts', 'dashCovers', 'dashCalendar', 'dashDeadlines', 'calendarView', 'toolbarIcon', 'brandIcon', 'brandName'];
+
+  /** Animations that are there for the pleasure of it. */
+  const mayMove = () => state.overhaulMode && BetterMoodleState.motionOf(state) === 'teljes';
+
+  /** Shows changed settings on the page. */
+  function showChanges(patch) {
+    if (['coverArt', 'coverStyle', 'coverInks', 'coverPacks', 'courseStyles'].some((key) => key in patch)) BetterMoodleCovers.use(state);
+    if (['names', 'courseStyles', 'cachedCourses', 'overhaulMode'].some((key) => key in patch)) useNames();
+    applyVisualSettings();
+    if ('calendarView' in patch) activeCalendarView = '';
+    if ('lightbox' in patch) initImageLightbox();
+    if (REBUILDS.some((key) => key in patch)) {
+      // The two looks build the task page differently.
+      if ('look' in patch) document.querySelector('#mp-overhaul-dashboard .mp-tasks')?.remove();
+      renderBrand();
+      renderSidebarCourses();
+      renderDashboardHub();
+      syncGradesHeader();
+      redrawHeaderCover();
+      renameHeader();
+    }
+    rememberForLoader();
+    syncPlugins();
   }
 
   // --------------------------------------------------------------------------
   // 2. Visual Theme & UI Scale Engine
   // --------------------------------------------------------------------------
-  function normalizeTheme(t) {
-    return ['midnight', 'oled', 'catppuccin', 'light'].includes(t) ? t : 'midnight';
-  }
-
   /** The look from before the textbooks, chosen in the developer settings. Its styling is in eredeti.css. */
   function isOriginalLook() {
     return state.look === 'eredeti';
   }
 
   function clampUiScale(val) {
-    const n = Number(val);
-    if (!Number.isFinite(n)) return 100;
-    return Math.min(125, Math.max(85, Math.round(n)));
+    return BetterMoodleState.clamp('uiScale', val);
   }
 
   function isHexColor(str) {
     return /^#[0-9a-fA-F]{6}$/.test(String(str || '').trim());
-  }
-
-  // WCAG relative luminance: pick near-black or white text for a fill colour
-  function readableOn(hex) {
-    const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-    return (1.05 / (lum + 0.05)) >= ((lum + 0.05) / 0.0527) ? '#ffffff' : '#09090b';
-  }
-
-  // Current preset token as #rrggbb, so colour pickers start from the active
-  // theme (e.g. white canvas on the light theme) instead of a hardcoded dark value.
-  function themeHex(token, fallback) {
-    const val = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-    return isHexColor(val) ? val : fallback;
   }
 
   function sanitizeWallpaperUrl(raw) {
@@ -362,6 +288,33 @@
     }
   }
 
+  /** The chosen icon on the browser tab. The site's own is set aside while it is there, and comes back after. */
+  function showTabIcon() {
+    let link = document.querySelector('link[data-mp-owned="tab-icon"]');
+    if (!state.overhaulMode || !state.tabIcon) {
+      link?.remove();
+      document.querySelectorAll('link[data-mp-rel]').forEach((own) => {
+        own.setAttribute('rel', own.dataset.mpRel);
+        delete own.dataset.mpRel;
+      });
+      return;
+    }
+    const href = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(BetterMoodleUI.logo(state.toolbarIcon, 64)))}`;
+    if (link?.getAttribute('href') === href) return;
+    document.querySelectorAll('link[rel~="icon" i]:not([data-mp-owned])').forEach((own) => {
+      own.dataset.mpRel = own.getAttribute('rel');
+      own.removeAttribute('rel');
+    });
+    // A new element each time: a browser may miss a changed address.
+    link?.remove();
+    link = document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/svg+xml';
+    link.setAttribute('data-mp-owned', 'tab-icon');
+    link.setAttribute('href', href);
+    document.head?.append(link);
+  }
+
   // Declared here and not in content.css: an address in a content script's CSS belongs to the page.
   function loadTypeface() {
     if (!hasChromeStorage || document.documentElement.hasAttribute('data-mp-typeface')) return;
@@ -375,19 +328,72 @@
     }
   }
 
+  /** The pattern and the picture behind the page, in a layer of its own so that the picture can be blurred. */
+  function showBackground(tokens) {
+    const body = document.body;
+    const wallpaper = state.wallpaperData || sanitizeWallpaperUrl(state.wallpaperUrl);
+    const pattern = BetterMoodleUI.pattern(state.pattern, state.patternStrength);
+    const on = state.overhaulMode && Boolean(wallpaper || pattern['background-image']);
+    let layer = document.getElementById('mp-background');
+    body.classList.toggle('mp-has-background', on);
+    if (!on) {
+      layer?.remove();
+      return;
+    }
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'mp-background';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.append(document.createElement('i'), document.createElement('i'));
+      body.prepend(layer);
+    }
+    const [picture, veil] = layer.children;
+    const blur = BetterMoodleState.clamp('wallpaperBlur', state.wallpaperBlur);
+    picture.style.cssText = wallpaper ? `background-image: url("${wallpaper}"); inset: ${-2 * blur}px; ${blur ? `filter: blur(${blur}px);` : ''}` : '';
+    const dim = BetterMoodleState.clamp('wallpaperDim', state.wallpaperDim);
+    veil.style.cssText = `background-color: color-mix(in srgb, ${tokens['--bg-canvas']} ${wallpaper ? dim : 100}%, transparent);`;
+    for (const [name, value] of Object.entries(pattern)) veil.style.setProperty(name, value);
+  }
+
   function applyVisualSettings() {
     loadTypeface();
     const html = document.documentElement;
     const body = document.body;
-    const activeTheme = normalizeTheme(state.theme);
+    const { theme, tokens, changed } = BetterMoodleThemes.current(state);
     const uiScale = clampUiScale(state.uiScale);
-    const courseNavStyle = ['icons', 'both', 'text'].includes(state.courseNavStyle) ? state.courseNavStyle : 'icons';
+    const courseNavStyle = state.courseNavStyle === 'auto' && isOriginalLook() ? 'icons' : state.courseNavStyle;
 
     html.setAttribute('data-mp-active', 'true');
-    html.setAttribute('data-mp-theme', activeTheme);
+    // The first four themes are in content.css. Any other is one of those with its own colours written over it.
+    html.setAttribute('data-mp-theme', theme.base ? theme.id : theme.dark ? 'midnight' : 'light');
+    if (theme.base && !changed) {
+      BetterMoodleThemes.clear(html);
+    } else {
+      BetterMoodleThemes.apply(html, tokens);
+    }
+    const inline = (name, value) => (value ? html.style.setProperty(name, value) : html.style.removeProperty(name));
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+    inline('--mp-text-rgb', !theme.base && rgb(tokens['--text-primary']));
+    inline('--mp-surface-rgb', !theme.base && rgb(tokens['--bg-surface']));
+    html.setAttribute('data-mp-motion', BetterMoodleState.motionOf(state));
+    html.toggleAttribute('data-mp-open-books', state.bookOpen);
+    html.setAttribute('data-mp-spacing', state.spacing);
+    html.setAttribute('data-mp-width', state.contentWidth);
+    html.toggleAttribute('data-mp-underline', state.underlineLinks);
+    html.toggleAttribute('data-mp-strong-focus', state.strongFocus);
+    html.toggleAttribute('data-mp-no-buttons', !state.materialButtons);
+    html.toggleAttribute('data-mp-no-preview', !state.taskPreview);
+    html.toggleAttribute('data-mp-no-sidebar-covers', !state.sidebarCovers);
+    inline('--font-sans', BetterMoodleUI.FONTS[state.font]);
+    inline('--mp-sidebar-width', state.sidebarWidth !== 250 && `${BetterMoodleState.clamp('sidebarWidth', state.sidebarWidth)}px`);
+    BetterMoodleCovers.inksOf(state.coverInks).forEach(([ground, , , , dark], i) => {
+      inline(`--bm-ink-${i}`, state.coverInks !== 'tankonyv' && ground);
+      inline(`--bm-on-ink-${i}`, state.coverInks !== 'tankonyv' && BetterMoodleThemes.readableOn(ground) === '#ffffff' ? '#ffffff' : state.coverInks !== 'tankonyv' && dark);
+    });
     html.setAttribute('data-mp-look', isOriginalLook() ? 'eredeti' : 'tankonyv');
     body.classList.toggle('mp-overhaul-active', Boolean(state.overhaulMode));
     syncDarkReaderLock(Boolean(state.overhaulMode));
+    showTabIcon();
     body.setAttribute('data-mp-nav', state.navStyle || 'sidebar');
     body.setAttribute('data-mp-density', state.density || 'normal');
     body.setAttribute('data-mp-hide-completion', String(Boolean(state.hideCompletion)));
@@ -400,47 +406,15 @@
     html.style.setProperty('--mp-ui-scale', String(uiScale / 100));
     html.setAttribute('data-mp-scaled', String(uiScale !== 100));
 
-    if (isHexColor(state.customAccent)) {
-      html.style.setProperty('--mp-accent', state.customAccent);
-      html.style.setProperty('--accent', state.customAccent);
-      // Text on accent fills must stay readable for any picked colour
-      html.style.setProperty('--accent-fg', readableOn(state.customAccent));
-      html.style.setProperty('--mp-accent-fill', state.customAccent);
-    } else {
-      html.style.removeProperty('--mp-accent');
-      html.style.removeProperty('--accent');
-      html.style.removeProperty('--accent-fg');
-      html.style.removeProperty('--mp-accent-fill');
-    }
-
-    if (state.customBg) {
-      html.style.setProperty('--mp-bg', state.customBg);
-      html.style.setProperty('--bg-canvas', state.customBg);
-    } else {
-      html.style.removeProperty('--mp-bg');
-      html.style.removeProperty('--bg-canvas');
-    }
-
     if (isHexColor(state.courseNavBg)) {
       html.style.setProperty('--mp-course-nav-bg', state.courseNavBg.trim());
     } else {
       html.style.removeProperty('--mp-course-nav-bg');
     }
 
-    const wallpaper = sanitizeWallpaperUrl(state.wallpaperUrl);
-    if (state.overhaulMode && wallpaper) {
-      body.classList.add('mp-has-wallpaper');
-      body.style.setProperty(
-        'background-image',
-        `linear-gradient(var(--mp-wallpaper-scrim), var(--mp-wallpaper-scrim)), url("${wallpaper}")`,
-        'important'
-      );
-    } else {
-      body.classList.remove('mp-has-wallpaper');
-      body.style.removeProperty('background-image');
-    }
+    showBackground(tokens);
 
-    const shellIds = ['mp-sidebar', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header'];
+    const shellIds = ['mp-sidebar', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf'];
     shellIds.forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.classList.toggle('mp-hidden', !state.overhaulMode);
@@ -452,7 +426,11 @@
 
     if (state.overhaulMode) {
       enhanceCourseSecondaryNav();
+    } else {
+      setMenu(false, false);
     }
+    showNoticeCount();
+    showShortcutHints();
     syncTopRightTriggerPosition();
     queueTriggerSync();
   }
@@ -460,13 +438,14 @@
   // Shadow UI follows the page preset (accent, surfaces) unless the user forces
   // a dark/light extension scheme; native controls follow via color-scheme.
   function applyShadowHostScheme(host) {
-    const explicit = state.uiScheme === 'light' || state.uiScheme === 'dark' ? state.uiScheme : '';
+    // The button of the settings stands on the page itself, so it goes with the page.
+    const explicit = host !== triggerHost && ['light', 'dark'].includes(state.uiScheme) ? state.uiScheme : '';
     if (explicit) {
       host.setAttribute('data-ui-scheme', explicit);
     } else {
       host.removeAttribute('data-ui-scheme');
     }
-    const effective = explicit || (normalizeTheme(state.theme) === 'light' ? 'light' : 'dark');
+    const effective = explicit || (BetterMoodleThemes.current(state).theme.dark ? 'dark' : 'light');
     host.style.setProperty('color-scheme', effective);
     host.toggleAttribute('data-original', isOriginalLook());
     pinShadowPalette(host, explicit, effective);
@@ -477,48 +456,28 @@
   // extensions break that and the drawer turned transparent). Page preset values
   // win; built-in palettes fill gaps and supply an explicitly forced scheme.
   const SHADOW_PALETTES = {
-    tankonyv: {
-      dark: {
-        '--bg-canvas': '#0c2b29', '--bg-surface': '#133b38', '--bg-elevated': '#194440', '--bg-hover': '#1f514c',
-        '--text-primary': '#edf6f4', '--text-secondary': '#aac8c3', '--text-muted': '#a3c2bd',
-        '--border-subtle': '#23524d', '--border-strong': '#6b9a93',
-        '--success': '#7fe0ae', '--warning': '#ffb86b', '--danger': '#ffafa6',
-        '--bg-shell': '#082120', '--text-shell': '#eaf5f2'
-      },
-      light: {
-        '--bg-canvas': '#f1f4f3', '--bg-surface': '#ffffff', '--bg-elevated': '#e8eeec', '--bg-hover': '#cfe6df',
-        '--text-primary': '#0f2a28', '--text-secondary': '#47625e', '--text-muted': '#4e6a66',
-        '--border-subtle': '#d2ddda', '--border-strong': '#748f8a',
-        '--success': '#0b7048', '--warning': '#8a5300', '--danger': '#b3261e',
-        '--bg-shell': '#0e4a44', '--text-shell': '#eaf5f2'
-      }
+    dark: {
+      '--bg-canvas': '#09090b', '--bg-surface': '#121215', '--bg-elevated': '#18181c', '--bg-hover': '#222228',
+      '--text-primary': '#f4f4f5', '--text-secondary': '#a1a1aa', '--text-muted': '#85858f',
+      '--border-subtle': 'rgba(255, 255, 255, 0.08)', '--border-strong': 'rgba(255, 255, 255, 0.16)',
+      '--success': '#34c796', '--warning': '#f5ae3d', '--danger': '#f87171'
     },
-    eredeti: {
-      dark: {
-        '--bg-canvas': '#09090b', '--bg-surface': '#121215', '--bg-elevated': '#18181c', '--bg-hover': '#222228',
-        '--text-primary': '#f4f4f5', '--text-secondary': '#a1a1aa', '--text-muted': '#85858f',
-        '--border-subtle': 'rgba(255, 255, 255, 0.08)', '--border-strong': 'rgba(255, 255, 255, 0.16)',
-        '--success': '#34c796', '--warning': '#f5ae3d', '--danger': '#f87171',
-        '--bg-shell': '#09090b', '--text-shell': '#f4f4f5'
-      },
-      light: {
-        '--bg-canvas': '#f4f4f5', '--bg-surface': '#ffffff', '--bg-elevated': '#f8f8fa', '--bg-hover': '#efeff2',
-        '--text-primary': '#18181b', '--text-secondary': '#52525b', '--text-muted': '#6b6b75',
-        '--border-subtle': '#e4e4e7', '--border-strong': '#d4d4d8',
-        '--success': '#047857', '--warning': '#b45309', '--danger': '#dc2626',
-        '--bg-shell': '#f4f4f5', '--text-shell': '#18181b'
-      }
+    light: {
+      '--bg-canvas': '#f4f4f5', '--bg-surface': '#ffffff', '--bg-elevated': '#f8f8fa', '--bg-hover': '#efeff2',
+      '--text-primary': '#18181b', '--text-secondary': '#52525b', '--text-muted': '#6b6b75',
+      '--border-subtle': '#e4e4e7', '--border-strong': '#d4d4d8',
+      '--success': '#047857', '--warning': '#b45309', '--danger': '#c81e1e'
     }
   };
   const SHADOW_ACCENT_TOKENS = {
-    '--accent': '#f6c445', '--accent-fg': '#0f2a28', '--mp-accent-fill': '#f6c445',
+    '--accent': '#6ca8ff', '--accent-fg': '#ffffff', '--mp-accent-fill': '#2563eb',
     '--mp-radius': '12px', '--mp-radius-inner': '8px', '--mp-radius-small': '4px'
   };
 
   function pinShadowPalette(host, explicit, effective) {
     if (!host) return;
     const page = getComputedStyle(document.documentElement);
-    const palette = SHADOW_PALETTES[isOriginalLook() ? 'eredeti' : 'tankonyv'][effective];
+    const palette = SHADOW_PALETTES[effective];
     Object.entries(palette).forEach(([token, fallback]) => {
       const pageVal = page.getPropertyValue(token).trim();
       host.style.setProperty(token, explicit ? fallback : (pageVal || fallback));
@@ -533,25 +492,25 @@
     const href = (link.getAttribute('href') || '').toLowerCase();
     const label = (link.dataset.mpLabel || link.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-    if (key === 'coursehome' || href.includes('/course/view.php') || /^(kurzus|course|főoldal)$/i.test(label)) {
+    if (key === 'coursehome' || href.includes('/course/view.php') || /^(kurzus|course|kurs|főoldal)$/i.test(label)) {
       return { icon: 'book', key: 'coursehome' };
     }
-    if (key === 'participants' || /(?<!report)\/user\/index\.php/.test(href) || label.includes('résztvev') || label.includes('participant')) {
+    if (key === 'participants' || /(?<!report)\/user\/index\.php/.test(href) || label.includes('résztvev') || label.includes('participant') || label.includes('teilnehm')) {
       return { icon: 'users', key: 'participants' };
     }
-    if (key === 'grades' || href.includes('/grade/report/') || label.includes('értékelés') || label.includes('grade')) {
+    if (key === 'grades' || href.includes('/grade/report/') || label.includes('értékelés') || label.includes('grade') || label.includes('bewertung')) {
       return { icon: 'grades', key: 'grades' };
     }
-    if (key === 'activities' || href.includes('/course/overview.php') || href.includes('/course/resources.php') || label.includes('tevékenység') || label.includes('activit')) {
+    if (key === 'activities' || href.includes('/course/overview.php') || href.includes('/course/resources.php') || label.includes('tevékenység') || label.includes('activit') || label.includes('aktivität')) {
       return { icon: 'activities', key: 'activities' };
     }
-    if (key === 'competencies' || href.includes('coursecompetencies.php') || href.includes('/admin/tool/lp/') || label.includes('készség') || label.includes('kompetenc') || label.includes('competenc')) {
+    if (key === 'competencies' || href.includes('coursecompetencies.php') || href.includes('/admin/tool/lp/') || label.includes('készség') || label.includes('kompetenc') || label.includes('kompetenz') || label.includes('competenc')) {
       return { icon: 'competencies', key: 'competencies' };
     }
-    if (key === 'badges' || href.includes('/badges/') || label.includes('jelvény') || label.includes('badge')) {
+    if (key === 'badges' || href.includes('/badges/') || label.includes('jelvény') || label.includes('badge') || label.includes('auszeichnung')) {
       return { icon: 'star', key: 'badges' };
     }
-    if (key === 'editsettings' || href.includes('/course/edit.php') || label.includes('beállítás') || label.includes('setting')) {
+    if (key === 'editsettings' || href.includes('/course/edit.php') || label.includes('beállítás') || label.includes('setting') || label.includes('einstellung')) {
       return { icon: 'sliders', key: 'settings' };
     }
     return { icon: 'compass', key: 'other' };
@@ -591,13 +550,14 @@
     if (triggerHost) return triggerHost;
     triggerHost = document.createElement('span');
     triggerHost.id = 'mp-trigger-host';
-    const root = triggerHost.attachShadow({ mode: 'open' });
+    const root = triggerRoot = triggerHost.attachShadow({ mode: 'closed' });
     root.innerHTML = `
       <style>
         :host {
           all: initial;
           font-family: "BM Gabarito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           display: inline-flex;
+          gap: 8px;
         }
         button {
           display: inline-flex;
@@ -622,22 +582,40 @@
         button:hover { background: var(--bg-hover); }
         button:active { transform: scale(0.97); }
         button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        /* The top bar is dark in every theme, and short of room on a phone. */
-        :host([data-on-shell]) button { padding: 0 11px; gap: 6px; }
-        :host([data-on-shell]) button { border-color: color-mix(in srgb, var(--text-shell) 50%, var(--bg-shell)); color: var(--text-shell); }
-        :host([data-on-shell]) button:hover { background: color-mix(in srgb, var(--text-shell) 13%, var(--bg-shell)); }
-        :host([data-on-shell]) button:focus-visible { outline-color: var(--text-shell); }
+        button[hidden] { display: none; }
+        #mp-top-bell { min-width: 38px; padding: 0 10px; }
+        #mp-top-bell b { min-width: 21px; box-sizing: border-box; padding: 4px 6px; margin-right: -3px; border-radius: 11px; background: var(--mp-accent-fill); color: var(--accent-fg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+        #mp-top-bell b:empty { display: none; }
+        /* The top bar is short of room on a phone. */
+        :host([data-in-bar]) { gap: 6px; }
+        :host([data-in-bar]) button { padding: 0 11px; gap: 6px; }
+        button { position: relative; }
+        @media (max-width: 700px), (pointer: coarse) { button::after { content: ""; position: absolute; inset: -4px; } }
+        /* Next to the buttons of a video there is only room for the icon. */
+        @media (max-width: 600px) { :host([data-in-cinema]) button { width: 38px; padding: 0; } :host([data-in-cinema]) span { display: none; } }
+        :host([data-in-cinema]) #mp-top-bell { display: none; }
         :host([data-slot="fixed"]) button:not(:hover) { background: var(--bg-surface); }
         :host([data-original]) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
         :host([data-original]) button { gap: 6px; height: 32px; padding: 0 12px; font-size: 13px; }
+        :host([data-original]) #mp-top-bell { min-width: 32px; padding: 0 8px; }
+        :host([data-original]) #mp-top-bell b { padding: 3px 5px; min-width: 18px; font-size: 11px; }
+        /* On a phone the number sits on the corner of the bell. */
+        @media (max-width: 560px) {
+          #mp-top-bell { width: 38px; padding: 0; }
+          #mp-top-bell b, :host([data-original]) #mp-top-bell b { position: absolute; top: -6px; right: -5px; min-width: 18px; margin: 0; padding: 3px 5px; font-size: 12px; }
+        }
       </style>
-      <button type="button" id="mp-top-cust-btn" title="Megjelenés testreszabása (Alt+Shift+K)" aria-label="Testreszabás" aria-expanded="false">
+      <button type="button" id="mp-top-bell" aria-haspopup="dialog" hidden>${svgIcon('bell', 16)}<b></b></button>
+      <button type="button" id="mp-top-cust-btn" aria-label="${tr('Testreszabás')}" aria-haspopup="dialog">
         ${svgIcon('sliders', 13)}
-        <span>Testreszabás</span>
+        <span>${tr('Testreszabás')}</span>
       </button>
     `;
-    root.getElementById('mp-top-cust-btn').addEventListener('click', () => toggleCustomizer());
+    root.getElementById('mp-top-cust-btn').addEventListener('click', () => toggleSettings());
+    root.getElementById('mp-top-bell').addEventListener('click', (e) => openNotices(e.currentTarget));
     applyShadowHostScheme(triggerHost);
+    showShortcutHints();
+    showNoticeCount();
     return triggerHost;
   }
 
@@ -668,7 +646,8 @@
 
     if (slot) {
       if (host.parentNode !== slot) slot.appendChild(host);
-      host.toggleAttribute('data-on-shell', !isOriginalLook() && Boolean(slot.closest('#mp-mobile-topbar')));
+      host.toggleAttribute('data-in-bar', !isOriginalLook() && Boolean(slot.closest('#mp-mobile-topbar')));
+      host.toggleAttribute('data-in-cinema', !isOriginalLook() && slot.id === 'mp-cinema-header');
       host.removeAttribute('data-slot');
       bar?.removeAttribute('data-slot');
       return;
@@ -676,7 +655,8 @@
 
     if (!bar) return;
     if (host.parentNode !== bar) bar.appendChild(host);
-    host.removeAttribute('data-on-shell');
+    host.removeAttribute('data-in-bar');
+    host.removeAttribute('data-in-cinema');
     host.setAttribute('data-slot', 'fixed');
     bar.setAttribute('data-slot', isLoginRoute() ? 'top-right' : (state.overhaulMode ? 'bottom-right' : 'bottom-left'));
   }
@@ -687,64 +667,6 @@
     requestAnimationFrame(() => {
       triggerSyncQueued = false;
       syncTopRightTriggerPosition();
-    });
-  }
-
-  function syncShadowControls() {
-    if (!shadowRoot) return;
-    const schemeSel = shadowRoot.getElementById('mp-cust-uischeme');
-    if (schemeSel) schemeSel.value = state.uiScheme || 'auto';
-
-    const navSel = shadowRoot.getElementById('mp-cust-nav');
-    if (navSel) navSel.value = state.navStyle || 'sidebar';
-
-    const densitySel = shadowRoot.getElementById('mp-cust-density');
-    if (densitySel) densitySel.value = state.density || 'normal';
-
-    const courseNavStyle = ['icons', 'both', 'text'].includes(state.courseNavStyle) ? state.courseNavStyle : 'icons';
-    shadowRoot.querySelectorAll('.mp-cnav-seg-btn').forEach((btn) => {
-      const active = btn.dataset.cnavStyle === courseNavStyle;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    const cnavPicker = shadowRoot.getElementById('mp-cust-cnav-bg');
-    const cnavHex = shadowRoot.getElementById('mp-cust-cnav-bg-hex');
-    if (cnavPicker) cnavPicker.value = isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#133b38');
-    if (cnavHex) cnavHex.value = state.courseNavBg || '';
-
-    const accentPicker = shadowRoot.getElementById('mp-cust-accent');
-    if (accentPicker) accentPicker.value = isHexColor(state.customAccent) ? state.customAccent : themeHex('--accent', '#f6c445');
-    const bgPicker = shadowRoot.getElementById('mp-cust-bg');
-    if (bgPicker) bgPicker.value = isHexColor(state.customBg) ? state.customBg : themeHex('--bg-canvas', '#0c2b29');
-
-    const overhaulCb = shadowRoot.getElementById('mp-cust-overhaul');
-    if (overhaulCb) overhaulCb.checked = Boolean(state.overhaulMode);
-
-    const unwrapCb = shadowRoot.getElementById('mp-cust-unwrap');
-    if (unwrapCb) unwrapCb.checked = Boolean(state.autoUnwrap);
-
-    const hideCompCb = shadowRoot.getElementById('mp-cust-hidecomp');
-    if (hideCompCb) hideCompCb.checked = Boolean(state.hideCompletion);
-
-    const scale = clampUiScale(state.uiScale);
-    const scaleVal = shadowRoot.getElementById('mp-scale-val');
-    if (scaleVal) scaleVal.textContent = `${scale}%`;
-
-    const radiusInput = shadowRoot.getElementById('mp-cust-radius');
-    const radiusVal = shadowRoot.getElementById('mp-radius-val');
-    if (radiusInput && radiusVal) {
-      const r = Math.min(16, Math.max(0, Number(state.cardRadius ?? 12)));
-      radiusInput.value = String(r);
-      radiusVal.textContent = String(r);
-    }
-
-    const activeTheme = normalizeTheme(state.theme);
-    shadowRoot.querySelectorAll('.mp-theme-card').forEach((btn) => {
-      const [bg, accent] = THEME_SWATCHES[isOriginalLook() ? 'eredeti' : 'tankonyv'][btn.dataset.themeId];
-      btn.querySelector('.mp-theme-swatch').style.background = bg;
-      btn.querySelector('.mp-theme-swatch-dot').style.background = accent;
-      btn.classList.toggle('active', btn.dataset.themeId === activeTheme);
     });
   }
 
@@ -850,11 +772,11 @@
               deadlinesKnown = true;
               deadlines = dRes.data.events.map((e) => ({
                 id: String(e.id),
-                name: eventName(e) || 'Feladat',
+                name: eventName(e) || tr('Feladat'),
                 courseId: String(e.course?.id || ''),
                 courseName: htmlToText(e.course?.fullname),
                 url: e.url || e.action?.url || '#',
-                actionName: e.action?.name || 'Megnyitás',
+                actionName: e.action?.name || tr('Megnyitás'),
                 actionUrl: e.action?.url || e.url || '#',
                 timesort: e.timesort || 0
               }));
@@ -878,10 +800,10 @@
       document.querySelectorAll('.block_calendar_upcoming .event a[href*="/mod/"], [data-region="event-list-item"] a[href*="/mod/"]').forEach((a, idx) => {
         deadlines.push({
           id: `dom-${idx}`,
-          name: a.textContent.trim(),
+          name: textOf(a).trim(),
           courseName: '',
           url: a.href,
-          actionName: 'Megnyitás',
+          actionName: tr('Megnyitás'),
           actionUrl: a.href,
           timesort: 0
         });
@@ -894,10 +816,12 @@
     if (deadlinesKnown || deadlines.length > 0) patch.cachedDeadlines = deadlines;
     if (Object.keys(patch).length > 0) {
       saveState(patch);
+      useNames();
     }
 
     renderSidebarCourses();
     renderDashboardHub();
+    pluginEvent('courses');
   }
 
   function harvestDomCourses(existingList = []) {
@@ -907,7 +831,7 @@
       if (a.closest('#mp-sidebar, #mp-overhaul-dashboard, #mp-mobile-topbar, #mp-course-hero, .secondary-navigation')) return;
       const href = a.href;
       const m = href.match(/[?&]id=(\d+)/);
-      const text = a.textContent.replace(/\s+/g, ' ').trim();
+      const text = textOf(a).replace(/\s+/g, ' ').trim();
       if (m && text && !merged.has(String(m[1]))) {
         merged.set(String(m[1]), {
           id: String(m[1]),
@@ -936,7 +860,7 @@
     applyShadowHostScheme(host);
     document.body.appendChild(host);
 
-    shadowRoot = host.attachShadow({ mode: 'open' });
+    shadowRoot = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = getShadowStyles();
     shadowRoot.appendChild(style);
@@ -945,11 +869,11 @@
     container.id = 'mp-shadow-root';
     container.innerHTML = `
       <div id="mp-top-right-bar"></div>
-      <aside id="mp-customizer-drawer" role="dialog" aria-label="Testreszabás" aria-hidden="true" inert></aside>
       <div id="mp-modal-root"></div>
       <div id="mp-toast-container" aria-live="polite"></div>
     `;
     shadowRoot.appendChild(container);
+    BetterMoodleNames.watch(shadowRoot);
     return shadowRoot;
   }
 
@@ -1061,282 +985,6 @@
         display: flex;
         bottom: 16px;
         left: 16px;
-      }
-
-      /* Customizer Drawer */
-      #mp-customizer-drawer {
-        position: fixed;
-        top: 0;
-        right: 0;
-        width: 340px;
-        max-width: 92vw;
-        height: 100vh;
-        background: var(--bg-surface);
-        border-left: 1px solid var(--border-strong);
-        z-index: 2147483005;
-        display: flex;
-        flex-direction: column;
-        transform: translateX(102%);
-        transition: transform 180ms ease-out;
-        color: var(--text-primary);
-      }
-      #mp-customizer-drawer.open {
-        transform: translateX(0);
-      }
-
-      .mp-drawer-hdr {
-        padding: 12px 16px;
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .mp-drawer-hdr h3 {
-        font-size: 16.5px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .mp-drawer-body {
-        flex: 1;
-        overflow-y: auto;
-        scrollbar-color: var(--border-strong) transparent;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-      }
-      .mp-cust-group {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .mp-cust-label {
-        font-size: 14.5px;
-        font-weight: 600;
-        color: var(--text-secondary);
-      }
-      .mp-theme-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
-      }
-      .mp-theme-card {
-        min-height: 36px;
-        padding: 0 10px;
-        border-radius: var(--radius-inner);
-        border: 1px solid var(--border-strong);
-        background: transparent;
-        color: var(--text-primary);
-        font-size: 14.5px;
-        font-weight: 600;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        transition: border-color 120ms ease-out, background-color 120ms ease-out, transform 60ms ease-out;
-      }
-      .mp-theme-card:hover {
-        background: var(--bg-hover);
-      }
-      .mp-theme-card:active {
-        transform: scale(0.97);
-      }
-      .mp-theme-card.active {
-        border-color: var(--accent);
-        box-shadow: inset 0 0 0 1px var(--accent);
-      }
-      .mp-theme-swatch {
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        border: 1px solid var(--border-strong);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .mp-theme-swatch-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-      }
-
-      .mp-cust-group-box {
-        background: var(--bg-elevated);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-outer);
-        overflow: hidden;
-      }
-      .mp-cust-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        min-height: 44px;
-        padding: 6px 12px;
-        font-size: 14.5px;
-      }
-      .mp-cust-row + .mp-cust-row {
-        border-top: 1px solid var(--border-subtle);
-      }
-      .mp-cust-input,
-      .mp-cust-select {
-        background: var(--bg-surface);
-        color: var(--text-primary);
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-inner);
-        height: 30px;
-        padding: 0 8px;
-        font-size: 14.5px;
-      }
-      .mp-cust-controls {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .mp-cust-controls .mp-btn:not(.mp-btn-icon) {
-        height: 30px;
-        padding: 0 10px;
-      }
-      input[type="range"] {
-        width: 120px;
-        accent-color: var(--accent);
-      }
-      input[type="color"] {
-        appearance: none;
-        width: 30px;
-        height: 30px;
-        padding: 3px;
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-inner);
-        background: var(--bg-surface);
-        cursor: pointer;
-      }
-      input[type="color"]::-webkit-color-swatch-wrapper {
-        padding: 0;
-      }
-      input[type="color"]::-webkit-color-swatch,
-      input[type="color"]::-moz-color-swatch {
-        border: none;
-        border-radius: var(--mp-radius-small, 4px);
-      }
-      /* A checkbox that looks like the switches of the popup and the app */
-      input[type="checkbox"] {
-        appearance: none;
-        flex-shrink: 0;
-        width: 36px;
-        height: 20px;
-        border: 1px solid var(--border-strong);
-        border-radius: 99px;
-        background: radial-gradient(circle, var(--text-secondary) 6.5px, transparent 7px) no-repeat left 1px center / 18px 18px var(--bg-surface);
-        cursor: pointer;
-        transition: background-position 120ms ease-out, background-color 120ms ease-out;
-      }
-      input[type="checkbox"]:checked {
-        border-color: var(--mp-accent-fill, var(--accent));
-        background-color: var(--mp-accent-fill, var(--accent));
-        background-image: radial-gradient(circle, var(--accent-fg) 6.5px, transparent 7px);
-        background-position: right 1px center;
-      }
-
-      .mp-scale-stepper {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .mp-scale-pill {
-        min-width: 48px;
-        height: 28px;
-        padding: 0 6px;
-        border-radius: var(--radius-inner);
-        border: 1px solid var(--border-subtle);
-        background: var(--bg-surface);
-        color: var(--text-primary);
-        font-size: 13.5px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-
-      /* Drawer sections keep their natural height inside the scrolling flex
-         column; otherwise overflow:hidden blocks (the <details>) collapse to 0
-         min-height and an opened section is clipped back to its summary. */
-      .mp-drawer-body > * {
-        flex-shrink: 0;
-      }
-      .mp-cust-advanced {
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-outer);
-        background: var(--bg-elevated);
-        overflow: hidden;
-      }
-      .mp-cust-advanced summary {
-        padding: 12px;
-        font-size: 14.5px;
-        font-weight: 600;
-        color: var(--text-secondary);
-        cursor: pointer;
-        user-select: none;
-        list-style: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .mp-cust-advanced summary:hover {
-        color: var(--text-primary);
-      }
-      .mp-cust-advanced[open] summary {
-        border-bottom: 1px solid var(--border-subtle);
-      }
-      .mp-cust-advanced summary::-webkit-details-marker {
-        display: none;
-      }
-      .mp-cust-advanced summary svg {
-        transition: transform 140ms ease-out;
-      }
-      .mp-cust-advanced[open] summary svg {
-        transform: rotate(180deg);
-      }
-      .mp-seg-group {
-        display: inline-flex;
-        align-items: center;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-inner);
-        padding: 2px;
-        gap: 2px;
-      }
-      .mp-seg-btn {
-        border: none;
-        background: transparent;
-        color: var(--text-secondary);
-        font-size: 13px;
-        font-weight: 600;
-        height: 24px;
-        padding: 0 6px;
-        border-radius: calc(var(--radius-inner) - 2px);
-        cursor: pointer;
-        transition: background-color 120ms ease-out, color 120ms ease-out, transform 60ms ease-out;
-      }
-      .mp-seg-btn:hover {
-        color: var(--text-primary);
-      }
-      .mp-seg-btn:active {
-        transform: scale(0.97);
-      }
-      .mp-seg-btn.active {
-        background: var(--mp-accent-fill, var(--accent));
-        color: var(--accent-fg);
-      }
-      .mp-drawer-ftr {
-        padding: 12px 16px;
-        border-top: 1px solid var(--border-subtle);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
       }
 
       /* Lightbox & Modals inside Shadow DOM */
@@ -1452,10 +1100,8 @@
         font-size: 13px;
         --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       }
-      :host([data-original]) :is(.mp-btn, .mp-cust-label, .mp-theme-card, .mp-cust-row, .mp-cust-input, .mp-cust-select, .mp-cust-advanced summary, .mp-toast) { font-size: 13px; }
-      :host([data-original]) :is(.mp-drawer-hdr, .mp-modal-header) h3 { font-size: 15px; }
-      :host([data-original]) .mp-scale-pill { font-size: 12px; }
-      :host([data-original]) .mp-seg-btn { padding: 0 8px; font-size: 12px; }
+      :host([data-original]) :is(.mp-btn, .mp-toast) { font-size: 13px; }
+      :host([data-original]) .mp-modal-header h3 { font-size: 15px; }
       :host([data-original]) :is(kbd, .mp-cmd-box) { font-size: 11px; }
       :host([data-original]) .mp-btn-primary:hover { opacity: 1; filter: brightness(1.08); }
     `;
@@ -1473,7 +1119,6 @@
       buildSidebarAndTopbar();
     }
 
-    buildCustomizerDrawer();
     syncTopRightTriggerPosition();
   }
 
@@ -1491,23 +1136,21 @@
       topbar.id = 'mp-mobile-topbar';
       topbar.innerHTML = `
         <div class="mp-topbar-left">
-          <button type="button" class="mp-btn" id="mp-hamburger-btn" aria-label="Menü">${svgIcon('menu', 14)}</button>
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-brand-left" title="BetterMoodle Irányítópult">
+          <button type="button" class="mp-btn" id="mp-hamburger-btn" aria-label="${tr('Menü')}" aria-controls="mp-sidebar" aria-expanded="false">${svgIcon('menu', 14)}</button>
+          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-brand-left" title="${tr('BetterMoodle Irányítópult')}">
             <span class="mp-brand-logo" aria-hidden="true">${svgLogoMark(15)}</span>
             <span class="mp-brand-title">BetterMoodle</span>
           </a>
         </div>
         <div class="mp-topbar-links">
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-btn">${svgIcon('home', 14)}<span>Irányítópult</span></a>
-          <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-btn">${svgIcon('tasks', 13)}<span>Feladatok</span></a>
-          <button type="button" class="mp-btn" id="mp-topbar-logout-btn" title="Kijelentkezés" aria-label="Kijelentkezés">${svgIcon('log-out', 14)}<span>Kijelentkezés</span></button>
+          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-btn">${svgIcon('home', 14)}<span>${tr('Irányítópult')}</span></a>
+          <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-btn">${svgIcon('tasks', 13)}<span>${tr('Feladatok')}</span></a>
+          <button type="button" class="mp-btn" id="mp-topbar-logout-btn" title="${tr('Kijelentkezés')}" aria-label="${tr('Kijelentkezés')}">${svgIcon('log-out', 14)}<span>${tr('Kijelentkezés')}</span></button>
         </div>
       `;
       document.body.appendChild(topbar);
 
-      topbar.querySelector('#mp-hamburger-btn').addEventListener('click', () => {
-        document.getElementById('mp-sidebar')?.classList.toggle('mp-sidebar-open');
-      });
+      topbar.querySelector('#mp-hamburger-btn').addEventListener('click', () => setMenu(!menuIsOpen()));
       topbar.querySelector('#mp-topbar-logout-btn').addEventListener('click', performSignOut);
     }
 
@@ -1523,31 +1166,78 @@
               <span class="mp-brand-sub" title="${escapeAttr(hostDomain)}">${escapeHtml(hostDomain)}</span>
             </div>
           </a>
-          <button type="button" class="mp-btn" id="mp-sb-close-mobile" aria-label="Menü bezárása" style="display:none;">${svgIcon('x', 13)}</button>
+          <button type="button" class="mp-btn" id="mp-sb-close-mobile" aria-label="${tr('Menü bezárása')}">${svgIcon('x', 16)}</button>
         </div>
-        <nav class="mp-sidebar-nav" aria-label="Fő navigáció">
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-nav-link" data-mp-view="dashboard">${svgIcon('home', 16)}<span>Irányítópult</span></a>
-          <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-nav-link" data-mp-view="tasks" title="Minden kurzus feladatai egy helyen">${svgIcon('tasks', 16)}<span>Feladatok</span></a>
+        <nav class="mp-sidebar-nav" aria-label="${tr('Fő navigáció')}">
+          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-nav-link" data-mp-view="dashboard">${svgIcon('home', 16)}<span>${tr('Irányítópult')}</span></a>
+          <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-nav-link" data-mp-view="tasks" title="${tr('Minden kurzus feladatai egy helyen')}">${svgIcon('tasks', 16)}<span>${tr('Feladatok')}</span></a>
+          <button type="button" class="mp-nav-link" id="mp-sb-notices" aria-haspopup="dialog" hidden>${svgIcon('bell', 16)}<span>${tr('Értesítések')}</span><b class="mp-sb-count"></b></button>
         </nav>
         <div class="mp-sidebar-courses-hdr">
-          <span>Kurzusaim</span>
+          <span>${tr('Kurzusaim')}</span>
           <span id="mp-sb-course-count">0</span>
         </div>
         <div class="mp-sidebar-courses" id="mp-sidebar-courses"></div>
         <div class="mp-sidebar-footer">
-          <button type="button" class="mp-nav-link" id="mp-sb-logout-btn" title="Kijelentkezés a Moodle fiókból">${svgIcon('log-out', 16)}<span>Kijelentkezés</span></button>
+          <button type="button" class="mp-nav-link" id="mp-sb-logout-btn" title="${tr('Kijelentkezés a Moodle fiókból')}">${svgIcon('log-out', 16)}<span>${tr('Kijelentkezés')}</span></button>
         </div>
       `;
-      document.body.appendChild(sidebar);
+      const veil = document.createElement('div');
+      veil.id = 'mp-menu-veil';
+      veil.addEventListener('click', () => setMenu(false));
+      document.body.append(veil, sidebar);
 
       sidebar.querySelector('#mp-sb-logout-btn').addEventListener('click', performSignOut);
-      sidebar.querySelector('#mp-sb-close-mobile').addEventListener('click', () => {
-        sidebar.classList.remove('mp-sidebar-open');
-      });
+      sidebar.querySelector('#mp-sb-notices').addEventListener('click', (e) => { setMenu(false, false); openNotices(e.currentTarget); });
+      sidebar.querySelector('#mp-sb-close-mobile').addEventListener('click', () => setMenu(false));
+      sidebar.addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false, false); });
       markActiveView();
+      showNoticeCount();
     }
 
+    renderBrand();
     renderSidebarCourses();
+  }
+
+  // On small screens, and when the menu is a top bar, the menu opens over the page.
+  const menuFloats = () => document.body.dataset.mpNav === 'topbar' || matchMedia('(max-width: 960px)').matches;
+  const menuIsOpen = () => Boolean(document.getElementById('mp-sidebar')?.classList.contains('mp-sidebar-open'));
+
+  /** Opens or closes the menu over the page. The focus goes with it, and back to the button afterwards. */
+  function setMenu(open, moveFocus = true) {
+    const menu = document.getElementById('mp-sidebar');
+    const button = document.getElementById('mp-hamburger-btn');
+    if (!menu || menuIsOpen() === open) return;
+    menu.classList.toggle('mp-sidebar-open', open);
+    document.documentElement.toggleAttribute('data-mp-menu', open);
+    button?.setAttribute('aria-expanded', String(open));
+    for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', tr('Menü')]]) {
+      if (open) menu.setAttribute(name, value);
+      else menu.removeAttribute(name);
+    }
+    if (moveFocus) (open ? menu.querySelector('.mp-nav-link') : button)?.focus({ preventScroll: true });
+  }
+
+  /** While the menu is open, Tab goes round in it instead of the page behind it. */
+  function keepFocusInMenu(e) {
+    const menu = document.getElementById('mp-sidebar');
+    const stops = [...menu.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length);
+    const at = document.activeElement;
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (menu.contains(at) && at !== edge) return;
+    e.preventDefault();
+    stops[e.shiftKey ? stops.length - 1 : 0]?.focus();
+  }
+
+  /** The name in the menu, and the chosen icon in front of it. */
+  function renderBrand() {
+    document.querySelectorAll('#mp-sidebar .mp-brand-left, #mp-mobile-topbar .mp-brand-left').forEach((brand) => {
+      brand.querySelector('.mp-brand-title').textContent = state.brandName || 'BetterMoodle';
+      const holder = brand.querySelector('.mp-brand-logo');
+      holder.toggleAttribute('data-icon', state.brandIcon);
+      if (state.brandIcon) holder.replaceChildren(BetterMoodleUI.logo(state.toolbarIcon, 30));
+      else holder.innerHTML = svgLogoMark(brand.closest('#mp-sidebar') ? 16 : 15);
+    });
   }
 
   function markActiveView() {
@@ -1560,12 +1250,33 @@
     });
   }
 
-  /** The textbook cover of a course; in a large one, a label with its name. The original look hides it. */
+  /** The textbook cover of a course. labelled: with its name on it, only for the bookshelf, where the name stands nowhere else. */
   function courseCover(id, name = '', labelled = false) {
     // The course's own name decides the picture, so that it is the same in every list.
     const title = (state.cachedCourses || []).find((c) => String(c.id) === String(id))?.title || name;
-    const label = labelled && name ? `<span class="mp-cover-label">${escapeHtml(name)}</span>` : '';
+    const [plate, ink] = (id && BetterMoodleCovers.labelColours(id)) || [];
+    const label = labelled && name && state.coverLabels ? `<span class="mp-cover-label"${plate ? ` style="background:${plate};color:${ink}"` : ''}>${escapeHtml(name)}</span>` : '';
     return `<span class="mp-cover" aria-hidden="true">${id ? BetterMoodleCovers.draw(id, title, Boolean(label)).outerHTML : ''}${label}</span>`;
+  }
+
+  /** The name the user gave the course in the settings, or its own. */
+  function courseName(id, name) {
+    return state.courseStyles[id]?.name || name || '';
+  }
+
+  /** The cover at the top of a course or an activity, when the covers change in the settings. */
+  function redrawHeaderCover() {
+    const old = document.querySelector('.mp-course-hero-top > .mp-cover');
+    if (!old) return;
+    const holder = document.createElement('template');
+    holder.innerHTML = courseCover(getCurrentCourseId(), old.dataset.name);
+    holder.content.firstElementChild.dataset.name = old.dataset.name || '';
+    old.replaceWith(holder.content.firstElementChild);
+  }
+
+  /** The name of the course at the top of its pages, when the user gives it another one. */
+  function renameHeader() {
+    document.querySelectorAll('[data-mp-course-title]').forEach((el) => { el.textContent = courseName(getCurrentCourseId(), el.dataset.mpCourseTitle); });
   }
 
   function courseColour(id) {
@@ -1577,39 +1288,41 @@
     return isOriginalLook() ? `<span class="mp-task-bar" data-colour="${courseColour(id)}" aria-hidden="true"></span>` : courseCover(id, name);
   }
 
+  /** The courses to show, the pinned ones first. */
+  function shownCourses() {
+    const rank = (c) => (state.pinnedCourses.includes(c.id) ? 0 : 1);
+    return state.cachedCourses.filter((c) => !state.courseStyles[c.id]?.hidden)
+      .sort((a, b) => rank(a) - rank(b) || BetterMoodleI18n.compare(courseName(a.id, a.title), courseName(b.id, b.title)));
+  }
+
+  /** How many tasks of a course are still to be done. Only right after they were read: an old number would be wrong. */
+  function openTasksOf(courseId) {
+    const now = Math.floor(Date.now() / 1000);
+    return tasks.fresh ? tasks.all.filter((t) => t.courseId === String(courseId) && BetterMoodleTasks.partOf(t, now) !== 'past').length : 0;
+  }
+
   function renderSidebarCourses() {
     const list = document.getElementById('mp-sidebar-courses');
     const countEl = document.getElementById('mp-sb-course-count');
     if (!list) return;
 
-    const courses = [...(state.cachedCourses || [])];
-    const pinnedSet = new Set(state.pinnedCourses || []);
+    const courses = shownCourses();
+    const pinnedSet = new Set(state.pinnedCourses);
     const currentCourseId = getCurrentCourseId();
-
-    courses.sort((a, b) => {
-      const ap = pinnedSet.has(a.id) ? 0 : 1;
-      const bp = pinnedSet.has(b.id) ? 0 : 1;
-      if (ap !== bp) return ap - bp;
-      return String(a.title || '').localeCompare(String(b.title || ''), 'hu');
-    });
 
     if (countEl) countEl.textContent = String(courses.length);
     list.innerHTML = '';
 
-    // Only right after they were read: an old number would say that something is still to be done.
-    const now = Math.floor(Date.now() / 1000);
-    const openTasks = tasks.fresh ? tasks.all.filter((t) => BetterMoodleTasks.partOf(t, now) !== 'past') : [];
-
     courses.forEach((c) => {
-      const open = openTasks.filter((t) => t.courseId === String(c.id)).length;
+      const open = openTasksOf(c.id);
       const isPinned = pinnedSet.has(c.id);
       const isActive = Boolean(currentCourseId) && String(c.id) === currentCourseId;
       const row = document.createElement('div');
       row.className = `mp-sb-course-item ${isActive ? 'active' : ''}`;
       row.innerHTML = `
-        <a href="${escapeAttr(c.url)}" class="mp-sb-course-link" title="${escapeAttr(c.title)}"${isActive ? ' aria-current="page"' : ''}>${courseCover(c.id, c.title)}<span>${escapeHtml(c.title)}</span></a>
-        ${open && !isOriginalLook() ? `<span class="mp-sb-count" title="${open} teendő">${open}</span>` : ''}
-        <button type="button" class="mp-sb-pin ${isPinned ? 'pinned' : ''}" title="${isPinned ? 'Kitűzés levétele' : 'Kitűzés'}" aria-label="${isPinned ? 'Kitűzés levétele' : 'Kitűzés'}: ${escapeAttr(c.title)}">${svgIcon(isPinned ? 'star-filled' : 'star', 13)}</button>
+        <a href="${escapeAttr(c.url)}" class="mp-sb-course-link" title="${escapeAttr(c.title)}"${isActive ? ' aria-current="page"' : ''}>${courseCover(c.id, c.title)}<span>${escapeHtml(courseName(c.id, c.title))}</span></a>
+        ${open && state.sidebarCounts && !isOriginalLook() ? `<span class="mp-sb-count" title="${tr('{1} teendő', open)}">${open}</span>` : ''}
+        <button type="button" class="mp-sb-pin ${isPinned ? 'pinned' : ''}" title="${isPinned ? tr('Kitűzés levétele') : tr('Kitűzés')}" aria-label="${isPinned ? tr('Kitűzés levétele') : tr('Kitűzés')}: ${escapeAttr(c.title)}">${svgIcon(isPinned ? 'star-filled' : 'star', 13)}</button>
       `;
       row.querySelector('.mp-sb-pin').addEventListener('click', (e) => {
         e.preventDefault();
@@ -1624,333 +1337,159 @@
     const set = new Set(state.pinnedCourses || []);
     if (set.has(courseId)) {
       set.delete(courseId);
-      showToast(`Eltávolítva a kitűzöttek közül: ${title}`);
+      showToast(tr('Eltávolítva a kitűzöttek közül: {1}', title));
     } else {
       set.add(courseId);
-      showToast(`Kitűzve a tetejére: ${title}`);
+      showToast(tr('Kitűzve a tetejére: {1}', title));
     }
     saveState({ pinnedCourses: Array.from(set) });
     renderSidebarCourses();
     renderDashboardHub();
   }
 
-  // Canvas and accent of each theme, as in content.css and eredeti.css.
-  const THEME_SWATCHES = {
-    tankonyv: { midnight: ['#0c2b29', '#f6c445'], oled: ['#000000', '#f6c445'], catppuccin: ['#11111b', '#89b4fa'], light: ['#f1f4f3', '#0e4a44'] },
-    eredeti: { midnight: ['#09090b', '#6ca8ff'], oled: ['#000000', '#34c796'], catppuccin: ['#11111b', '#89b4fa'], light: ['#f4f4f5', '#2563eb'] }
-  };
+  // ---- Settings window (core/settings.js), fetched when it is first opened ----
+  const BetterMoodleSettingsWindow = () => globalThis.BetterMoodleSettings?.window;
 
-  function buildCustomizerDrawer() {
-    const drawer = shadowRoot?.getElementById('mp-customizer-drawer');
-    if (!drawer) return;
-
-    const themes = [
-      { id: 'midnight', name: 'Éjfél' },
-      { id: 'oled', name: 'Fekete (OLED)' },
-      { id: 'catppuccin', name: 'Catppuccin' },
-      { id: 'light', name: 'Világos' }
-    ];
-    const activeTheme = normalizeTheme(state.theme);
-    const radiusVal = Math.min(16, Math.max(0, Number(state.cardRadius ?? 12)));
-    const scaleVal = clampUiScale(state.uiScale);
-
-    drawer.innerHTML = `
-      <div class="mp-drawer-hdr">
-        <h3>Testreszabás</h3>
-        <button type="button" class="mp-btn mp-btn-icon" id="mp-drawer-close" title="Bezárás (Esc)" aria-label="Panel bezárása">${svgIcon('x', 14)}</button>
-      </div>
-      <div class="mp-drawer-body">
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Téma</span>
-          <div class="mp-theme-grid">
-            ${themes.map((t) => `
-              <button type="button" class="mp-theme-card ${activeTheme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
-                <span class="mp-theme-swatch"><span class="mp-theme-swatch-dot"></span></span>
-                <span>${t.name}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Színek</span>
-          <div class="mp-cust-group-box">
-            <div class="mp-cust-row">
-              <label for="mp-cust-uischeme">Bővítmény paneljei</label>
-              <select id="mp-cust-uischeme" class="mp-cust-select">
-                <option value="auto" ${state.uiScheme === 'auto' ? 'selected' : ''}>Rendszer</option>
-                <option value="dark" ${state.uiScheme === 'dark' ? 'selected' : ''}>Sötét</option>
-                <option value="light" ${state.uiScheme === 'light' ? 'selected' : ''}>Világos</option>
-              </select>
-            </div>
-            <div class="mp-cust-row">
-              <span>Kiemelő szín</span>
-              <div class="mp-cust-controls">
-                <input type="color" id="mp-cust-accent" value="${escapeAttr(state.customAccent || themeHex('--accent', '#f6c445'))}" aria-label="Egyéni kiemelő szín" />
-                <button type="button" class="mp-btn" id="mp-cust-accent-reset">Alap</button>
-              </div>
-            </div>
-            <div class="mp-cust-row">
-              <span>Háttérszín</span>
-              <div class="mp-cust-controls">
-                <input type="color" id="mp-cust-bg" value="${escapeAttr(state.customBg || themeHex('--bg-canvas', '#09090b'))}" aria-label="Egyéni háttérszín" />
-                <button type="button" class="mp-btn" id="mp-cust-bg-reset">Alap</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Méret és elrendezés</span>
-          <div class="mp-cust-group-box">
-            <div class="mp-cust-row">
-              <span>Méret</span>
-              <div class="mp-scale-stepper">
-                <button type="button" class="mp-btn mp-btn-icon" id="mp-scale-dec" title="Kisebb (-5%)" aria-label="Felület kicsinyítése">${svgIcon('zoom-out', 12)}</button>
-                <button type="button" class="mp-scale-pill tabular" id="mp-scale-val" title="Visszaállítás 100%-ra">${scaleVal}%</button>
-                <button type="button" class="mp-btn mp-btn-icon" id="mp-scale-inc" title="Nagyobb (+5%)" aria-label="Felület nagyítása">${svgIcon('zoom-in', 12)}</button>
-              </div>
-            </div>
-            <div class="mp-cust-row">
-              <span>Sarkok kerekítése</span>
-              <div class="mp-cust-controls">
-                <input type="range" id="mp-cust-radius" min="0" max="16" step="2" value="${radiusVal}" aria-label="Sarkok kerekítése" />
-                <span class="tabular" style="min-width:34px;text-align:right;color:var(--text-secondary);"><span id="mp-radius-val">${radiusVal}</span> px</span>
-              </div>
-            </div>
-            <div class="mp-cust-row">
-              <label for="mp-cust-nav">Menü helye</label>
-              <select id="mp-cust-nav" class="mp-cust-select">
-                <option value="sidebar" ${state.navStyle === 'sidebar' ? 'selected' : ''}>Bal oldalsáv</option>
-                <option value="topbar" ${state.navStyle === 'topbar' ? 'selected' : ''}>Felső sáv</option>
-              </select>
-            </div>
-            <div class="mp-cust-row">
-              <label for="mp-cust-density">Sűrűség</label>
-              <select id="mp-cust-density" class="mp-cust-select">
-                <option value="normal" ${state.density === 'normal' ? 'selected' : ''}>Normál</option>
-                <option value="compact" ${state.density === 'compact' ? 'selected' : ''}>Kompakt</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Kurzus menüsora</span>
-          <div class="mp-cust-group-box">
-            <div class="mp-cust-row">
-              <span>Megjelenítés</span>
-              <div class="mp-seg-group" role="group" aria-label="Kurzus navigáció stílusa">
-                <button type="button" class="mp-seg-btn mp-cnav-seg-btn ${(state.courseNavStyle || 'icons') === 'icons' ? 'active' : ''}" data-cnav-style="icons" aria-pressed="${String((state.courseNavStyle || 'icons') === 'icons')}">Ikonok</button>
-                <button type="button" class="mp-seg-btn mp-cnav-seg-btn ${state.courseNavStyle === 'both' ? 'active' : ''}" data-cnav-style="both" aria-pressed="${String(state.courseNavStyle === 'both')}">Mindkettő</button>
-                <button type="button" class="mp-seg-btn mp-cnav-seg-btn ${state.courseNavStyle === 'text' ? 'active' : ''}" data-cnav-style="text" aria-pressed="${String(state.courseNavStyle === 'text')}">Szöveg</button>
-              </div>
-            </div>
-            <div class="mp-cust-row">
-              <span>Háttérszín</span>
-              <div class="mp-cust-controls">
-                <input type="color" id="mp-cust-cnav-bg" value="${isHexColor(state.courseNavBg) ? state.courseNavBg : themeHex('--bg-surface', '#133b38')}" aria-label="Kurzus navigációs sáv háttérszín" />
-                <input type="text" id="mp-cust-cnav-bg-hex" class="mp-cust-input mono" value="${escapeAttr(state.courseNavBg || '')}" placeholder="Alap" maxlength="7" style="width:76px;" aria-label="Kurzus sáv hex kód" />
-                <button type="button" class="mp-btn" id="mp-cust-cnav-bg-reset">Alap</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Háttérkép</span>
-          <div class="mp-cust-controls">
-            <input type="text" id="mp-cust-wallpaper" class="mp-cust-input" placeholder="A kép webcíme" value="${escapeAttr(state.wallpaperUrl || '')}" style="flex:1;min-width:0;" aria-label="A háttérkép webcíme" />
-            <button type="button" class="mp-btn" id="mp-cust-wallpaper-apply">Beállítás</button>
-          </div>
-        </div>
-
-        <div class="mp-cust-group">
-          <span class="mp-cust-label">Tananyagok</span>
-          <div class="mp-cust-group-box">
-            <label class="mp-cust-row" style="cursor:pointer;">
-              <span>Videók és mappák kibontása helyben</span>
-              <input type="checkbox" id="mp-cust-unwrap" ${state.autoUnwrap ? 'checked' : ''} />
-            </label>
-            <label class="mp-cust-row" style="cursor:pointer;">
-              <span>Teljesítési feltételek elrejtése</span>
-              <input type="checkbox" id="mp-cust-hidecomp" ${state.hideCompletion ? 'checked' : ''} />
-            </label>
-          </div>
-        </div>
-
-        <details class="mp-cust-advanced">
-          <summary>
-            <span>Speciális beállítások</span>
-            ${svgIcon('chevron-down', 13)}
-          </summary>
-          <label class="mp-cust-row" style="cursor:pointer;">
-            <span>BetterMoodle megjelenés</span>
-            <input type="checkbox" id="mp-cust-overhaul" ${state.overhaulMode ? 'checked' : ''} />
-          </label>
-        </details>
-      </div>
-      <div class="mp-drawer-ftr">
-        <a href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer" class="mp-btn" title="BetterMoodle a GitHubon">
-          ${svgIcon('cat', 14)}
-          <span>GitHub</span>
-        </a>
-        ${getExtensionVersion() ? `<span class="tabular" style="font-size:12px;color:var(--text-muted);">v${escapeHtml(getExtensionVersion())}</span>` : ''}
-      </div>
-    `;
-
-    drawer.querySelector('#mp-drawer-close').addEventListener('click', () => toggleCustomizer(false));
-
-    // The advanced section sits at the bottom of the scrolling body: reveal it when opened.
-    const advanced = drawer.querySelector('.mp-cust-advanced');
-    advanced?.addEventListener('toggle', () => {
-      if (advanced.open) advanced.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
-
-    drawer.querySelectorAll('.mp-theme-card').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const themeId = btn.dataset.themeId;
-        drawer.querySelectorAll('.mp-theme-card').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        saveState({ theme: themeId, customAccent: '', customBg: '' });
-        applyVisualSettings();
-        syncShadowControls();
-      });
-    });
-
-    drawer.querySelector('#mp-cust-uischeme').addEventListener('change', (e) => {
-      saveState({ uiScheme: e.target.value });
-      applyVisualSettings();
-    });
-
-    drawer.querySelector('#mp-cust-accent').addEventListener('input', (e) => {
-      saveState({ customAccent: e.target.value });
-      applyVisualSettings();
-    });
-    drawer.querySelector('#mp-cust-accent-reset').addEventListener('click', () => {
-      saveState({ customAccent: '' });
-      applyVisualSettings();
-      syncShadowControls();
-    });
-
-    drawer.querySelector('#mp-cust-bg').addEventListener('input', (e) => {
-      saveState({ customBg: e.target.value });
-      applyVisualSettings();
-    });
-    drawer.querySelector('#mp-cust-bg-reset').addEventListener('click', () => {
-      saveState({ customBg: '' });
-      applyVisualSettings();
-      syncShadowControls();
-    });
-
-    const updateScale = (nextVal) => {
-      const clamped = clampUiScale(nextVal);
-      saveState({ uiScale: clamped });
-      applyVisualSettings();
-      syncShadowControls();
-    };
-
-    drawer.querySelector('#mp-scale-dec').addEventListener('click', () => updateScale(clampUiScale(state.uiScale) - 5));
-    drawer.querySelector('#mp-scale-inc').addEventListener('click', () => updateScale(clampUiScale(state.uiScale) + 5));
-    drawer.querySelector('#mp-scale-val').addEventListener('click', () => updateScale(100));
-
-    drawer.querySelector('#mp-cust-radius').addEventListener('input', (e) => {
-      const val = Number(e.target.value);
-      drawer.querySelector('#mp-radius-val').textContent = String(val);
-      saveState({ cardRadius: val });
-      applyVisualSettings();
-    });
-
-    drawer.querySelector('#mp-cust-nav').addEventListener('change', (e) => {
-      saveState({ navStyle: e.target.value });
-      applyVisualSettings();
-    });
-
-    drawer.querySelector('#mp-cust-density').addEventListener('change', (e) => {
-      saveState({ density: e.target.value });
-      applyVisualSettings();
-    });
-
-    drawer.querySelectorAll('.mp-cnav-seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextStyle = btn.dataset.cnavStyle || 'icons';
-        saveState({ courseNavStyle: nextStyle });
-        applyVisualSettings();
-        syncShadowControls();
-      });
-    });
-
-    const cnavPicker = drawer.querySelector('#mp-cust-cnav-bg');
-    const cnavHex = drawer.querySelector('#mp-cust-cnav-bg-hex');
-    cnavPicker.addEventListener('input', (e) => {
-      cnavHex.value = e.target.value;
-      saveState({ courseNavBg: e.target.value });
-      applyVisualSettings();
-    });
-    cnavHex.addEventListener('change', (e) => {
-      const val = e.target.value.trim();
-      if (!val) {
-        saveState({ courseNavBg: '' });
-        applyVisualSettings();
-      } else if (isHexColor(val)) {
-        cnavPicker.value = val;
-        saveState({ courseNavBg: val });
-        applyVisualSettings();
-      }
-    });
-    drawer.querySelector('#mp-cust-cnav-bg-reset').addEventListener('click', () => {
-      cnavHex.value = '';
-      cnavPicker.value = themeHex('--bg-surface', '#133b38');
-      saveState({ courseNavBg: '' });
-      applyVisualSettings();
-    });
-
-    drawer.querySelector('#mp-cust-wallpaper-apply').addEventListener('click', () => {
-      const url = drawer.querySelector('#mp-cust-wallpaper').value.trim();
-      saveState({ wallpaperUrl: url });
-      applyVisualSettings();
-      showToast(url ? 'Egyéni háttérkép alkalmazva' : 'Háttérkép törölve');
-    });
-
-    drawer.querySelector('#mp-cust-overhaul').addEventListener('change', (e) => {
-      saveState({ overhaulMode: e.target.checked });
-      applyVisualSettings();
-      showToast(state.overhaulMode ? 'BetterMoodle megjelenés bekapcsolva' : 'Eredeti Moodle nézet');
-    });
-
-    drawer.querySelector('#mp-cust-unwrap').addEventListener('change', (e) => {
-      saveState({ autoUnwrap: e.target.checked });
-    });
-
-    drawer.querySelector('#mp-cust-hidecomp').addEventListener('change', (e) => {
-      saveState({ hideCompletion: e.target.checked });
-      applyVisualSettings();
-    });
-    syncShadowControls();
+  /** Runs more of the extension's own scripts in this page. The background script knows which files belong to a part. */
+  const loading = {};
+  function loadPart(part) {
+    // Two clicks wait for the same scripts.
+    loading[part] ??= (async () => {
+      try {
+        const answer = await chrome.runtime.sendMessage({ type: 'LOAD_PART', part, language: BetterMoodleI18n.language });
+        if (answer?.ok) return true;
+      } catch (_) {}
+      loading[part] = null;
+      showToast(tr('A BetterMoodle frissült. Töltsd újra az oldalt.'), 'refresh');
+      return false;
+    })();
+    return loading[part];
   }
 
-  function toggleCustomizer(forceState) {
-    const drawer = shadowRoot?.getElementById('mp-customizer-drawer');
-    if (!drawer) return;
-    const shouldOpen = typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('open');
-    const trigger = triggerHost?.shadowRoot?.getElementById('mp-top-cust-btn');
-    if (!shouldOpen && shadowRoot?.activeElement && drawer.contains(shadowRoot.activeElement)) {
-      trigger?.focus({ preventScroll: true });
+  let settingsOpener = null;
+  async function openSettings(section) {
+    if (!BetterMoodleSettingsWindow()) settingsOpener = document.activeElement;
+    if (!globalThis.BetterMoodleSettings && !(await loadPart('settings'))) return null;
+    const { root } = settingsHost;
+    return BetterMoodleSettings.open(settingsHost, root(), section);
+  }
+
+  const settingsHost = {
+    root: () => ensureShadowShell().getElementById('mp-modal-root').parentNode,
+    state: () => state,
+    apply(patch) {
+      Object.assign(state, patch);
+      return () => showChanges(patch);
+    },
+    save: saveState,
+    /** After a change of language. The settings open again on the page they were on (dressPage). */
+    reload(at) {
+      try { sessionStorage.setItem('bm_reopen', at); } catch (_) {}
+      window.location.reload();
+    },
+    toast: showToast,
+    ask: (message) => chrome.runtime.sendMessage(message),
+    pattern: BetterMoodleUI.pattern,
+    isKnown: () => pluginPage.isKnown(),
+    know() {
+      saveState({ pluginSites: [...state.pluginSites, getWwwroot()] });
+      syncPlugins();
+    },
+    courses: () => (state.cachedCourses || []).map(({ id, title }) => ({ id: String(id), title })),
+    findPeople,
+    onClose() {
+      const from = settingsOpener;
+      settingsOpener = null;
+      from?.focus({ preventScroll: true });
+      if (document.activeElement !== from || from === document.body) triggerRoot?.getElementById('mp-top-cust-btn')?.focus({ preventScroll: true });
     }
-    drawer.classList.toggle('open', shouldOpen);
-    drawer.setAttribute('aria-hidden', String(!shouldOpen));
-    drawer.inert = !shouldOpen;
-    trigger?.setAttribute('aria-expanded', String(shouldOpen));
-    if (shouldOpen) {
-      drawer.querySelector('#mp-drawer-close')?.focus({ preventScroll: true });
+  };
+
+  function toggleSettings() {
+    const open = BetterMoodleSettingsWindow();
+    if (open) open.close();
+    else openSettings();
+  }
+
+  /** The button says which keys open the window; the user can change them. */
+  function showShortcutHints() {
+    const trigger = triggerRoot?.getElementById('mp-top-cust-btn');
+    if (trigger) trigger.title = tr('Testreszabás{1}', state.shortcutsOn && state.shortcuts.settings ? ` (${state.shortcuts.settings})` : '');
+  }
+
+  // ---- Notifications (content/notices.js, content/notices-panel.js), fetched when they are first opened ----
+  // Moodle's own bell is in the bar at the top, which this look hides. It is still in the page, with the number on it.
+  const moodleBell = () => document.getElementById('nav-notification-popover-container');
+  let unreadNotices = null; // null: this Moodle has no notifications, or nobody is signed in
+
+  /** On the bell beside Testreszabás and in the menu. */
+  function showNoticeCount() {
+    const count = unreadNotices > 99 ? '99+' : String(unreadNotices || '');
+    const label = unreadNotices ? tr('Értesítések, {1} olvasatlan', unreadNotices) : tr('Értesítések');
+    for (const button of [triggerRoot?.getElementById('mp-top-bell'), document.getElementById('mp-sb-notices')]) {
+      if (!button) continue;
+      button.hidden = unreadNotices === null || !state.overhaulMode;
+      button.querySelector('b').textContent = count;
+      button.setAttribute('aria-label', label);
+      if (button.id === 'mp-top-bell') button.title = label;
     }
+    // On a phone the bell takes the place of signing out, which is in the menu as well.
+    document.getElementById('mp-mobile-topbar')?.classList.toggle('has-bell', unreadNotices !== null);
+  }
+  async function countNotices() {
+    if (isLoginRoute() || !getSesskey() || document.body.classList.contains('notloggedin')) return;
+    const own = moodleBell();
+    if (own) unreadNotices = parseInt(own.querySelector('[data-region="count-container"]')?.textContent, 10) || 0;
+    else {
+      // A theme can leave the bell out. The question goes on its own, so that a refusal stops nothing else.
+      const [answer] = (await askMoodle([['message_popup_get_unread_popup_notification_count', { useridto: noticeUser() }]]).catch(() => null)) || [];
+      if (!answer || answer.error) return;
+      unreadNotices = Number(answer.data) || 0;
+    }
+    showNoticeCount();
+  }
+  function noticeUser() {
+    if (moodleBell()?.dataset.userid) return Number(moodleBell().dataset.userid);
+    for (const sc of document.querySelectorAll('script:not([src])')) {
+      const m = /"wwwroot"\s*:[^\n]*?"userId"\s*:\s*(\d+)/.exec(sc.textContent || '');
+      if (m) return Number(m[1]);
+    }
+    return 0;
+  }
+
+  /** from: the button that gets the focus back afterwards. */
+  async function openNotices(from) {
+    if (!(await loadPart('notices'))) return;
+    const user = noticeUser();
+    const whose = `${getWwwroot()} ${user}`;
+    BetterMoodleNoticesPanel.open({
+      within: ensureShadowShell(),
+      notices: new BetterMoodleNotices({
+        root: getWwwroot(), user, gone: state.noticesGone[whose],
+        keep: (gone) => saveState({ noticesGone: { ...state.noticesGone, [whose]: gone } }),
+        async ask(name, args) {
+          const [answer] = (await askMoodle([[name, args]])) || [];
+          if (!answer || answer.error) throw new Error(answer?.exception?.message || name);
+          return answer.data;
+        }
+      }),
+      all: moodleUrl('/message/output/popup/notifications.php'),
+      icon: (type) => (type ? getModIconName(type) : 'bell'),
+      picture: isOriginalLook() ? null : () => BetterMoodleCovers.picture('repulo', BetterMoodleCovers.inksOf(state.coverInks)[1]),
+      moves: mayMove(),
+      onCount(unread) { unreadNotices = unread; showNoticeCount(); },
+      onClose() {
+        if (window.location.hash === NOTICES_HASH) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (from instanceof HTMLElement) from.focus({ preventScroll: true });
+      }
+    });
   }
 
   function toggleOverhaulMode() {
     saveState({ overhaulMode: !state.overhaulMode });
-    applyVisualSettings();
-    syncShadowControls();
-    showToast(state.overhaulMode ? 'BetterMoodle megjelenés bekapcsolva' : 'Eredeti Moodle nézet');
+    showChanges({ overhaulMode: state.overhaulMode });
+    BetterMoodleSettingsWindow()?.sync();
+    showToast(state.overhaulMode ? tr('BetterMoodle megjelenés bekapcsolva') : tr('Eredeti Moodle nézet'));
   }
 
   // --------------------------------------------------------------------------
@@ -1958,9 +1497,8 @@
   // --------------------------------------------------------------------------
   function initLoginOverhaul() {
     document.body.setAttribute('data-mp-page', 'login');
-    // Moodle 5+ renders a split login (hero image column + form column); older
-    // versions render one centered card. Keep the native split instead of
-    // forcing every layout into a single narrow card.
+    // Moodle 5.2+ splits the page: a stock picture on the left, the form on the right.
+    // Only the form stays, and what the school wrote itself in place of Moodle's text.
     const isSplit = Boolean(document.querySelector('.login-layout-right, .login-layout-left'));
     document.body.setAttribute('data-mp-login-layout', isSplit ? 'split' : 'card');
 
@@ -1990,12 +1528,12 @@
       const banner = isTimedOut ? `
           <div id="mp-relogin-banner" role="status">
             ${svgIcon('alert-circle', 14)}
-            <span>Munkamenet lejárt — jelentkezz be a folytatáshoz</span>
+            <span>${tr('Munkamenet lejárt — jelentkezz be a folytatáshoz')}</span>
           </div>
         ` : isLogoutPage ? `
           <div id="mp-relogin-banner" class="is-neutral" role="status">
             ${svgIcon('log-out', 14)}
-            <span>Kijelentkezés megerősítése</span>
+            <span>${tr('Kijelentkezés megerősítése')}</span>
           </div>
         ` : '';
 
@@ -2021,10 +1559,26 @@
       }
     }
 
+    // A few closed schoolbooks stand on the card, so that this page belongs to the rest.
+    const card = cardTarget.closest('.login-container, .login-wrapper, .card, .generalbox') || cardTarget;
+    if (!document.getElementById('mp-login-shelf')) {
+      const shelf = document.createElement('div');
+      shelf.id = 'mp-login-shelf';
+      shelf.setAttribute('aria-hidden', 'true');
+      const inks = BetterMoodleCovers.inksOf();
+      ['matek', 'magyar', 'nyelv', 'biologia'].forEach((subject, i) => {
+        const book = document.createElement('span');
+        book.className = 'mp-cover';
+        book.append(BetterMoodleCovers.picture(subject, inks[[1, 2, 3, 4][i] % inks.length]));
+        shelf.append(book);
+      });
+      card.prepend(shelf);
+    }
+
     const userInput = document.getElementById('username');
     const passInput = document.getElementById('password');
-    if (userInput && !userInput.placeholder) userInput.placeholder = 'Felhasználónév';
-    if (passInput && !passInput.placeholder) passInput.placeholder = 'Jelszó';
+    if (userInput && !userInput.placeholder) userInput.placeholder = tr('Felhasználónév');
+    if (passInput && !passInput.placeholder) passInput.placeholder = tr('Jelszó');
 
     if (userInput && userInput.value && passInput) {
       passInput.focus();
@@ -2036,9 +1590,6 @@
   // --------------------------------------------------------------------------
   // 7. Custom Dashboard Workspace (/my/ and /my/courses.php) - Calendar View
   // --------------------------------------------------------------------------
-  const CAL_WEEKDAY_SHORT = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
-  const CAL_WEEKDAY_FULL = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap'];
-
   function calNoon(dateObj) {
     const d = dateObj instanceof Date ? dateObj : new Date();
     return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
@@ -2061,23 +1612,19 @@
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset, 12, 0, 0);
   }
 
-  function calFormatTimeHu(tsSec) {
+  function calFormatTime(tsSec) {
     if (!tsSec) return '';
-    return new Date(tsSec * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+    return BetterMoodleI18n.time(tsSec * 1000);
   }
 
   function calFormatPeriodLabel(view, cursor) {
     if (view === 'day') {
-      return new Intl.DateTimeFormat('hu-HU', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        weekday: 'long'
-      }).format(cursor);
+      return BetterMoodleI18n.date(cursor, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
     }
     if (view === 'week') {
       const start = calGetWeekStart(cursor);
       const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 12, 0, 0);
+      if (BetterMoodleI18n.language !== 'hu') return new Intl.DateTimeFormat(BetterMoodleI18n.locale, { year: 'numeric', month: 'short', day: 'numeric' }).formatRange(start, end);
       const mFmt = new Intl.DateTimeFormat('hu-HU', { month: 'short' });
       if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
         return `${start.getFullYear()}. ${mFmt.format(start)} ${start.getDate()}–${end.getDate()}.`;
@@ -2085,7 +1632,7 @@
       const endYear = end.getFullYear() !== start.getFullYear() ? `${end.getFullYear()}. ` : '';
       return `${start.getFullYear()}. ${mFmt.format(start)} ${start.getDate()}. – ${endYear}${mFmt.format(end)} ${end.getDate()}.`;
     }
-    return new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long' }).format(cursor);
+    return BetterMoodleI18n.date(cursor, { year: 'numeric', month: 'long' });
   }
 
   function calShiftCursor(view, cursor, delta) {
@@ -2123,7 +1670,7 @@
           const dObj = ts ? new Date(ts * 1000) : new Date(day.year, (day.mon || 1) - 1, day.mday || 1, 12, 0, 0);
           out.push({
             id: String(ev?.id || `${ts}-${ev?.name || 'ev'}`),
-            name: eventName(ev) || 'Esemény',
+            name: eventName(ev) || tr('Esemény'),
             courseId: String(ev?.course?.id || ''),
             courseName: htmlToText(ev?.course?.fullname || ev?.course?.shortname),
             url: ev?.url || ev?.viewurl || `${getWwwroot()}/calendar/view.php?view=day&course=1&time=${ts}`,
@@ -2145,7 +1692,7 @@
       const dayDate = new Date(dayTs * 1000);
       const dayKey = calDayKey(dayDate);
       cell.querySelectorAll('.calendarevent a, a[data-action="view-event"], [data-region="event-item"] a').forEach((link, idx) => {
-        const name = link.textContent.replace(/\s+/g, ' ').trim();
+        const name = textOf(link).replace(/\s+/g, ' ').trim();
         if (!name) return;
         const evWrap = link.closest('[data-event-id]');
         const evId = evWrap?.getAttribute('data-event-id') || `html-${dayTs}-${idx}`;
@@ -2272,7 +1819,7 @@
       if (!ts) return;
       addEvent({
         id: String(dl.id || `dl-${ts}`),
-        name: String(dl.name || 'Feladat').trim(),
+        name: String(dl.name || tr('Feladat')).trim(),
         courseId: dl.courseId || '',
         courseName: String(dl.courseName || '').trim(),
         url: dl.url || dl.actionUrl || `${getWwwroot()}/calendar/view.php?view=day&course=1&time=${ts}`,
@@ -2282,7 +1829,7 @@
     });
 
     byDay.forEach((list) => {
-      list.sort((a, b) => (a.timestamp - b.timestamp) || a.name.localeCompare(b.name, 'hu'));
+      list.sort((a, b) => (a.timestamp - b.timestamp) || BetterMoodleI18n.compare(a.name, b.name));
     });
     return byDay;
   }
@@ -2313,32 +1860,34 @@
     const deadlines = [...(state.cachedDeadlines || [])].sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
     const nowSec = Date.now() / 1000;
     const isLate = (d) => d.timesort > 0 && d.timesort < nowSec;
-    const deadlineParts = [['late', 'Lejárt, még nincs kész', deadlines.filter(isLate)], ['coming', 'Közelgő', deadlines.filter((d) => !isLate(d))]];
+    const deadlineParts = [['late', tr('Lejárt, még nincs kész'), deadlines.filter(isLate)], ['coming', tr('Közelgő'), deadlines.filter((d) => !isLate(d))]];
 
     hub.innerHTML = `
       <div class="mp-tasks-top">
-        <div class="mp-tasks-heading">${isOriginalLook() ? svgIcon('home', 16) : ''}<h1 class="mp-cal-title">Irányítópult</h1></div>
+        <div class="mp-tasks-heading">${isOriginalLook() ? svgIcon('home', 16) : ''}<h1 class="mp-cal-title">${tr('Irányítópult')}</h1></div>
       </div>
-      <div class="mp-dash-layout">
-        <div class="mp-dash-main">
-          <section id="mp-dash-calendar" class="mp-calendar-card" aria-label="Kurzusnaptár">
+      ${shelfHtml()}
+      ${newVersionHtml() || sameCoversHtml()}
+      <div class="mp-dash-layout"${state.dashCalendar && state.dashDeadlines ? '' : ' data-single'}${state.dashCalendar || state.dashDeadlines ? '' : ' hidden'}>
+        <div class="mp-dash-main"${state.dashCalendar ? '' : ' hidden'}>
+          <section id="mp-dash-calendar" class="mp-calendar-card" aria-label="${tr('Kurzusnaptár')}">
             <div class="mp-cal-header">
               <div class="mp-cal-period-row">
                 <h2 class="mp-cal-period" id="mp-cal-period-label"></h2>
-                <a href="${escapeAttr(moodleUrl('/calendar/view.php?view=month&course=1'))}" id="mp-cal-open-full" class="mp-cal-ext-link" title="Megnyitás a Moodle naptárában">Teljes naptár</a>
+                <a href="${escapeAttr(moodleUrl('/calendar/view.php?view=month&course=1'))}" id="mp-cal-open-full" class="mp-cal-ext-link" title="${tr('Megnyitás a Moodle naptárában')}">${tr('Teljes naptár')}</a>
               </div>
 
               <div class="mp-cal-controls">
-                <div class="mp-cal-nav" role="group" aria-label="Időszak léptetése">
-                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-prev" title="Előző időszak" aria-label="Előző időszak">${svgIcon('chevron-left', 14)}</button>
-                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-today" title="Ugrás a mai napra">Ma</button>
-                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-next" title="Következő időszak" aria-label="Következő időszak">${svgIcon('chevron-right', 14)}</button>
+                <div class="mp-cal-nav" role="group" aria-label="${tr('Időszak léptetése')}">
+                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-prev" title="${tr('Előző időszak')}" aria-label="${tr('Előző időszak')}">${svgIcon('chevron-left', 14)}</button>
+                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-today" title="${tr('Ugrás a mai napra')}">${tr('Ma')}</button>
+                  <button type="button" class="mp-cal-nav-btn" id="mp-cal-next" title="${tr('Következő időszak')}" aria-label="${tr('Következő időszak')}">${svgIcon('chevron-right', 14)}</button>
                 </div>
 
-                <div class="mp-view-toggles mp-cal-views" role="group" aria-label="Naptár nézet">
-                  <button type="button" class="mp-view-btn" data-cal-view="month">Hónap</button>
-                  <button type="button" class="mp-view-btn" data-cal-view="week">Hét</button>
-                  <button type="button" class="mp-view-btn" data-cal-view="day">Nap</button>
+                <div class="mp-view-toggles mp-cal-views" role="group" aria-label="${tr('Naptár nézet')}">
+                  <button type="button" class="mp-view-btn" data-cal-view="month">${tr('Hónap')}</button>
+                  <button type="button" class="mp-view-btn" data-cal-view="week">${tr('Hét')}</button>
+                  <button type="button" class="mp-view-btn" data-cal-view="day">${tr('Nap')}</button>
                 </div>
               </div>
             </div>
@@ -2347,22 +1896,38 @@
           </section>
         </div>
 
-        <aside id="mp-deadlines-panel" aria-label="Határidők">
+        <aside id="mp-deadlines-panel" aria-label="${tr('Határidők')}"${state.dashDeadlines ? '' : ' hidden'}>
           <div class="mp-deadlines-hdr">
-            <h2>Határidők</h2>
+            <h2>${tr('Határidők')}</h2>
           </div>
           ${deadlines.length === 0
-            ? '<p class="mp-cal-empty-note">Nincs közelgő határidőd.</p>'
+            ? `<p class="mp-cal-empty-note">${tr('Nincs közelgő határidőd.')}</p>`
             : deadlineParts.filter(([, , items]) => items.length > 0).map(([key, title, items]) => `
               <section class="mp-tasks-part" data-part="${key}">
                 <h3 class="mp-tasks-part-title"><span>${title}</span><span class="mp-search-badge tabular">${items.length}</span></h3>
                 <div${isOriginalLook() ? '' : ' class="mp-tasks-rows"'}>${items.map((d, i) => renderDeadlineRowHtml(d, !isOriginalLook() && key === 'coming' && i === 0)).join('')}</div>
-              </section>`).join('')
-          }
-          <a href="${TASKS_HASH}" class="mp-btn">Minden feladat</a>
+              </section>`).join('')}
+          <a href="${TASKS_HASH}" class="mp-btn">${tr('Minden feladat')}</a>
         </aside>
       </div>
     `;
+
+    keepPluginsOn(hub);
+    placeDeadlines();
+    hub.querySelector('#mp-newer-get')?.addEventListener('click', () => openSettings('nevjegy'));
+    hub.querySelector('#mp-newer-leave')?.addEventListener('click', () => {
+      saveState({ updateLeft: state.updateFound });
+      renderDashboardHub();
+      showToast(tr('Rendben. A Testreszabásban, a Névjegynél később is megtalálod.'));
+    });
+    hub.querySelector('#mp-same-change')?.addEventListener('click', async () => {
+      if (await openSettings('boritok')) BetterMoodleSettings.sameCovers();
+    });
+    hub.querySelector('#mp-same-keep')?.addEventListener('click', () => {
+      saveState({ sameCovers: [...state.sameCovers, ...sameCovers().map((group) => group.map((c) => String(c.id)))] });
+      renderDashboardHub();
+      showToast(tr('Rendben, maradnak. A Testreszabásban később is átállíthatod őket.'));
+    });
 
     hub.querySelector('#mp-cal-prev').addEventListener('click', () => {
       activeCalendarDate = calShiftCursor(activeCalendarView, activeCalendarDate, -1);
@@ -2404,6 +1969,89 @@
     syncTopRightTriggerPosition();
   }
 
+  /** In one column the deadlines come first: right after the shelf, before the plugins and the calendar. */
+  function placeDeadlines() {
+    const deadlines = document.getElementById('mp-deadlines-panel');
+    const layout = document.querySelector('#mp-overhaul-dashboard .mp-dash-layout');
+    if (!deadlines || !layout) return;
+    const first = !isOriginalLook() && matchMedia('(max-width: 960px)').matches;
+    if (first === (deadlines.parentNode === layout)) {
+      if (first) dashboardPlugins.before(deadlines);
+      else layout.append(deadlines);
+    }
+    layout.hidden = !state.dashCalendar && (first || !state.dashDeadlines);
+  }
+
+  let shelfFilled = false;
+  /** The courses as books on a shelf. The look from before the textbooks has none. */
+  function shelfHtml() {
+    const courses = shownCourses();
+    if (!state.dashCovers || isOriginalLook() || courses.length === 0) return '';
+    // The books are put on the shelf once, not every time the dashboard is drawn again.
+    const arriving = !shelfFilled && state.shelfArrive && mayMove();
+    if (!shelfFilled) setTimeout(() => { shelfFilled = true; }, 1200);
+    return `
+      <section class="mp-shelf${arriving ? ' is-arriving' : ''}" aria-label="${tr('Kurzusaim')}">
+        <div class="mp-shelf-row">${courses.map((c, i) => {
+          const name = courseName(c.id, c.title);
+          const open = openTasksOf(c.id);
+          return `<a href="${escapeAttr(c.url)}" class="mp-shelf-book" data-course="${escapeAttr(c.id)}"${arriving ? ` style="--i: ${Math.min(i, 9)}"` : ''} title="${escapeAttr(c.title)}" aria-label="${escapeAttr(open ? tr('{1}, {2} teendő', name, open) : name)}">${courseCover(c.id, name, true)}${open ? `<span class="mp-shelf-mark" aria-hidden="true">${open}</span>` : ''}</a>`;
+        }).join('')}</div>
+      </section>
+    `;
+  }
+
+  /** A later version, until it is installed or the user leaves it. */
+  function newVersionHtml() {
+    const version = BetterMoodleState.newVersion(state);
+    if (!version || version === state.updateLeft) return '';
+    return `
+      <section class="mp-same" aria-label="${tr('Új változat: {1}', version)}">
+        ${svgIcon('download', 20)}
+        <p>${tr('Megjelent a BetterMoodle {1}. A beállításaid megmaradnak.', `<b>${version}</b>`)}</p>
+        <span class="mp-same-buttons">
+          <button type="button" class="mp-btn" id="mp-newer-get">${tr('Frissítem')}</button>
+          <button type="button" class="mp-btn is-quiet" id="mp-newer-leave">${tr('Most nem')}</button>
+        </span>
+      </section>
+    `;
+  }
+
+  /** Courses with the same picture on their covers, unless the user said that they may stay so. */
+  const sameCovers = () => BetterMoodleCovers.twins(shownCourses(), state.sameCovers);
+  function sameCoversHtml() {
+    const groups = isOriginalLook() ? [] : sameCovers();
+    if (!groups.length) return '';
+    const courses = groups.flat();
+    const name = (c) => `<b>${escapeHtml(courseName(c.id, c.title))}</b>`;
+    const text = courses.length === 2 ? tr('{1} és {2} borítóján ugyanaz a rajz van.', name(courses[0]), name(courses[1]))
+      : groups.length === 1 ? tr('{1} kurzusod borítóján ugyanaz a rajz van.', courses.length)
+        : tr('{1} kurzusod borítóján olyan rajz van, ami egy másikon is.', courses.length);
+    return `
+      <section class="mp-same" aria-label="${tr('Egyforma borítók')}">
+        <span class="mp-same-books">${courses.slice(0, 3).map((c) => courseCover(c.id, c.title)).join('')}</span>
+        <p>${text}</p>
+        <span class="mp-same-buttons">
+          <button type="button" class="mp-btn" id="mp-same-change">${tr('Lecserélem')}</button>
+          <button type="button" class="mp-btn is-quiet" id="mp-same-keep">${tr('Maradjon így')}</button>
+        </span>
+      </section>
+    `;
+  }
+
+  /** The bookmarks of the books, when the tasks arrive after the shelf. */
+  function markShelf() {
+    for (const book of document.querySelectorAll('a.mp-shelf-book[data-course]')) {
+      const open = openTasksOf(book.dataset.course);
+      const mark = book.querySelector('.mp-shelf-mark');
+      if (String(open || '') === (mark?.textContent || '')) continue;
+      mark?.remove();
+      const name = courseName(book.dataset.course, book.title);
+      book.setAttribute('aria-label', open ? tr('{1}, {2} teendő', name, open) : name);
+      if (open) book.append(Object.assign(document.createElement('span'), { className: 'mp-shelf-mark is-new', textContent: open, ariaHidden: 'true' }));
+    }
+  }
+
   function renderCalendarViewport() {
     const calEl = document.getElementById('mp-dash-calendar');
     const bodyEl = document.getElementById('mp-cal-body');
@@ -2411,7 +2059,8 @@
     const fullLink = document.getElementById('mp-cal-open-full');
     if (!calEl || !bodyEl) return;
 
-    const view = ['month', 'week', 'day'].includes(activeCalendarView) ? activeCalendarView : 'month';
+    activeCalendarView = activeCalendarView || state.calendarView;
+    const view = activeCalendarView;
     const cursor = calNoon(activeCalendarDate);
     const todayKey = calDayKey(calNoon(new Date()));
 
@@ -2462,8 +2111,9 @@
   }
 
   function renderCalendarMonthHtml(cells, activeMonthIndex, todayKey, eventsByDay) {
-    const headerHtml = CAL_WEEKDAY_SHORT.map((shortName, idx) => `
-      <div class="mp-cal-weekday" title="${CAL_WEEKDAY_FULL[idx]}">${shortName}</div>
+    const fullNames = BetterMoodleI18n.weekdays('long');
+    const headerHtml = BetterMoodleI18n.weekdays('short').map((shortName, idx) => `
+      <div class="mp-cal-weekday" title="${fullNames[idx]}">${shortName}</div>
     `).join('');
 
     const cellsHtml = cells.map((d) => {
@@ -2477,14 +2127,14 @@
       return `
         <div class="mp-cal-day-cell ${isOutside ? 'is-outside' : ''} ${isToday ? 'is-today' : ''}">
           <div class="mp-cal-day-top">
-            <button type="button" class="mp-cal-day-num tabular" data-cal-goto-day="${key}" title="Napi nézet: ${key}">
+            <button type="button" class="mp-cal-day-num tabular" data-cal-goto-day="${key}" title="${tr('Napi nézet: {1}', key)}">
               ${d.getDate()}
             </button>
             ${dayEvents.length > 0 ? `<span class="mp-cal-day-dot" aria-hidden="true"></span>` : ''}
           </div>
           <div class="mp-cal-day-events">
             ${visible.map((ev) => {
-              const tStr = calFormatTimeHu(ev.timestamp);
+              const tStr = calFormatTime(ev.timestamp);
               const tip = `${tStr ? tStr + ' ' : ''}${ev.name}${ev.courseName ? ' (' + ev.courseName + ')' : ''}`;
               return `
                 <a href="${escapeAttr(ev.url)}" class="mp-cal-event-pill" data-colour="${courseColour(courseIdOf(ev))}" title="${escapeAttr(tip)}">
@@ -2495,8 +2145,8 @@
               `;
             }).join('')}
             ${extraCount > 0 ? `
-              <button type="button" class="mp-cal-more-btn tabular" data-cal-goto-day="${key}" title="Összes esemény megtekintése ezen a napon">
-                +${extraCount} további
+              <button type="button" class="mp-cal-more-btn tabular" data-cal-goto-day="${key}" title="${tr('Összes esemény megtekintése ezen a napon')}">
+                ${tr('+{1} további', extraCount)}
               </button>
             ` : ''}
           </div>
@@ -2505,7 +2155,7 @@
     }).join('');
 
     return `
-      <div class="mp-cal-month-grid" role="grid" aria-label="Havi naptár">
+      <div class="mp-cal-month-grid" role="grid" aria-label="${tr('Havi naptár')}">
         ${headerHtml}
         ${cellsHtml}
       </div>
@@ -2513,7 +2163,8 @@
   }
 
   function renderCalendarWeekHtml(weekDays, todayKey, eventsByDay) {
-    const shortFmt = new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric' });
+    const shortFmt = new Intl.DateTimeFormat(BetterMoodleI18n.locale, { month: 'short', day: 'numeric' });
+    const fullNames = BetterMoodleI18n.weekdays('long');
     return `
       <div class="mp-cal-week-list">
         ${weekDays.map((d, idx) => {
@@ -2523,16 +2174,15 @@
           return `
             <div class="mp-cal-week-row ${isToday ? 'is-today' : ''}">
               <div class="mp-cal-week-day-col">
-                <button type="button" class="mp-cal-week-day-btn" data-cal-goto-day="${key}" title="Napi nézet megnyitása">
-                  <span class="mp-cal-week-name">${CAL_WEEKDAY_FULL[idx]}</span>
+                <button type="button" class="mp-cal-week-day-btn" data-cal-goto-day="${key}" title="${tr('Napi nézet megnyitása')}">
+                  <span class="mp-cal-week-name">${fullNames[idx]}</span>
                   <span class="mp-cal-week-date tabular">${escapeHtml(shortFmt.format(d))}</span>
                 </button>
               </div>
               <div class="mp-cal-week-events">
                 ${dayEvents.length === 0
-                  ? '<span class="mp-cal-no-ev">Nincs esemény</span>'
-                  : dayEvents.map((ev) => renderCalendarDetailItemHtml(ev)).join('')
-                }
+                  ? `<span class="mp-cal-no-ev">${tr('Nincs esemény')}</span>`
+                  : dayEvents.map((ev) => renderCalendarDetailItemHtml(ev)).join('')}
               </div>
             </div>
           `;
@@ -2547,15 +2197,14 @@
     return `
       <div>
         ${dayEvents.length === 0
-          ? '<p class="mp-cal-empty-note">Ezen a napon nincs esemény vagy határidő.</p>'
-          : `<div class="mp-cal-detail-list">${dayEvents.map((ev) => renderCalendarDetailItemHtml(ev)).join('')}</div>`
-        }
+          ? `<p class="mp-cal-empty-note">${tr('Ezen a napon nincs esemény vagy határidő.')}</p>`
+          : `<div class="mp-cal-detail-list">${dayEvents.map((ev) => renderCalendarDetailItemHtml(ev)).join('')}</div>`}
       </div>
     `;
   }
 
   function renderCalendarDetailItemHtml(ev) {
-    const tStr = calFormatTimeHu(ev.timestamp);
+    const tStr = calFormatTime(ev.timestamp);
     if (isOriginalLook()) {
       return `
         <a href="${escapeAttr(ev.url)}" class="mp-cal-detail-item" title="${escapeAttr(ev.name)}">
@@ -2563,7 +2212,7 @@
           ${courseMark(courseIdOf(ev))}
           <span class="mp-cal-detail-info">
             <span class="mp-cal-detail-link">${escapeHtml(ev.name)}</span>
-            ${ev.courseName ? `<span class="mp-cal-detail-course">${escapeHtml(ev.courseName)}</span>` : ''}
+            ${ev.courseName ? `<span class="mp-cal-detail-course">${escapeHtml(courseName(courseIdOf(ev), ev.courseName))}</span>` : ''}
           </span>
         </a>
       `;
@@ -2573,7 +2222,7 @@
         ${courseMark(courseIdOf(ev), ev.courseName)}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(ev.name)}</span>
-          ${ev.courseName ? `<span class="mp-task-course">${escapeHtml(ev.courseName)}</span>` : ''}
+          ${ev.courseName ? `<span class="mp-task-course">${escapeHtml(courseName(courseIdOf(ev), ev.courseName))}</span>` : ''}
         </span>
         <span class="mp-task-side"><b>${escapeHtml(tStr)}</b></span>
       </a>
@@ -2586,7 +2235,7 @@
     let side = '';
     if (due && isOriginalLook()) {
       const left = d.timesort - now;
-      side = `<span>${BetterMoodleTasks.dayOf(d.timesort, now)}</span><span class="mp-task-state" data-tone="${due.tone}">${left < 0 ? 'Lejárt' : BetterMoodleTasks.timeLeft(left)}</span>`;
+      side = `<span>${BetterMoodleTasks.dayOf(d.timesort, now)}</span><span class="mp-task-state" data-tone="${due.tone}">${left < 0 ? tr('Lejárt') : BetterMoodleTasks.timeLeft(left)}</span>`;
     } else if (due) {
       side = `<b data-tone="${due.tone}">${due.main}</b><span>${due.small}</span>`;
     }
@@ -2595,9 +2244,9 @@
         ${courseMark(courseIdOf(d), d.courseName)}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(d.name)}</span>
-          ${d.courseName ? `<span class="mp-task-course" title="${escapeAttr(d.courseName)}">${escapeHtml(d.courseName)}</span>` : ''}
+          ${d.courseName ? `<span class="mp-task-course" title="${escapeAttr(d.courseName)}">${escapeHtml(courseName(courseIdOf(d), d.courseName))}</span>` : ''}
         </span>
-        ${due ? `<span class="mp-task-side" title="${escapeAttr(new Date(d.timesort * 1000).toLocaleString('hu-HU'))}">${side}</span>` : ''}
+        ${due ? `<span class="mp-task-side" title="${escapeAttr(new Date(d.timesort * 1000).toLocaleString(BetterMoodleI18n.locale))}">${side}</span>` : ''}
       </a>
     `;
   }
@@ -2613,26 +2262,26 @@
     // Built once: a redraw of the dashboard must not empty the search field while the user types.
     if (!hub.querySelector('.mp-tasks')) {
       const original = isOriginalLook();
-      const heading = `<div class="mp-tasks-heading">${original ? svgIcon('tasks', 16) : ''}<h1 class="mp-cal-title">Feladatok</h1></div>`;
+      const heading = `<div class="mp-tasks-heading">${original ? svgIcon('tasks', 16) : ''}<h1 class="mp-cal-title">${tr('Feladatok')}</h1></div>`;
       const search = `
         <div class="mp-search-wrapper">
           ${svgIcon('search', original ? 13 : 16)}
-          <input type="text" id="mp-tasks-search" class="mp-search-input" placeholder="Feladat vagy kurzus${original ? ' keresése' : ''}" aria-label="Feladat vagy kurzus keresése" />
+          <input type="text" id="mp-tasks-search" class="mp-search-input" placeholder="${original ? tr('Feladat vagy kurzus keresése') : tr('Feladat vagy kurzus')}" aria-label="${tr('Feladat vagy kurzus keresése')}" />
         </div>
-        <div class="mp-cat-chips" id="mp-tasks-filters" role="group" aria-label="Szűrés"></div>`;
-      const refresh = `<button type="button" class="mp-btn" id="mp-tasks-refresh">${svgIcon('refresh', original ? 13 : 14)}<span>Frissítés</span></button>`;
+        <div class="mp-cat-chips" id="mp-tasks-filters" role="group" aria-label="${tr('Szűrés')}"></div>`;
+      const refresh = `<button type="button" class="mp-btn" id="mp-tasks-refresh" ${original ? '' : `title="${tr('Frissítés')}"`}>${svgIcon('refresh', original ? 13 : 14)}<span>${tr('Frissítés')}</span></button>`;
       hub.innerHTML = `
-        <section class="mp-tasks" aria-label="Feladatok">
+        <section class="mp-tasks" aria-label="${tr('Feladatok')}">
           ${original
             ? `<div class="mp-course-hero-top mp-tasks-top">${heading}${refresh}</div><div class="mp-course-controls">${search}</div>`
             : `<div class="mp-tasks-top">${heading}${search}${refresh}</div>`}
           <p class="mp-cal-empty-note" id="mp-tasks-note" role="status"></p>
           <div class="mp-tasks-warning" id="mp-tasks-warning" role="alert" hidden>
-            ${svgIcon('alert-circle', 16)}<span></span><button type="button" class="mp-btn">Újra</button>
+            ${svgIcon('alert-circle', 16)}<span></span><button type="button" class="mp-btn">${tr('Újra')}</button>
           </div>
           <div class="mp-tasks-columns">
             <div id="mp-tasks-list"></div>
-            <aside id="mp-task-preview" aria-label="A kiválasztott feladat"></aside>
+            <aside id="mp-task-preview" aria-label="${tr('A kiválasztott feladat')}"></aside>
           </div>
         </section>
       `;
@@ -2661,6 +2310,7 @@
         if (file) triggerDownload(file.dataset.previewFile, file.title);
       });
       tasks.selected = history.state?.bmTask || '';
+      tasks.opened = false;
       hub.querySelector('#mp-tasks-filters').addEventListener('click', (e) => {
         const chip = e.target.closest('[data-tasks-filter]');
         if (!chip) return;
@@ -2681,10 +2331,10 @@
     const now = Math.floor(Date.now() / 1000);
     const all = tasks.all || [];
     const isPast = (t) => BetterMoodleTasks.partOf(t, now) === 'past';
-    const filters = [['all', 'Mind', all], ['open', 'Teendő', all.filter((t) => !isPast(t))], ['past', 'Korábbi', all.filter(isPast)]];
-    const query = document.getElementById('mp-tasks-search').value.trim().toLocaleLowerCase('hu');
+    const filters = [['all', tr('Mind'), all], ['open', tr('Teendő'), all.filter((t) => !isPast(t))], ['past', tr('Korábbi'), all.filter(isPast)]];
+    const query = document.getElementById('mp-tasks-search').value.trim().toLowerCase();
     const shown = filters.find(([key]) => key === tasks.filter)[2]
-      .filter((t) => `${t.name}\n${t.courseName}`.toLocaleLowerCase('hu').includes(query));
+      .filter((t) => `${t.name}\n${BetterMoodleNames.say(t.name)}\n${t.courseName}\n${courseName(t.courseId, '')}`.toLowerCase().includes(query));
 
     document.getElementById('mp-tasks-filters').innerHTML = filters.map(([key, label, items]) => `
       <button type="button" class="mp-chip tabular ${key === tasks.filter ? 'active' : ''}" data-tasks-filter="${key}" aria-pressed="${key === tasks.filter}">${label} ${isOriginalLook() ? `(${items.length})` : items.length}</button>
@@ -2692,18 +2342,18 @@
 
     const refresh = document.getElementById('mp-tasks-refresh');
     refresh.disabled = tasks.loading;
-    refresh.querySelector('span').textContent = tasks.loading ? 'Betöltés...' : 'Frissítés';
+    refresh.querySelector('span').textContent = tasks.loading ? tr('Betöltés...') : tr('Frissítés');
 
     // A list that says it shows every assignment must be loud about what is missing from it.
     const warning = document.getElementById('mp-tasks-warning');
-    warning.querySelector('span').textContent = tasks.failed.length > 0 ? `Lehet, hogy hiányoznak feladatok. Ezt nem sikerült betölteni: ${tasks.failed.join(', ')}.` : '';
+    warning.querySelector('span').textContent = tasks.failed.length > 0 ? tr('Lehet, hogy hiányoznak feladatok. Ezt nem sikerült betölteni: {1}.', tasks.failed.join(', ')) : '';
     warning.hidden = tasks.failed.length === 0;
 
     let note = '';
     if (tasks.failed.length > 0) note = '';
-    else if (!tasks.all) note = tasks.loading ? 'A kurzusaid feladatainak betöltése...' : '';
-    else if (all.length === 0) note = 'Még nincs feladatod. Ha egy tanárod feladatot ad ki valamelyik kurzusodban, itt jelenik meg.';
-    else if (shown.length === 0) note = query ? 'Nincs ilyen feladat. Próbáld a feladat vagy a kurzus nevének egy másik részletével.' : 'Itt most nincs feladat.';
+    else if (!tasks.all) note = tasks.loading ? tr('A kurzusaid feladatainak betöltése...') : '';
+    else if (all.length === 0) note = tr('Még nincs feladatod. Ha egy tanárod feladatot ad ki valamelyik kurzusodban, itt jelenik meg.');
+    else if (shown.length === 0) note = query ? tr('Nincs ilyen feladat. Próbáld a feladat vagy a kurzus nevének egy másik részletével.') : tr('Itt most nincs feladat.');
     const noteEl = document.getElementById('mp-tasks-note');
     noteEl.textContent = note;
     noteEl.hidden = !note;
@@ -2714,6 +2364,24 @@
         <div class="mp-tasks-rows">${part.tasks.map((t) => renderTaskRowHtml(t, part.key, now)).join('')}</div>
       </section>
     `).join('');
+    markSelectedTask();
+    renderTaskPreview();
+    openNextTask(now);
+  }
+
+  /**
+   * The preview starts with the task that is due next. Moodle counts that as a view, so it is one task, once,
+   * from the finished list, and only where the preview is on the screen.
+   */
+  function openNextTask(now) {
+    if (tasks.opened || tasks.selected || tasks.loading || isOriginalLook()) return;
+    if (tasks.filter === 'past' || document.getElementById('mp-tasks-search').value.trim()) return;
+    if (!document.getElementById('mp-task-preview').offsetWidth) return;
+    const open = BetterMoodleTasks.parts(tasks.all || [], now).filter((part) => part.key !== 'past');
+    const next = (open.find((part) => part.key === 'coming') || open[0])?.tasks[0];
+    if (!next) return;
+    tasks.opened = true;
+    tasks.selected = next.id;
     markSelectedTask();
     renderTaskPreview();
   }
@@ -2734,37 +2402,38 @@
     if (t) {
       const { state, tone } = describeTask(t, BetterMoodleTasks.partOf(t, now));
       const due = t.due
-        ? new Date(t.due * 1000).toLocaleString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })
-        : (t.dueText || 'Nincs határidő');
-      const left = t.due > now && !['submitted', 'graded'].includes(t.state) ? `, ${BetterMoodleTasks.timeLeft(t.due - now).toLowerCase()}` : '';
+        ? BetterMoodleI18n.date(t.due * 1000, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })
+        : (t.dueText || tr('Nincs határidő'));
+      const left = t.due > now && !['submitted', 'graded'].includes(t.state) ? `, ${BetterMoodleI18n.lower(BetterMoodleTasks.timeLeft(t.due - now))}` : '';
       const body = `<div id="mp-preview-body">${renderTaskPageHtml(tasks.pages.get(t.id))}</div>`;
       html = isOriginalLook() ? `
         <div class="mp-preview-head">
           ${courseMark(t.courseId)}
           <div class="mp-task-main">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(t.courseName)}</span>
+            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</span>
           </div>
-          <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary">${svgIcon('arrow-right', 13)}<span>Feladat megnyitása</span></a>
+          <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary">${svgIcon('arrow-right', 13)}<span>${tr('Feladat megnyitása')}</span></a>
         </div>
-        <p class="mp-preview-due tabular"><span>${escapeHtml(due)}</span><span class="mp-task-state" data-tone="${tone}">${escapeHtml(left && t.state === 'todo' ? BetterMoodleTasks.timeLeft(t.due - now) : state.replace('Még nincs', 'Nincs'))}</span></p>
+        <p class="mp-preview-due tabular"><span>${escapeHtml(due)}</span><span class="mp-task-state" data-tone="${tone}">${escapeHtml(left && t.state === 'todo' ? BetterMoodleTasks.timeLeft(t.due - now) : (t.state === 'todo' ? tr('Nincs beadva') : state))}</span></p>
         ${body}
       ` : `
         <div class="mp-preview-head">
-          ${courseCover(t.courseId, t.courseName, true)}
+          ${courseCover(t.courseId, t.courseName)}
           <div class="mp-preview-in">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
+            <p class="mp-preview-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</p>
             <p class="mp-preview-when">${escapeHtml(due + left)}</p>
-            <p class="mp-preview-when"><span class="mp-task-state" data-tone="${tone}">${escapeHtml(state || 'Még nincs beadva')}</span></p>
-            <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary"><span>Feladat megnyitása</span></a>
+            <p class="mp-preview-when"><span class="mp-task-state" data-tone="${tone}">${escapeHtml(state || tr('Még nincs beadva'))}</span></p>
+            <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary"><span>${tr('Feladat megnyitása')}</span></a>
           </div>
         </div>
         ${body}
       `;
     } else {
       html = `
-        <h2 class="mp-preview-title">Válassz egy feladatot</h2>
-        <p class="mp-preview-hint">Itt jelenik meg a leírása, a fájljai és a beadásod állapota.</p>
+        <h2 class="mp-preview-title">${tr('Válassz egy feladatot')}</h2>
+        <p class="mp-preview-hint">${tr('Itt jelenik meg a leírása, a fájljai és a beadásod állapota.')}</p>
       `;
     }
     pane.classList.toggle('is-empty', !t);
@@ -2774,7 +2443,7 @@
       tasks.previewHtml = html;
       pane.innerHTML = html;
     }
-    // Opening a task's page counts as seeing it, so it is only read for a task the user picked.
+    // Opening a task's page counts as seeing it, so it is only read for the task that is shown.
     if (t && pane.offsetWidth && !tasks.pages.has(t.id)) loadTaskPage(t);
   }
 
@@ -2796,7 +2465,7 @@
   function readTaskPage(doc, url) {
     const takeFiles = (root) => {
       const files = [...root.querySelectorAll('.fileuploadsubmission a[href*="pluginfile.php"]')]
-        .map((a) => ({ name: a.textContent.trim() || 'Fájl', url: new URL(a.getAttribute('href'), url).href }));
+        .map((a) => ({ name: a.textContent.trim() || tr('Fájl'), url: new URL(a.getAttribute('href'), url).href }));
       root.querySelectorAll('[id^="assign_files_tree"], .fileuploadsubmission, .fileuploadsubmissiontime').forEach((el) => el.remove());
       return files;
     };
@@ -2842,8 +2511,8 @@
   }
 
   function renderTaskPageHtml(page) {
-    if (!page || page.loading) return '<p class="mp-preview-hint" role="status">A feladat betöltése...</p>';
-    if (page.failed) return '<p class="mp-preview-hint" role="status">Ezt most nem sikerült betölteni. Nyisd meg a feladatot, vagy próbáld újra a Frissítés gombbal.</p>';
+    if (!page || page.loading) return `<p class="mp-preview-hint" role="status">${tr('A feladat betöltése...')}</p>`;
+    if (page.failed) return `<p class="mp-preview-hint" role="status">${tr('Ezt most nem sikerült betölteni. Nyisd meg a feladatot, vagy próbáld újra a Frissítés gombbal.')}</p>`;
     const filesHtml = (files) => files.length ? `<div class="mp-preview-files">${files.map((f) => `
       <button type="button" class="mp-btn" data-preview-file="${escapeAttr(f.url)}" title="${escapeAttr(f.name)}">${svgIcon('download', 13)}<span>${escapeHtml(f.name)}</span></button>
     `).join('')}</div>` : '';
@@ -2852,20 +2521,20 @@
       <dl class="mp-preview-rows">${rows.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd class="mp-preview-text no-overflow">${r.html}${filesHtml(r.files)}</dd>`).join('')}</dl>
     ` : '';
     return `
-      <h3 class="mp-preview-label">Leírás</h3>
-      ${page.intro ? `<div class="mp-preview-text no-overflow">${page.intro}</div>` : (page.files.length ? '' : '<p class="mp-preview-hint">A tanárod nem írt leírást.</p>')}
+      <h3 class="mp-preview-label">${tr('Leírás')}</h3>
+      ${page.intro ? `<div class="mp-preview-text no-overflow">${page.intro}</div>` : (page.files.length ? '' : `<p class="mp-preview-hint">${tr('A tanárod nem írt leírást.')}</p>`)}
       ${filesHtml(page.files)}
-      ${rowsHtml('Beadásom', page.status)}
-      ${rowsHtml('Értékelés', page.feedback)}
+      ${rowsHtml(tr('Beadásom'), page.status)}
+      ${rowsHtml(tr('Értékelés'), page.feedback)}
     `;
   }
 
   function describeTask(t, part) {
-    if (t.state === 'graded') return { state: `Értékelve: ${t.grade}`, tone: 'done' };
-    if (t.state === 'submitted') return { state: 'Beadva', tone: 'done' };
-    if (t.state === 'draft') return { state: 'Piszkozat', tone: 'soon' };
-    if (t.state === 'reopened') return { state: 'Újranyitva', tone: 'soon' };
-    if (t.state === 'todo') return { state: 'Még nincs beadva', tone: part === 'late' ? 'late' : '' };
+    if (t.state === 'graded') return { state: tr('Értékelve: {1}', t.grade), tone: 'done' };
+    if (t.state === 'submitted') return { state: tr('Beadva'), tone: 'done' };
+    if (t.state === 'draft') return { state: tr('Piszkozat'), tone: 'soon' };
+    if (t.state === 'reopened') return { state: tr('Újranyitva'), tone: 'soon' };
+    if (t.state === 'todo') return { state: tr('Még nincs beadva'), tone: part === 'late' ? 'late' : '' };
     return { state: t.stateText, tone: '' };
   }
 
@@ -2874,26 +2543,28 @@
     let side;
     if (isOriginalLook()) {
       const coming = part === 'coming';
-      const time = coming ? ` ${new Date(t.due * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}` : '';
+      const time = coming ? ` ${BetterMoodleI18n.time(t.due * 1000)}` : '';
       const open = t.state === 'todo';
       side = {
         when: t.due ? BetterMoodleTasks.dayOf(t.due, now) + time : t.dueText,
-        state: open ? (coming ? BetterMoodleTasks.timeLeft(t.due - now) : 'Nincs beadva') : state,
+        state: open ? (coming ? BetterMoodleTasks.timeLeft(t.due - now) : tr('Nincs beadva')) : state,
         tone: open && coming && t.due - now < 86400 ? 'soon' : tone
       };
     } else if (part === 'late' || part === 'coming') {
       side = BetterMoodleTasks.dueSide(t.due, now);
       // That it is not handed in yet goes without saying here; anything else does not.
-      if (t.state !== 'todo' && state) side.small += `, ${state.toLocaleLowerCase('hu')}`;
+      if (t.state !== 'todo' && state) side.small += `, ${BetterMoodleI18n.lower(state)}`;
     } else {
-      side = { main: state, small: t.due ? BetterMoodleTasks.dayOf(t.due, now).toLocaleLowerCase('hu') : t.dueText, tone: tone === 'done' ? '' : tone };
+      // Hungarian writes months small in the middle of a line, the other languages do not.
+      const day = t.due ? BetterMoodleTasks.dayOf(t.due, now) : t.dueText;
+      side = { main: state, small: t.due && BetterMoodleI18n.language === 'hu' ? BetterMoodleI18n.lower(day) : day, tone: tone === 'done' ? '' : tone };
     }
     return `
       <a href="${escapeAttr(t.url)}" class="mp-task-row" data-task-id="${escapeAttr(t.id)}" title="${escapeAttr(t.name)}">
         ${courseMark(t.courseId, t.courseName)}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(t.name)}</span>
-          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(t.courseName)}</span>
+          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</span>
         </span>
         <span class="mp-task-side">
           ${side.when ? `<span class="mp-task-when">${escapeHtml(side.when)}</span>` : ''}
@@ -2909,12 +2580,40 @@
   function restoreTasks() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('bm_tasks') || 'null');
-      if (saved && saved.key === getSesskey()) tasks.all = saved.all;
+      if (saved && saved.key === getSesskey()) {
+        tasks.all = saved.all;
+        tasks.at = saved.at || 0;
+        tasks.failed = saved.failed || [];
+      }
     } catch (_) {}
   }
 
-  async function loadTasks() {
-    if (tasks.loading) return;
+  /** Asks Moodle for every assignment. Called again while it is at it, it gives the same promise. */
+  function loadTasks() {
+    tasks.running ??= gatherTasks().finally(() => { tasks.running = null; });
+    return tasks.running;
+  }
+
+  /**
+   * The numbers on the books and in the menu, without the list being open. Only where Moodle tells everything at once:
+   * reading it from every course one by one would count as a visit to each.
+   */
+  async function countTasks() {
+    if (!state.overhaulMode || isOriginalLook() || !(state.dashCovers || state.sidebarCounts) || !getSesskey()) return;
+    await coursesLoaded;
+    await new Promise((resolve) => { requestIdleCallback(resolve, { timeout: 2000 }); });
+    if (tasks.fresh || tasks.running || sessionStorage.getItem('bm_one_by_one')) return;
+    const got = await fetchTasks((state.cachedCourses || []).map((c) => ({ id: c.id, title: c.title })), true).catch(() => undefined);
+    if (got === null) sessionStorage.setItem('bm_one_by_one', '1'); // an older Moodle; it need not be asked again in this tab
+    if (!got || got.failed.length || tasks.fresh || tasks.running) return;
+    Object.assign(tasks, { all: got.found, failed: [], fresh: true, at: Date.now() });
+    sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: tasks.at, all: tasks.all, failed: [] }));
+    renderSidebarCourses();
+    markShelf();
+    pluginEvent('tasks');
+  }
+
+  async function gatherTasks() {
     tasks.loading = true;
     tasks.failed = [];
     renderTasksList();
@@ -2926,14 +2625,18 @@
       // What failed now may have worked a moment ago.
       const missing = new Set(failed);
       tasks.all = [...found, ...(tasks.all || []).filter((t) => missing.has(t.courseName))];
-      if (found.length > 0 || failed.length === 0) sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), all: tasks.all }));
+      if (found.length > 0 || failed.length === 0) sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: Date.now(), all: tasks.all, failed }));
     } catch (_) {
-      tasks.failed = ['a feladatok listája'];
+      tasks.failed = [tr('a feladatok listája')];
+      tasks.lost = Date.now();
     }
     tasks.loading = false;
     tasks.fresh = Boolean(tasks.all);
+    tasks.at = Date.now();
     renderTasksList();
     renderSidebarCourses();
+    markShelf();
+    if (tasks.lost !== tasks.at && !tasks.failed.includes(tr('a feladatok listája'))) pluginEvent('tasks');
   }
 
   function htmlToText(html) {
@@ -2953,7 +2656,8 @@
     return Array.isArray(json) && json.length > 0 ? json : null;
   }
 
-  async function fetchTasks(courses) {
+  /** Null when `atOnce` is asked for and this Moodle cannot tell it so. */
+  async function fetchTasks(courses, atOnce = false) {
     const lang = document.documentElement.lang || 'en';
     const found = [];
     const failed = [];
@@ -2974,6 +2678,8 @@
         else found.push(...BetterMoodleTasks.fromOverview(course, answer.data, names, htmlToText));
       }
     }
+
+    if (atOnce && waiting.length > 0) return null;
 
     // Moodle before 5.1 has no such function. Its own list of a course's assignments has the same facts,
     // but opening it counts as a visit to the course, so it is only the second choice.
@@ -2998,8 +2704,8 @@
     if (!regionMain) return;
     document.body.setAttribute('data-mp-page', 'course');
 
-    const courseTitle = document.querySelector('#page-header h1, .page-header-headings h1')?.textContent.trim()
-      || document.title.replace(/^Kurzus:\s*/i, '').replace(/\s*\|\s*[^|]+$/i, '').trim();
+    const courseTitle = textOf(document.querySelector('#page-header h1, .page-header-headings h1')).trim()
+      || pageTitle().replace(/^Kurzus:\s*/i, '').replace(/\s*\|\s*[^|]+$/i, '').trim();
 
     if (!document.getElementById('mp-course-hero')) {
       const hero = document.createElement('div');
@@ -3007,31 +2713,36 @@
       hero.innerHTML = `
         <div class="mp-course-hero-top">
           ${courseCover(getCurrentCourseId(), courseTitle)}
-          <div>
-            <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-back-link">${svgIcon('arrow-left', 13)}<span>Irányítópult</span></a>
-            <h1 class="mp-course-hero-title">${escapeHtml(courseTitle)}</h1>
+          <div class="mp-course-hero-name">
+            <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-back-link">${svgIcon('arrow-left', 13)}<span>${tr('Irányítópult')}</span></a>
+            <div class="mp-course-hero-line">
+              <h1 class="mp-course-hero-title" data-mp-course-title="${escapeAttr(courseTitle)}" title="${escapeAttr(courseTitle)}">${escapeHtml(courseName(getCurrentCourseId(), courseTitle))}</h1>
+              <button type="button" class="mp-rename" title="${tr('Átnevezés')}" aria-label="${tr('Átnevezés')}"${getCurrentCourseId() ? '' : ' hidden'}>${svgIcon('pencil', 16)}</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="mp-btn" id="mp-course-expand-all">${svgIcon('chevron-down', 13)}<span>Összes kinyitása</span></button>
-            <button type="button" class="mp-btn" id="mp-course-collapse-all">${svgIcon('chevron-up', 13)}<span>Összes becsukása</span></button>
+          <div class="mp-course-hero-tools" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="mp-btn" id="mp-course-expand-all">${svgIcon('chevron-down', 13)}<span>${tr('Összes kinyitása')}</span></button>
+            <button type="button" class="mp-btn" id="mp-course-collapse-all">${svgIcon('chevron-up', 13)}<span>${tr('Összes becsukása')}</span></button>
           </div>
         </div>
         <div class="mp-course-controls">
           <div class="mp-search-wrapper">
             ${svgIcon('search', 13)}
-            <input type="text" id="mp-course-act-search" class="mp-search-input" placeholder="Keresés a tananyagok között" aria-label="Keresés a tananyagok között" />
+            <input type="text" id="mp-course-act-search" class="mp-search-input" placeholder="${tr('Keresés a tananyagok között')}" aria-label="${tr('Keresés a tananyagok között')}" />
           </div>
           <div class="mp-cat-chips" id="mp-course-type-filters">
-            <button type="button" class="mp-chip active" data-type="all">Minden</button>
-            <button type="button" class="mp-chip" data-type="supervideo">Videók</button>
-            <button type="button" class="mp-chip" data-type="resource">Fájlok</button>
-            <button type="button" class="mp-chip" data-type="assign">Feladatok</button>
-            <button type="button" class="mp-chip" data-type="folder">Mappák</button>
-            <button type="button" class="mp-chip" data-type="url">Linkek</button>
+            <button type="button" class="mp-chip active" data-type="all">${tr('Minden')}</button>
+            <button type="button" class="mp-chip" data-type="supervideo">${tr('Videók')}</button>
+            <button type="button" class="mp-chip" data-type="resource">${tr('Fájlok')}</button>
+            <button type="button" class="mp-chip" data-type="assign">${tr('Feladatok')}</button>
+            <button type="button" class="mp-chip" data-type="folder">${tr('Mappák')}</button>
+            <button type="button" class="mp-chip" data-type="url">${tr('Linkek')}</button>
           </div>
         </div>
       `;
+      hero.querySelector('.mp-cover').dataset.name = courseTitle;
       regionMain.insertBefore(hero, regionMain.firstChild);
+      hero.querySelector('.mp-rename').addEventListener('click', renameCourseHere);
 
       hero.querySelector('#mp-course-expand-all').addEventListener('click', () => {
         document.querySelectorAll('li.section a[data-for="sectiontoggler"][aria-expanded="false"], li.section button[aria-expanded="false"], .course-section-header a[aria-expanded="false"]').forEach((el) => el.click());
@@ -3056,6 +2767,75 @@
     unwrapCourseActivities();
   }
 
+  /** The pencil beside the title of a course: its name can be written over right there. */
+  function renameCourseHere() {
+    const line = document.querySelector('#mp-course-hero .mp-course-hero-line');
+    if (!line || line.querySelector('form')) return;
+    const id = getCurrentCourseId();
+    const title = line.querySelector('h1').dataset.mpCourseTitle;
+    const form = document.createElement('form');
+    form.className = 'mp-rename-form';
+    form.innerHTML = `
+      <input type="text" maxlength="${BetterMoodleNames.SHORT}" placeholder="${escapeAttr(title)}" value="${escapeAttr(state.courseStyles[id]?.name || '')}" aria-label="${tr('A kurzus rövid neve')}" />
+      <button type="submit" class="mp-btn mp-btn-primary">${tr('Mentés')}</button>
+      <button type="button" class="mp-btn">${tr('Mégse')}</button>
+      <small>${tr('Csak te látod. Üresen az eredeti név marad.')}</small>
+    `;
+    const done = () => {
+      form.remove();
+      line.classList.remove('is-renaming');
+      line.querySelector('.mp-rename').focus({ preventScroll: true });
+    };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { name: _, ...rest } = state.courseStyles[id] || {};
+      const name = BetterMoodleThemes.plain(form.querySelector('input').value, BetterMoodleNames.SHORT);
+      const courseStyles = { ...state.courseStyles, [id]: { ...rest, ...(name && name !== title && { name }) } };
+      if (!Object.keys(courseStyles[id]).length) delete courseStyles[id];
+      done();
+      saveState({ courseStyles });
+      showChanges({ courseStyles });
+      BetterMoodleSettingsWindow()?.sync();
+    });
+    form.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // Moodle's own shortcuts must not hear what is typed here
+      if (e.key === 'Escape') done();
+    });
+    form.querySelector('button[type="button"]').addEventListener('click', done);
+    line.classList.add('is-renaming');
+    line.append(form);
+    form.querySelector('input').select();
+  }
+
+  /**
+   * The teachers of the user's courses, by the names Moodle gives them. Moodle only tells the app in one answer; a page has
+   * to read the description of each course. That does not count as a visit to the course, and is only done when the list of
+   * names is opened.
+   */
+  async function findPeople() {
+    const people = new Map();
+    const waiting = shownCourses().slice(0, 60);
+    let answers = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let course = waiting.shift(); course; course = waiting.shift()) {
+        try {
+          const response = await fetch(`${getWwwroot()}/course/info.php?id=${encodeURIComponent(course.id)}`, { credentials: 'same-origin' });
+          if (!response.ok || !new URL(response.url).pathname.endsWith('/course/info.php')) continue;
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          answers++;
+          page.querySelectorAll('.teachers a[href*="/user/"]').forEach((link) => {
+            const name = BetterMoodleThemes.plain(link.textContent, BetterMoodleNames.LONGEST);
+            if (name) people.set(name, [...new Set([...(people.get(name) || []), String(course.id)])]);
+          });
+        } catch (_) {}
+      }
+    }));
+    if (!answers) return null;
+    const cachedPeople = Object.fromEntries(people);
+    saveState({ cachedPeople });
+    return cachedPeople;
+  }
+
   function isCourseFilterActive() {
     const q = (document.getElementById('mp-course-act-search')?.value || '').trim();
     return Boolean(q) || activeCourseFilter !== 'all';
@@ -3065,7 +2845,8 @@
     const q = (document.getElementById('mp-course-act-search')?.value || '').toLowerCase().trim();
     const filtering = isCourseFilterActive();
     document.querySelectorAll('li.activity').forEach((act) => {
-      const text = (act.querySelector('.activityname, .instancename, .activity-name-area')?.textContent || act.textContent).toLowerCase();
+      const named = act.querySelector('.activityname, .instancename, .activity-name-area') || act;
+      const text = `${named.textContent}\n${textOf(named)}`.toLowerCase();
       const modType = getActivityModType(act);
       const qOk = !q || text.includes(q);
       const typeOk = activeCourseFilter === 'all' || modType === activeCourseFilter;
@@ -3140,9 +2921,7 @@
 
       const href = link.href;
       // Moodle adds the activity's type to the name for screen readers.
-      const named = link.cloneNode(true);
-      named.querySelectorAll('.accesshide').forEach((el) => el.remove());
-      const title = named.textContent.replace(/\s+/g, ' ').trim() || 'Tananyag';
+      const title = textOf(link, '.accesshide').replace(/\s+/g, ' ').trim() || tr('Tananyag');
       const itemContainer = act.querySelector('.activity-item') || act;
 
       const actionsBar = document.createElement('div');
@@ -3160,8 +2939,8 @@
         });
 
         actionsBar.innerHTML = `
-          <a href="${escapeAttr(directView)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('eye', 13)}<span>Megnyitás</span></a>
-          <button type="button" class="mp-btn mp-res-dl-btn">${svgIcon('download', 13)}<span>Letöltés</span></button>
+          <a href="${escapeAttr(directView)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('eye', 13)}<span>${tr('Megnyitás')}</span></a>
+          <button type="button" class="mp-btn mp-res-dl-btn">${svgIcon('download', 13)}<span>${tr('Letöltés')}</span></button>
         `;
         actionsBar.querySelectorAll('a, button').forEach((el) => {
           el.addEventListener('click', (e) => e.stopPropagation());
@@ -3169,7 +2948,7 @@
         actionsBar.querySelector('.mp-res-dl-btn').addEventListener('click', async (e) => {
           e.preventDefault();
           e.stopPropagation();
-          showToast('Fájl letöltésének indítása...');
+          showToast(tr('Fájl letöltésének indítása...'));
           try {
             const r = await fetch(directView, { method: 'HEAD', credentials: 'same-origin' });
             const resolved = r.url || directView;
@@ -3188,12 +2967,12 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'mp-btn';
-          btn.innerHTML = `${svgIcon('bolt', 13)}<span>Kibontás helyben</span>`;
+          btn.innerHTML = `${svgIcon('bolt', 13)}<span>${tr('Kibontás helyben')}</span>`;
           btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             btn.disabled = true;
-            btn.textContent = 'Betöltés...';
+            btn.textContent = tr('Betöltés...');
             fetchAndRenderActivityDetails(act, itemContainer, actionsBar, link, href, modType, title);
           });
           actionsBar.appendChild(btn);
@@ -3226,7 +3005,7 @@
     if (modType === 'supervideo') {
       const media = extractVideoSourceFromHtml(html, doc);
       if (!media) {
-        actionsBar.innerHTML = `<a href="${escapeAttr(href)}" class="mp-btn">${svgIcon('video', 13)}<span>Videó megnyitása</span></a>`;
+        actionsBar.innerHTML = `<a href="${escapeAttr(href)}" class="mp-btn">${svgIcon('video', 13)}<span>${tr('Videó megnyitása')}</span></a>`;
         return;
       }
 
@@ -3244,17 +3023,17 @@
       itemContainer.appendChild(drawer);
 
       actionsBar.innerHTML = `
-        <button type="button" class="mp-btn mp-inline-play-btn">${svgIcon('play', 13)}<span>Lejátszás helyben</span></button>
+        <button type="button" class="mp-btn mp-inline-play-btn">${svgIcon('play', 13)}<span>${tr('Lejátszás helyben')}</span></button>
         ${media.type === 'drive' ? `
-          <button type="button" class="mp-btn mp-drive-dl-btn">${svgIcon('download', 13)}<span>Letöltés</span></button>
+          <button type="button" class="mp-btn mp-drive-dl-btn">${svgIcon('download', 13)}<span>${tr('Letöltés')}</span></button>
           <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>Drive</span></a>
         ` : media.type === 'youtube' ? `
-          <button type="button" class="mp-btn mp-yt-dl-btn">${svgIcon('download', 13)}<span>Letöltés</span></button>
+          <button type="button" class="mp-btn mp-yt-dl-btn">${svgIcon('download', 13)}<span>${tr('Letöltés')}</span></button>
           <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>YouTube</span></a>
         ` : `
-          <button type="button" class="mp-btn mp-mp4-dl-btn">${svgIcon('download', 13)}<span>Letöltés</span></button>
+          <button type="button" class="mp-btn mp-mp4-dl-btn">${svgIcon('download', 13)}<span>${tr('Letöltés')}</span></button>
         `}
-        <a href="${escapeAttr(href)}" class="mp-btn">${svgIcon('tv', 13)}<span>Mozi nézet</span></a>
+        <a href="${escapeAttr(href)}" class="mp-btn">${svgIcon('tv', 13)}<span>${tr('Mozi nézet')}</span></a>
       `;
 
       actionsBar.querySelectorAll('a, button').forEach((el) => {
@@ -3266,7 +3045,7 @@
         const hidden = drawer.classList.contains('mp-hidden');
         if (hidden) {
           drawer.classList.remove('mp-hidden');
-          playBtn.innerHTML = `${svgIcon('square', 13)}<span>Bezárás</span>`;
+          playBtn.innerHTML = `${svgIcon('square', 13)}<span>${tr('Bezárás')}</span>`;
           if (!drawer.dataset.loaded) {
             drawer.dataset.loaded = 'true';
             if (media.type === 'html5') {
@@ -3277,7 +3056,7 @@
           }
         } else {
           drawer.classList.add('mp-hidden');
-          playBtn.innerHTML = `${svgIcon('play', 13)}<span>Lejátszás helyben</span>`;
+          playBtn.innerHTML = `${svgIcon('play', 13)}<span>${tr('Lejátszás helyben')}</span>`;
         }
       });
 
@@ -3312,8 +3091,8 @@
       const zipAction = doc.querySelector('form[action*="download_folder.php"]')?.getAttribute('action');
 
       actionsBar.innerHTML = `
-        <button type="button" class="mp-btn mp-folder-toggle-btn">${svgIcon('folder', 13)}<span>Fájlok (${files.length})</span></button>
-        ${folderIdInput && zipAction ? `<button type="button" class="mp-btn mp-folder-zip-btn">${svgIcon('archive', 13)}<span>Letöltés ZIP-ben</span></button>` : ''}
+        <button type="button" class="mp-btn mp-folder-toggle-btn">${svgIcon('folder', 13)}<span>${tr('Fájlok ({1})', files.length)}</span></button>
+        ${folderIdInput && zipAction ? `<button type="button" class="mp-btn mp-folder-zip-btn">${svgIcon('archive', 13)}<span>${tr('Letöltés ZIP-ben')}</span></button>` : ''}
       `;
 
       const drawer = document.createElement('div');
@@ -3322,8 +3101,8 @@
         <div class="mp-inline-file-row">
           <span class="mp-inline-file-name" title="${escapeAttr(f.name)}">${svgIcon('file', 13)}<span>${escapeHtml(f.name)}</span></span>
           <div style="display:flex;gap:4px;flex-shrink:0;">
-            <a href="${escapeAttr(f.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-btn-icon" title="Megnyitás" aria-label="${escapeAttr(f.name)} megnyitása">${svgIcon('eye', 14)}</a>
-            <button type="button" class="mp-btn mp-btn-icon mp-file-dl" data-url="${escapeAttr(f.dlUrl)}" data-name="${escapeAttr(f.name)}" title="Letöltés" aria-label="${escapeAttr(f.name)} letöltése">${svgIcon('download', 14)}</button>
+            <a href="${escapeAttr(f.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-btn-icon" title="${tr('Megnyitás')}" aria-label="${tr('{1} megnyitása', escapeAttr(f.name))}">${svgIcon('eye', 14)}</a>
+            <button type="button" class="mp-btn mp-btn-icon mp-file-dl" data-url="${escapeAttr(f.dlUrl)}" data-name="${escapeAttr(f.name)}" title="${tr('Letöltés')}" aria-label="${tr('{1} letöltése', escapeAttr(f.name))}">${svgIcon('download', 14)}</button>
           </div>
         </div>
       `).join('')}</div>`;
@@ -3352,7 +3131,7 @@
       const attachments = [];
       doc.querySelectorAll('.fileuploadsubmission a[href*="pluginfile.php"], #intro a[href*="pluginfile.php"]').forEach((a) => {
         const dlUrl = a.href;
-        const name = a.textContent.trim() || 'Melléklet';
+        const name = a.textContent.trim() || tr('Melléklet');
         attachments.push({ name, dlUrl });
         unwrappedMediaMap.set(dlUrl, {
           title: name,
@@ -3369,7 +3148,7 @@
         ${attachments.map((att) => `
           <button type="button" class="mp-btn mp-assign-dl" data-url="${escapeAttr(att.dlUrl)}" data-name="${escapeAttr(att.name)}">${svgIcon('download', 13)}<span>${escapeHtml(att.name)}</span></button>
         `).join('')}
-        <a href="${escapeAttr(submitUrl)}" class="mp-btn">${svgIcon('upload', 13)}<span>Beadás</span></a>
+        <a href="${escapeAttr(submitUrl)}" class="mp-btn">${svgIcon('upload', 13)}<span>${tr('Beadás')}</span></a>
       `;
 
       actionsBar.querySelectorAll('a, button').forEach((el) => {
@@ -3388,7 +3167,7 @@
       if (extLink && extLink.href) {
         let host = extLink.href;
         try { host = new URL(extLink.href).hostname; } catch (_) {}
-        actionsBar.innerHTML = `<a href="${escapeAttr(extLink.href)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>Megnyitás (${escapeHtml(host)})</span></a>`;
+        actionsBar.innerHTML = `<a href="${escapeAttr(extLink.href)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>${tr('Megnyitás ({1})', escapeHtml(host))}</span></a>`;
         actionsBar.querySelector('a').addEventListener('click', (e) => e.stopPropagation());
         mainLink.href = extLink.href;
         mainLink.target = '_blank';
@@ -3415,6 +3194,35 @@
     });
   }
 
+  /** The student's grades in a course open with its book too. Not in the Eredeti look, which leaves Moodle's header there. */
+  function syncGradesHeader() {
+    const id = getCurrentCourseId();
+    const regionMain = document.getElementById('region-main');
+    if (!window.location.pathname.includes('/grade/report/user/') || !id || !regionMain) return;
+    const there = document.getElementById('mp-module-header');
+    document.body.classList.toggle('mp-mod-has-header', !isOriginalLook());
+    if (isOriginalLook()) there?.remove();
+    if (isOriginalLook() || there) return;
+
+    const title = textOf(document.querySelector('#page-header h1')).replace(/\s+/g, ' ').trim() || tr('Kurzus');
+    const name = courseName(id, title);
+    const tab = document.querySelector('.secondary-navigation a[href*="/grade/report/"]');
+    const header = document.createElement('div');
+    header.id = 'mp-module-header';
+    header.dataset.page = 'grades';
+    header.innerHTML = `
+      <div class="mp-course-hero-top">
+        ${courseCover(id, title)}
+        <div class="mp-course-hero-name">
+          <a href="${escapeAttr(moodleUrl(`/course/view.php?id=${id}`))}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(title))}">${svgIcon('arrow-left', 13)}<span data-mp-course-title="${escapeAttr(title)}">${escapeHtml(name)}</span></a>
+          <h1 class="mp-course-hero-title">${escapeHtml((tab?.dataset.mpLabel || tab?.textContent || '').replace(/\s+/g, ' ').trim() || tr('Pontok'))}</h1>
+        </div>
+      </div>
+    `;
+    header.querySelector('.mp-cover').dataset.name = title;
+    regionMain.insertBefore(header, regionMain.firstChild);
+  }
+
   function initModulePageOverhaul() {
     const path = window.location.pathname;
     if (!path.includes('/mod/') || path.includes('/mod/supervideo/')) return;
@@ -3425,10 +3233,11 @@
     if (!document.getElementById('mp-module-header')) {
       const courseLinkEl = document.querySelector('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]');
       const backHref = courseLinkEl?.href || moodleUrl('/my/');
-      const backLabel = courseLinkEl?.textContent?.replace(/\s+/g, ' ').trim() || 'Vissza';
-      const activityTitle = document.querySelector('#page-header h1, .page-header-headings h1')?.textContent?.replace(/\s+/g, ' ').trim()
-        || document.title.replace(/\s*\|\s*[^|]+$/i, '').trim()
-        || 'Tevékenység';
+      const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
+      const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
+      const activityTitle = textOf(document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
+        || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim()
+        || tr('Tevékenység');
       const modMatch = path.match(/\/mod\/([a-z0-9_-]+)\//);
       const modType = modMatch ? modMatch[1] : 'assign';
 
@@ -3444,7 +3253,7 @@
       document.querySelectorAll('.activity-header a[href*="pluginfile.php"], [data-region="activity-information"] a[href*="pluginfile.php"]').forEach((a) => {
         if (a.closest('.submissionstatustable, #intro, .activity-description')) return;
         const url = a.href;
-        const name = a.textContent.replace(/\s+/g, ' ').trim() || url.split('/').pop().split('?')[0] || 'Melléklet';
+        const name = textOf(a).replace(/\s+/g, ' ').trim() || url.split('/').pop().split('?')[0] || tr('Melléklet');
         if (url && !fileMap.has(url)) {
           fileMap.set(url, { url, name });
         }
@@ -3455,9 +3264,9 @@
       modHdr.id = 'mp-module-header';
       modHdr.innerHTML = `
         <div class="mp-course-hero-top">
-          ${courseCover(getCurrentCourseId(), courseLinkEl ? backLabel : '', true)}
-          <div style="min-width:0;flex:1;">
-            <a href="${escapeAttr(backHref)}" class="mp-back-link" title="Vissza ide: ${escapeAttr(backLabel)}">${svgIcon('arrow-left', 13)}<span>${escapeHtml(backLabel)}</span></a>
+          ${courseCover(getCurrentCourseId(), courseLinkEl ? backLabel : '')}
+          <div class="mp-course-hero-name" style="min-width:0;flex:1;">
+            <a href="${escapeAttr(backHref)}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(backLabel))}">${svgIcon('arrow-left', 13)}<span${isCourse ? ` data-mp-course-title="${escapeAttr(backLabel)}"` : ''}>${escapeHtml(isCourse ? courseName(getCurrentCourseId(), backLabel) : backLabel)}</span></a>
             <div class="mp-mod-title-row">
               <span class="mp-act-icon-badge" data-mod-type="${escapeAttr(modType)}" aria-hidden="true">${svgIcon(getModIconName(modType), 18)}</span>
               <h1 class="mp-course-hero-title">${escapeHtml(activityTitle)}</h1>
@@ -3470,13 +3279,14 @@
               <span class="mp-mod-date-pill tabular">${svgIcon('clock', 12)}<span>${escapeHtml(txt)}</span></span>
             `).join('')}
             ${introFiles.map((f) => `
-              <button type="button" class="mp-btn mp-mod-quick-dl" data-url="${escapeAttr(f.url)}" data-name="${escapeAttr(f.name)}" title="${escapeAttr(f.name)} letöltése">
+              <button type="button" class="mp-btn mp-mod-quick-dl" data-url="${escapeAttr(f.url)}" data-name="${escapeAttr(f.name)}" title="${tr('{1} letöltése', escapeAttr(f.name))}">
                 ${svgIcon('download', 13)}<span>${escapeHtml(f.name)}</span>
               </button>
             `).join('')}
           </div>
         ` : ''}
       `;
+      modHdr.querySelector('.mp-cover').dataset.name = courseLinkEl ? backLabel : '';
       regionMain.insertBefore(modHdr, regionMain.firstChild);
 
       modHdr.querySelectorAll('.mp-mod-quick-dl').forEach((btn) => {
@@ -3552,19 +3362,19 @@
     const app = document.getElementById('app') || document.body;
     const stage = document.querySelector('main.stage') || document.getElementById('videoWrap')?.parentElement;
     const backHref = document.getElementById('btnBack')?.getAttribute('href') || moodleUrl('/my/');
-    const videoTitle = document.getElementById('pageTitle')?.textContent.trim()
-      || document.title.replace(/\s*\|\s*[^|]+$/i, '').trim();
+    const videoTitle = textOf(document.getElementById('pageTitle')).trim()
+      || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim();
 
     if (!document.getElementById('mp-cinema-header')) {
       const header = document.createElement('header');
       header.id = 'mp-cinema-header';
       header.innerHTML = `
         <div class="mp-cinema-left">
-          <a href="${escapeAttr(backHref)}" class="mp-btn">${svgIcon('arrow-left', 13)}<span>Vissza</span></a>
+          <a href="${escapeAttr(backHref)}" class="mp-btn">${svgIcon('arrow-left', 13)}<span>${tr('Vissza')}</span></a>
           <h1 class="mp-cinema-title" title="${escapeAttr(videoTitle)}">${escapeHtml(videoTitle)}</h1>
         </div>
         <div class="mp-cinema-actions" id="mp-cinema-actions">
-          <span class="mp-cal-empty-note">Videó keresése...</span>
+          <span class="mp-cal-empty-note">${tr('Videó keresése...')}</span>
         </div>
       `;
       app.insertBefore(header, app.firstChild);
@@ -3573,7 +3383,7 @@
     if (stage && !document.getElementById('mp-cinema-mobile-bar')) {
       const hint = document.createElement('p');
       hint.id = 'mp-cinema-mobile-bar';
-      hint.textContent = 'Ha a videó itt nem indul el, töltsd le, vagy nyisd meg külön lapon.';
+      hint.textContent = tr('Ha a videó itt nem indul el, töltsd le, vagy nyisd meg külön lapon.');
       stage.appendChild(hint);
     }
 
@@ -3634,29 +3444,29 @@
     if (!actions) return;
 
     actions.innerHTML = `
-      <button type="button" class="mp-btn mp-btn-primary" id="mp-cin-dl">${svgIcon('download', 13)}<span>Letöltés</span></button>
+      <button type="button" class="mp-btn mp-btn-primary" id="mp-cin-dl">${svgIcon('download', 13)}<span>${tr('Letöltés')}</span></button>
       ${media.type === 'drive' ? `
         <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-cin-more" title="Google Drive" aria-label="Google Drive">${svgIcon('external-link', 13)}<span>Google Drive</span></a>
       ` : media.type === 'youtube' ? `
         <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-cin-more" title="YouTube" aria-label="YouTube">${svgIcon('external-link', 13)}<span>YouTube</span></a>
       ` : `
-        <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-cin-more" title="Megnyitás új lapon" aria-label="Megnyitás új lapon">${svgIcon('external-link', 13)}<span>Megnyitás új lapon</span></a>
+        <a href="${escapeAttr(media.viewUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-cin-more" title="${tr('Megnyitás új lapon')}" aria-label="${tr('Megnyitás új lapon')}">${svgIcon('external-link', 13)}<span>${tr('Megnyitás új lapon')}</span></a>
       `}
-      <button type="button" class="mp-btn mp-cin-more" id="mp-cin-copy" title="Link másolása" aria-label="Link másolása">${svgIcon('copy', 13)}<span>Link másolása</span></button>
-      <button type="button" class="mp-btn mp-cin-more" id="mp-cin-map" title="Megtekintési térkép" aria-label="Megtekintési térkép">${svgIcon('map', 13)}<span>Megtekintési térkép</span></button>
+      <button type="button" class="mp-btn mp-cin-more" id="mp-cin-copy" title="${tr('Link másolása')}" aria-label="${tr('Link másolása')}">${svgIcon('copy', 13)}<span>${tr('Link másolása')}</span></button>
+      <button type="button" class="mp-btn mp-cin-more" id="mp-cin-map" title="${tr('Megtekintési térkép')}" aria-label="${tr('Megtekintési térkép')}">${svgIcon('map', 13)}<span>${tr('Megtekintési térkép')}</span></button>
     `;
 
     actions.querySelector('#mp-cin-dl').addEventListener('click', () => handleCinemaDownload(media, title));
     actions.querySelector('#mp-cin-copy').addEventListener('click', () => {
-      navigator.clipboard.writeText(media.viewUrl).then(() => showToast('A videó linkje a vágólapra került'));
+      navigator.clipboard.writeText(media.viewUrl).then(() => showToast(tr('A videó linkje a vágólapra került')));
     });
     actions.querySelector('#mp-cin-map').addEventListener('click', () => {
       const mapEl = document.getElementById('map-visualization');
       if (mapEl) {
         mapEl.classList.toggle('mp-show-map');
-        showToast(mapEl.classList.contains('mp-show-map') ? 'Megtekintési térkép látható' : 'Térkép elrejtve');
+        showToast(mapEl.classList.contains('mp-show-map') ? tr('Megtekintési térkép látható') : tr('Térkép elrejtve'));
       } else {
-        showToast('Ehhez a videóhoz nincs térkép');
+        showToast(tr('Ehhez a videóhoz nincs térkép'));
       }
     });
   }
@@ -3667,7 +3477,7 @@
     } else if (media.type === 'drive') {
       downloadDriveVideo(media.id, title);
     } else {
-      showToast('Videó letöltése indítva');
+      showToast(tr('Videó letöltése indítva'));
       triggerDownload(media.downloadUrl);
     }
   }
@@ -3676,18 +3486,30 @@
   // 10. Shadow DOM Lightbox, Modals, Toasts & Download Bridge
   // --------------------------------------------------------------------------
   function initImageLightbox() {
+    if (!state.lightbox) {
+      document.querySelectorAll('img.moodle-plus-zoomable').forEach((img) => {
+        img.classList.remove('moodle-plus-zoomable');
+        img.removeAttribute('title');
+      });
+      return;
+    }
     document.querySelectorAll('.activity-item img, .content img, .description img, .summary img, #region-main img').forEach((img) => {
       if (img.closest('#mp-overhaul-dashboard, .login-logo')) return;
       if (img.width > 0 && img.width < 50 && img.height > 0 && img.height < 50) return;
       if (img.classList.contains('activityicon') || img.classList.contains('userpicture')) return;
-      if (img.dataset.mpZoom === 'true') return;
-      img.dataset.mpZoom = 'true';
+      // A picture that leads somewhere or belongs to a question keeps doing that, and one in an editor is part of a text.
+      const link = img.closest('a[href]');
+      if (img.closest('label, button, [contenteditable="true"]') || (link && !/\.(jpe?g|png|gif|webp|svg)(\?|$)/i.test(link.href))) return;
+      if (img.classList.contains('moodle-plus-zoomable')) return;
       img.classList.add('moodle-plus-zoomable');
-      img.title = 'Kattints a nagyításhoz';
+      img.title = tr('Kattints a nagyításhoz');
+      if (img.dataset.mpZoom === 'true') return; // it was only switched off for a while
+      img.dataset.mpZoom = 'true';
       img.addEventListener('click', (e) => {
+        if (!state.lightbox) return;
         e.preventDefault();
         e.stopPropagation();
-        openImageLightbox(img.src, img.alt || 'Kép');
+        openImageLightbox(img.src, img.alt || tr('Kép'));
       });
     });
   }
@@ -3702,11 +3524,11 @@
     overlay.id = 'moodle-plus-lightbox';
     overlay.className = 'mp-modal-overlay';
     overlay.innerHTML = `
-      <button type="button" class="mp-lightbox-close" title="Bezárás (Esc)" aria-label="Bezárás">${svgIcon('x', 16)}</button>
+      <button type="button" class="mp-lightbox-close" title="${tr('Bezárás (Esc)')}" aria-label="${tr('Bezárás')}">${svgIcon('x', 16)}</button>
       <img src="${escapeAttr(src)}" class="mp-lightbox-img" alt="${escapeAttr(alt)}" />
       <div class="mp-lightbox-bar">
-        <button type="button" class="mp-btn mp-btn-primary" id="mp-lb-dl">${svgIcon('download', 13)}<span>Kép letöltése</span></button>
-        <a href="${escapeAttr(src)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>Teljes méret</span></a>
+        <button type="button" class="mp-btn mp-btn-primary" id="mp-lb-dl">${svgIcon('download', 13)}<span>${tr('Kép letöltése')}</span></button>
+        <a href="${escapeAttr(src)}" target="_blank" rel="noopener noreferrer" class="mp-btn">${svgIcon('external-link', 13)}<span>${tr('Teljes méret')}</span></a>
       </div>
     `;
     modalRoot.appendChild(overlay);
@@ -3730,24 +3552,24 @@
     overlay.id = 'mp-yt-modal';
     overlay.className = 'mp-modal-overlay';
     overlay.innerHTML = `
-      <div class="mp-modal-box" role="dialog" aria-label="YouTube videó letöltése">
+      <div class="mp-modal-box" role="dialog" aria-label="${tr('YouTube videó letöltése')}">
         <div class="mp-modal-header">
-          <h3>${svgIcon('video', 14)}<span>YouTube-videó letöltése</span></h3>
-          <button type="button" class="mp-btn mp-btn-icon" id="mp-modal-close" aria-label="Bezárás">${svgIcon('x', 13)}</button>
+          <h3>${svgIcon('video', 14)}<span>${tr('YouTube-videó letöltése')}</span></h3>
+          <button type="button" class="mp-btn mp-btn-icon" id="mp-modal-close" aria-label="${tr('Bezárás')}">${svgIcon('x', 13)}</button>
         </div>
         <p style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeAttr(title)}">${escapeHtml(title)}</p>
-        <a href="${escapeAttr(cobaltUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-btn-primary">${svgIcon('external-link', 13)}<span>Letöltés a cobalt.tools oldalon</span></a>
+        <a href="${escapeAttr(cobaltUrl)}" target="_blank" rel="noopener noreferrer" class="mp-btn mp-btn-primary">${svgIcon('external-link', 13)}<span>${tr('Letöltés a cobalt.tools oldalon')}</span></a>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <span class="mp-cust-label">Vagy a yt-dlp paranccsal, a legjobb minőségben</span>
+          <span class="mp-cust-label">${tr('Vagy a yt-dlp paranccsal, a legjobb minőségben')}</span>
           <div class="mp-cmd-box">${escapeHtml(ytDlpCmd)}</div>
-          <button type="button" class="mp-btn" id="mp-copy-ytdlp">${svgIcon('terminal', 13)}<span>Parancs másolása</span></button>
+          <button type="button" class="mp-btn" id="mp-copy-ytdlp">${svgIcon('terminal', 13)}<span>${tr('Parancs másolása')}</span></button>
         </div>
       </div>
     `;
     modalRoot.appendChild(overlay);
 
     overlay.querySelector('#mp-copy-ytdlp').addEventListener('click', () => {
-      navigator.clipboard.writeText(ytDlpCmd).then(() => showToast('yt-dlp parancs másolva'));
+      navigator.clipboard.writeText(ytDlpCmd).then(() => showToast(tr('yt-dlp parancs másolva')));
     });
     const close = () => { modalRoot.innerHTML = ''; };
     overlay.querySelector('#mp-modal-close').addEventListener('click', close);
@@ -3779,7 +3601,7 @@
   async function downloadDriveVideo(id, title) {
     const ask = (original) => chrome.runtime.sendMessage({ type: 'DOWNLOAD_DRIVE_VIDEO', id, title, original });
     let frame = null;
-    showToast('Videó előkészítése...');
+    showToast(tr('Videó előkészítése...'));
     try {
       let result = await ask(true);
       if (result?.needsPlayer) {
@@ -3795,10 +3617,10 @@
           result = await ask(false);
         }
       }
-      if (result?.original) showToast('Videó letöltése indítva');
-      else if (!result?.ok) showToast('Ezt a videót nem sikerült letölteni. Nyisd meg a Drive-ban, és nézd meg, elindul-e.', 'alert-circle');
+      if (result?.original) showToast(tr('Videó letöltése indítva'));
+      else if (!result?.ok) showToast(tr('Ezt a videót nem sikerült letölteni. Nyisd meg a Drive-ban, és nézd meg, elindul-e.'), 'alert-circle');
     } catch (_) {
-      showToast('A bővítmény frissült. Töltsd újra az oldalt, és próbáld újra.', 'alert-circle');
+      showToast(tr('A bővítmény frissült. Töltsd újra az oldalt, és próbáld újra.'), 'alert-circle');
     } finally {
       frame?.remove();
     }
@@ -3842,8 +3664,8 @@
     } else if (window.location.pathname.includes('/mod/supervideo/')) {
       const m = extractVideoSourceFromHtml(document.documentElement.innerHTML, document);
       if (m) {
-        const title = document.getElementById('pageTitle')?.textContent.trim()
-          || document.title.replace(/\s*\|\s*[^|]+$/i, '').trim();
+        const title = textOf(document.getElementById('pageTitle')).trim()
+          || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim();
         items.push({
           title,
           sourceType: m.type,
@@ -3881,7 +3703,7 @@
       return true;
     }
     if (downloadable) {
-      showToast(`Letöltés: ${downloadable.title}`);
+      showToast(tr('Letöltés: {1}', downloadable.title));
       triggerDownload(downloadable.downloadUrl, downloadable.filename);
       return true;
     }
@@ -3890,7 +3712,7 @@
       openDownloadOptionsModal(ytItem.viewUrl, ytItem.title);
       return true;
     }
-    showToast('Nincs közvetlenül letölthető média ezen az oldalon');
+    showToast(tr('Nincs közvetlenül letölthető média ezen az oldalon'));
     return false;
   }
 
@@ -3914,6 +3736,183 @@
   }
 
   // --------------------------------------------------------------------------
+  // 10b. Plugins (core/plugin-host.js): loaded when one is on, and what they get from this page
+  // --------------------------------------------------------------------------
+  let pluginsLoading = null;
+  const paletteIsOn = () => state.plugins.kereso?.on !== false;
+
+  /** Starts, stops and rearranges the plugins after the settings changed. The quick search alone waits until it is asked for. */
+  function syncPlugins() {
+    if (globalThis.BetterMoodlePluginHost && !pluginsLoading) BetterMoodlePluginHost.sync();
+    else if (Object.entries(state.plugins).some(([id, p]) => p?.on && id !== 'kereso') && state.overhaulMode) loadPlugins();
+  }
+  function loadPlugins() {
+    pluginsLoading ??= (async () => {
+      if (globalThis.BetterMoodlePluginHost) return true;
+      if (!(await loadPart('plugins'))) return false;
+      BetterMoodlePluginHost.start(pluginPage);
+      return true;
+    })().finally(() => { pluginsLoading = null; });
+    return pluginsLoading;
+  }
+  const pluginEvent = (name) => { if (!pluginsLoading) globalThis.BetterMoodlePluginHost?.event(name); };
+
+  async function openPalette() {
+    if (!(await loadPlugins())) return;
+    await BetterMoodlePluginHost.ready('kereso');
+    document.dispatchEvent(new CustomEvent('bettermoodle-palette'));
+  }
+
+  /** The place of the plugins on the dashboard lives on when the dashboard is drawn again, and so does what is being typed in it. */
+  const dashboardPlugins = document.createElement('div');
+  dashboardPlugins.id = 'mp-plugins-dashboard';
+  dashboardPlugins.className = 'mp-plugins';
+  dashboardPlugins.hidden = true;
+  function keepPluginsOn(hub) {
+    const typing = globalThis.BetterMoodlePluginHost?.typingIn('dashboard');
+    const [from, to] = typing && 'selectionStart' in typing && typing.type !== 'number' ? [typing.selectionStart, typing.selectionEnd] : [];
+    hub.querySelector('.mp-dash-layout').before(dashboardPlugins);
+    typing?.focus({ preventScroll: true });
+    if (Number.isInteger(from)) typing.setSelectionRange(from, to);
+  }
+
+  /** Where a plugin's cards go on this page, or null when the page has no such place. */
+  function pluginSpot(place) {
+    if (place === 'dashboard') return document.getElementById('mp-overhaul-dashboard') ? dashboardPlugins : null;
+    const [anchor, where] = {
+      course: ['#mp-course-hero', 'after'], activity: ['#mp-module-header:not([data-page="grades"])', 'after'], sidebar: ['#mp-sidebar .mp-sidebar-footer', 'before'],
+      menu: ['#mp-sidebar .mp-sidebar-footer', 'before'] // the names of the plugins with a panel, for phones
+    }[place] || [];
+    const id = `mp-plugins-${place}`;
+    const there = document.getElementById(id);
+    const beside = anchor && document.querySelector(anchor);
+    if (there || !beside) return there;
+    const spot = document.createElement('div');
+    spot.id = id;
+    spot.className = 'mp-plugins';
+    spot.hidden = true;
+    beside[where](spot);
+    return spot;
+  }
+
+  const pluginPage = {
+    root: getWwwroot,
+    state: () => state,
+    isLight: () => !BetterMoodleThemes.current(state).theme.dark,
+    load: loadPart,
+    toast: showToast,
+    spot: pluginSpot,
+    closeMenu: () => setMenu(false, false),
+    focusMenu: () => document.getElementById('mp-hamburger-btn')?.focus({ preventScroll: true }),
+    async openPlugin(id) {
+      if (await openSettings('kiegeszitok')) BetterMoodleSettings.openPlugin(id);
+    },
+    courseCover(given) {
+      const id = /^\d{1,15}$/.test(given) ? given : '0'; // a plugin may ask for anything
+      const holder = document.createElement('template');
+      holder.innerHTML = courseCover(id, courseName(id, ''));
+      return holder.content.firstElementChild;
+    },
+    async courses() {
+      if (!(state.cachedCourses || []).length) await coursesLoaded;
+      return shownCourses().map((c) => ({ id: String(c.id), name: courseName(c.id, c.title), title: c.title, url: c.url, colour: BetterMoodleCovers.colourOf(c.id) }));
+    },
+    /** Every assignment, at most ten minutes old. An error when Moodle does not give them: no answer is not the same as no assignments. */
+    async tasks() {
+      if (!tasks.all) restoreTasks();
+      const justFailed = Date.now() - (tasks.lost || 0) < 60_000;
+      if (!justFailed && (!tasks.all || Date.now() - (tasks.at || 0) > 600_000)) await loadTasks();
+      if (!tasks.all) throw new Error(tr('A feladatok listáját most nem adja a Moodle.'));
+      return tasks.all.map((t) => ({
+        id: String(t.id), name: t.name, courseId: String(t.courseId), course: courseName(t.courseId, t.courseName), url: t.url, due: (t.due || 0) * 1000,
+        done: t.state === 'submitted' || t.state === 'graded', state: t.state, grade: t.grade || ''
+      }));
+    },
+    /** False when the assignments of some courses are missing from the list. */
+    tasksAreWhole: () => Boolean(tasks.all) && !(tasks.failed || []).length,
+    /** The events of the calendar between two moments, in milliseconds. */
+    async calendar(from, to) {
+      const days = [];
+      for (let day = calNoon(new Date(from)); day.getTime() <= to + 43_200_000 && days.length < 400; day = new Date(day.getTime() + 86_400_000)) days.push(calNoon(day));
+      const months = new Map(days.map((d) => [calMonthKey(d.getFullYear(), d.getMonth() + 1), [d.getFullYear(), d.getMonth() + 1]]));
+      await Promise.all([...months.values()].map(([year, month]) => fetchCalendarMonth(year, month)));
+      return [...collectMergedCalendarEventsByDay(days).values()].flat().map((ev) => ({ name: ev.name, courseId: String(ev.courseId || ''), course: courseName(ev.courseId, ev.courseName), url: ev.url, at: ev.timestamp * 1000 }))
+        .filter((ev) => ev.at >= from && ev.at <= to).sort((a, b) => a.at - b.at);
+    },
+    about() {
+      const path = window.location.pathname;
+      const type = /\/mod\/([a-z0-9_]+)\//.exec(path)?.[1] || '';
+      const courseId = getCurrentCourseId();
+      const heading = document.querySelector('.mp-course-hero-title')?.textContent || pageTitle().replace(/\s*\|\s*[^|]+$/, '');
+      return {
+        kind: isTasksView() ? 'tasks' : isDashboardRoute() ? 'dashboard' : isCourseWorkspaceRoute() ? 'course' : type ? 'activity' : 'other', type,
+        courseId: courseId ? String(courseId) : '', course: courseId ? courseName(courseId, (state.cachedCourses || []).find((c) => String(c.id) === String(courseId))?.title) : '',
+        title: heading.trim(), url: window.location.href, text: (document.getElementById('region-main')?.innerText || '').slice(0, 100_000)
+      };
+    },
+    async copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const area = Object.assign(document.createElement('textarea'), { value: text });
+        area.style.cssText = 'position:fixed;opacity:0';
+        document.body.append(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+    },
+    saveText(name, text) {
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      Object.assign(document.createElement('a'), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    /** Hands the reminders of a plugin to the background script; says whether notifications are allowed. */
+    remind: (id, list) => chrome.runtime.sendMessage({ type: 'SET_REMINDERS', id, list }),
+
+    // Only for the official plugins, which run on this page
+    save: saveState,
+    openSettings,
+    settingsHost,
+    ask: (message) => chrome.runtime.sendMessage(message),
+    /** Something that counts as studying today; the plugin "Tanulási sorozat" shows it. */
+    async did(kind, amount = 1, at = Date.now()) {
+      if (!state.plugins.sorozat?.on) return;
+      const { bm_activity: days = {} } = await chrome.storage.local.get('bm_activity');
+      const today = calDayKey(new Date(at));
+      days[today] = { ...days[today], [kind]: Math.round(((days[today]?.[kind] || 0) + amount) * 10) / 10 };
+      for (const old of Object.keys(days).sort().slice(0, -400)) delete days[old];
+      await chrome.storage.local.set({ bm_activity: days });
+    },
+    host: () => globalThis.BetterMoodlePluginHost,
+    openTasks: () => tasks.all || (restoreTasks(), tasks.all) || [],
+    goTo: (path) => window.location.assign(moodleUrl(path)),
+    openNotices: () => (unreadNotices === null ? null : openNotices),
+    download: triggerDownload,
+    icon: getModIconName,
+    each: runWithConcurrency,
+    /** Whether the plugins may run here. The first Moodle where the user is signed in is theirs; any page can look like one. */
+    isKnown() {
+      const root = getWwwroot();
+      if (!state.pluginSites.length && getSesskey() && !isLoginRoute() && !document.body.classList.contains('notloggedin')) saveState({ pluginSites: [root] });
+      return state.pluginSites.includes(root);
+    },
+    /** A layer of its own over the page, with the colours of the theme. */
+    layer(id, css, ...nodes) {
+      const holder = document.createElement('div');
+      holder.id = id;
+      holder.className = 'mp-layer';
+      const style = document.createElement('style');
+      style.textContent = css;
+      const inside = holder.attachShadow({ mode: 'closed' });
+      inside.append(style, ...nodes);
+      document.body.append(holder);
+      BetterMoodleNames.watch(inside);
+      return holder;
+    }
+  };
+
+  // --------------------------------------------------------------------------
   // 11. Runtime Messages, Shortcuts & Boot Sequence
   // --------------------------------------------------------------------------
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
@@ -3929,8 +3928,14 @@
           overhaulMode: Boolean(state.overhaulMode),
           logoutUrl: getLogoutUrl(),
           isLogin: isLoginRoute(),
+          notices: unreadNotices,
           media: collectPageMedia()
         });
+        return false;
+      }
+      if (message?.type === 'OPEN_NOTICES') {
+        openNotices();
+        sendResponse({ ok: true });
         return false;
       }
       if (message?.type === 'TRIGGER_PRIMARY_DOWNLOAD') {
@@ -3958,38 +3963,38 @@
       document.removeEventListener('keydown', window.__mpKeyListener);
     }
     window.__mpKeyListener = (e) => {
+      if (globalThis.BetterMoodleNoticesPanel?.isOpen) return; // a dialog of the browser, which sees to its keys itself
       if (e.key === 'Escape') {
         const modalRoot = shadowRoot?.getElementById('mp-modal-root');
         if (modalRoot && modalRoot.innerHTML.trim() !== '') {
           modalRoot.innerHTML = '';
           return;
         }
-        const drawer = shadowRoot?.getElementById('mp-customizer-drawer');
-        if (drawer?.classList.contains('open')) {
-          toggleCustomizer(false);
+        if (BetterMoodleSettingsWindow()) {
+          BetterMoodleSettingsWindow().close();
+          return;
+        }
+        if (menuIsOpen()) {
+          setMenu(false);
           return;
         }
       }
+      if (e.key === 'Tab' && menuIsOpen() && !BetterMoodleSettingsWindow()) keepFocusInMenu(e);
 
-      if (e.altKey && e.shiftKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'm') {
-          e.preventDefault();
-          toggleOverhaulMode();
-        } else if (key === 'k') {
-          e.preventDefault();
-          toggleCustomizer();
-        } else if (key === 'd') {
-          e.preventDefault();
-          triggerPrimaryPageDownload();
-        }
-      }
+      if (!state.shortcutsOn || e.defaultPrevented || e.repeat) return;
+      const pressed = BetterMoodleUI.comboOf(e);
+      const action = pressed && Object.keys(state.shortcuts).find((name) => state.shortcuts[name] === pressed);
+      const run = { settings: toggleSettings, original: toggleOverhaulMode, download: triggerPrimaryPageDownload, palette: openPalette }[action];
+      // In an editor Ctrl + K usually makes a link.
+      if (!run || (action === 'palette' && (!paletteIsOn() || e.composedPath()[0]?.isContentEditable))) return;
+      e.preventDefault();
+      run();
     };
     document.addEventListener('keydown', window.__mpKeyListener);
   }
 
   window.__mpCleanup = () => {
-    ['mp-shadow-host', 'mp-trigger-host', 'mp-sidebar', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header'].forEach((id) => {
+    ['mp-shadow-host', 'mp-trigger-host', 'mp-sidebar', 'mp-menu-veil', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf', 'mp-background', 'mp-bookmarks', 'mp-sandbox', 'mp-plugins-course', 'mp-plugins-activity', 'mp-plugins-sidebar'].forEach((id) => {
       document.getElementById(id)?.remove();
     });
     document.body?.classList?.remove('mp-mod-has-header');
@@ -4022,6 +4027,19 @@
   }
 
   async function boot() {
+    try {
+      await dressPage();
+    } finally {
+      // Whatever went wrong, the page must be seen.
+      BetterMoodleLoader.hide();
+    }
+    if (BetterMoodleMoves.justHandedIn()) {
+      showToast(tr('Beadva!'), 'check');
+      if (state.handInPlane && mayMove()) BetterMoodleMoves.plane({ colour: BetterMoodleCovers.inksOf(state.coverInks)[0][0], line: BetterMoodleThemes.current(state).tokens['--text-muted'] });
+    }
+  }
+
+  async function dressPage() {
     await loadState();
 
     const origin = window.location.origin;
@@ -4032,8 +4050,12 @@
     }
 
     applyVisualSettings();
+    rememberForLoader();
     initAppShell();
     bindKeyboardShortcuts();
+    BetterMoodleMoves.watchHandIn();
+    BetterMoodleMoves.watchDone(() => state.doneStamp && mayMove());
+    BetterMoodleThemes.watchSystem(() => { if (state.themeAuto) showChanges({ theme: state.theme }); });
 
     const path = window.location.pathname;
     if (isLoginRoute()) {
@@ -4044,6 +4066,8 @@
       initCourseOverhaul();
     } else if (path.includes('/mod/')) {
       initModulePageOverhaul();
+    } else if (path.includes('/grade/report/user/')) {
+      syncGradesHeader();
     } else if (path.includes('/my/') || path.includes('/my/courses.php') || document.body.classList.contains('path-my')) {
       initDashboardOverhaul();
     }
@@ -4054,8 +4078,17 @@
       initImageLightbox();
       if (!path.includes('/mod/supervideo/')) {
         fetchMoodleData().finally(markCoursesLoaded);
+        if (document.getElementById('mp-overhaul-dashboard')) countTasks();
       }
+      syncPlugins();
     }
+    countNotices();
+    if (window.location.hash === NOTICES_HASH && !isLoginRoute()) openNotices();
+    try {
+      const at = sessionStorage.getItem('bm_reopen');
+      sessionStorage.removeItem('bm_reopen');
+      if (at) openSettings(at);
+    } catch (_) {}
 
     if (window.__mpHashListener) {
       window.removeEventListener('hashchange', window.__mpHashListener);
@@ -4063,19 +4096,25 @@
     window.__mpHashListener = () => {
       renderDashboardHub();
       markActiveView();
-      document.getElementById('mp-sidebar')?.classList.remove('mp-sidebar-open');
+      setMenu(false, false);
+      if (window.location.hash === NOTICES_HASH) openNotices();
     };
     window.addEventListener('hashchange', window.__mpHashListener);
 
     if (window.__mpResizeListener) {
       window.removeEventListener('resize', window.__mpResizeListener);
     }
-    window.__mpResizeListener = () => queueTriggerSync();
+    window.__mpResizeListener = () => {
+      queueTriggerSync();
+      if (menuIsOpen() && !menuFloats()) setMenu(false, false);
+      placeDeadlines();
+    };
     window.addEventListener('resize', window.__mpResizeListener, { passive: true });
 
     const onCourseWorkspace = isCourseWorkspaceRoute();
     const onModulePage = path.includes('/mod/') && !path.includes('/mod/supervideo/');
-    const OWN_NODE_SELECTOR = '#mp-shadow-host, #mp-trigger-host, #mp-sidebar, #mp-mobile-topbar, #mp-overhaul-dashboard, .mp-activity-actions, .mp-inline-drawer, #mp-course-hero, #mp-module-header, #mp-cinema-header';
+    BetterMoodleNames.watch(document.body);
+    const OWN_NODE_SELECTOR = '#mp-shadow-host, #mp-trigger-host, #mp-sidebar, #mp-menu-veil, #mp-mobile-topbar, #mp-overhaul-dashboard, .mp-activity-actions, .mp-inline-drawer, #mp-course-hero, #mp-module-header, #mp-cinema-header, #mp-bookmarks, #mp-sandbox, .mp-plugins';
     const isOwnNode = (node) => node.nodeType === 1 && Boolean(node.matches?.(OWN_NODE_SELECTOR) || node.closest?.(OWN_NODE_SELECTOR));
 
     let mutationQueued = false;
@@ -4097,6 +4136,7 @@
         const result = harvestDomCourses(state.cachedCourses || []);
         if (result.added > 0) {
           saveState({ cachedCourses: result.courses });
+          useNames();
           renderSidebarCourses();
           renderDashboardHub();
         }

@@ -18,6 +18,7 @@ import io.github.csps0.bettermoodle.AppState
 import io.github.csps0.bettermoodle.core.Module
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Parse
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Empty
 import io.github.csps0.bettermoodle.ui.FileRow
@@ -48,7 +49,7 @@ fun ActivityScreen(courseId: Long, cmid: Long) {
 private fun InCourse(courseId: Long, cmid: Long) = CompositionLocalProvider(LocalCourse provides courseId) { ActivityIn(courseId, cmid) }
 
 @Composable
-private fun Missing() = Empty("Ez az anyag nem érhető el", "Lehet, hogy a tanár elrejtette vagy törölte.")
+private fun Missing() = Empty(tr("Ez az anyag nem érhető el"), tr("Lehet, hogy a tanár elrejtette vagy törölte."))
 
 @Composable
 private fun ActivityIn(courseId: Long, cmid: Long) {
@@ -99,7 +100,7 @@ private fun FilesScreen(m: Module) = Screen(m.name) {
     val app = LocalApp.current
     LoadedList(remember(m.id) { Loaded.of(m) }) {
         if (m.description.isNotEmpty()) item { RichText(m.description, m.name, Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) }
-        if (m.files.isEmpty()) item { Empty("Nincs benne fájl", "A tanár még nem töltött fel semmit.") }
+        if (m.files.isEmpty()) item { Empty(tr("Nincs benne fájl"), tr("A tanár még nem töltött fel semmit.")) }
         for ((folder, files) in m.files.groupBy { it.folder }.toSortedMap()) {
             item(key = "d$folder") { if (folder != "/") SectionTitle(folder.trim('/')) else Spacer(Modifier.height(12.dp)) }
             cardItems(files.size, key = { app.downloadKey(files[it]) }) { FileRow(files[it]) }
@@ -133,8 +134,8 @@ private fun PageScreen(m: Module) = Screen(m.name) {
     when {
         text != null -> HtmlView(text)
         problem != null -> Column {
-            Empty("Ezt nem sikerült betölteni", problem, "Újra") { attempt++ }
-            m.url?.let { Empty("", "", "Megnyitás a weboldalon") { nav.go(webRoute(it, m.name)) } }
+            Empty(tr("Ezt nem sikerült betölteni"), problem, tr("Újra")) { attempt++ }
+            m.url?.let { Empty("", "", tr("Megnyitás a weboldalon")) { nav.go(webRoute(it, m.name)) } }
         }
     }
 }

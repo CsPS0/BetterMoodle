@@ -1,29 +1,42 @@
 package io.github.csps0.bettermoodle
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.csps0.bettermoodle.core.Aside
 import io.github.csps0.bettermoodle.core.Course
+import io.github.csps0.bettermoodle.core.Lang
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.PublicConfig
 import io.github.csps0.bettermoodle.core.RemoteFile
+import io.github.csps0.bettermoodle.core.Settings
 import io.github.csps0.bettermoodle.core.Tokens
 import io.github.csps0.bettermoodle.core.text
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Edit
+import io.github.csps0.bettermoodle.data.Notices
 import io.github.csps0.bettermoodle.data.Repo
 import io.github.csps0.bettermoodle.data.PhoneVault
 import io.github.csps0.bettermoodle.data.SavedLogin
 import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.data.Vault
+import io.github.csps0.bettermoodle.data.Watch
+import io.github.csps0.bettermoodle.ui.AppIcon
+import io.github.csps0.bettermoodle.ui.Cover
 import io.github.csps0.bettermoodle.ui.Look
-import io.github.csps0.bettermoodle.ui.ThemeChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -50,15 +63,31 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
 
     var session by mutableStateOf(Session.load(prefs))
         private set
-    var theme by mutableStateOf(ThemeChoice.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeChoice.Auto)
+
+    init {
+        Cover.readFrom(context)
+    }
+
+    /** What the settings screens change. */
+    var settings by mutableStateOf(settingsIn(prefs))
         private set
 
     var look by mutableStateOf(Look.entries.firstOrNull { it.name == prefs.getString("look", null) } ?: Look.Tankonyv)
         private set
 
+    /** What this account has put aside. It is not one of the settings: a code for them must not carry it. */
+    var aside by mutableStateOf(asideIn(prefs, session))
+        private set
+
     /** By id, for the covers: many answers of Moodle name a course only by its number. */
     var courseNames by mutableStateOf(emptyMap<Long, String>())
         private set
+
+    /** The shorter names that the user gave to courses, teachers and other things. */
+    val names by derivedStateOf { settings.namesFor(courseNames) }
+
+    /** The books arrive on the shelf once, when the app has just opened. */
+    var shelfFilled = false
 
     /** A video fills the screen: the shell hides the system bars. */
     var fullscreen by mutableStateOf(false)
@@ -88,6 +117,9 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         private set
 
     init {
+        // Kept from the first start on: signing in leaves traces that would make a new user look like an old one.
+        if (!prefs.contains("settings")) change(settings) else speak()
+        downloads.wifiOnly = settings.wifiOnly
         session?.let { connect(it); refreshSession() }
         // Copies left by work that was never handed in. Newer ones stay: a camera may still be writing one.
         scope.launch(Dispatchers.IO) {
@@ -96,14 +128,119 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         }
     }
 
-    fun chooseTheme(choice: ThemeChoice) {
-        theme = choice
-        prefs.edit { putString("theme", choice.name) }
+    /** What is saved, for the app and for what runs without it (data/Watch.kt). */
+    companion object {
+        fun settingsIn(prefs: SharedPreferences): Settings {
+            // Before the app had other languages it was Hungarian: whoever used it then keeps that until they choose another.
+            val used = listOf("settings", "theme", "look", "site").any(prefs::contains)
+            prefs.getString("settings", null)?.let { saved ->
+                runCatching { JSONObject(saved).let { Settings.from(if (it.has("language")) it else it.put("language", "hu")) } }.onSuccess { return it }
+            }
+            // The versions before this one knew only the name of a theme.
+            val old = when (prefs.getString("theme", null)) { "Light" -> "light"; "Midnight" -> "midnight"; "Oled" -> "oled"; "Catppuccin" -> "catppuccin"; else -> null }
+            return (if (old == null) Settings() else Settings().choose(old)).copy(language = if (used) "hu" else Lang.AUTO)
+        }
+
+        fun speak(context: Context, settings: Settings) {
+            val phone = context.resources.configuration.locales
+            Lang.use(settings.language, List(phone.size()) { phone[it] })
+        }
+
+        private fun whose(s: Session) = "${s.site} ${s.userId}"
+        fun asideIn(prefs: SharedPreferences, s: Session?): Aside {
+            val saved = prefs.getString("aside", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            return if (s != null && saved?.text("whose") == whose(s)) Aside.from(saved) else Aside()
+        }
+    }
+
+    /** Again when the app opens: the phone's language may have changed since. */
+    fun speak() = speak(context, settings)
+
+    fun change(to: Settings) {
+        val before = settings
+        settings = to
+        speak()
+        downloads.wifiOnly = to.wifiOnly
+        prefs.edit { putString("settings", to.json().toString()) }
+        if (to.notify != before.notify || to.topics != before.topics || to.remind != before.remind) {
+            Watch.plan(context, to, session != null)
+            if (to.notify) Watch.soon(context, to, session != null) else scope.launch { Watch.stop(context) }
+        }
+        if (to.notify && to.language != before.language) Notices.name(context)
+        if (!to.updates) update = null
+    }
+
+    // ---- Notifications and new versions ------------------------------------------------------
+
+    /** Where a notification leads that the user has tapped. The shell goes there. */
+    var going by mutableStateOf<Notices.Target?>(null)
+
+    /** The number of a newer version, until the user puts it aside. */
+    var update by mutableStateOf<String?>(null)
+        private set
+
+    /** The app has come to the front. */
+    fun opened() {
+        Watch.plan(context, settings, session != null)
+        if (settings.updates) scope.launch { update = Updates.check(context)?.takeIf { !Updates.isLeft(context, it) } }
+    }
+
+    /** The app was left: what was done in it, such as a task handed in, counts for the reminders. */
+    fun left() = Watch.soon(context, settings, session != null)
+
+    fun leaveUpdate() {
+        update?.let { Updates.leave(context, it) }
+        update = null
+    }
+
+    fun sawNotifications(newest: Long) {
+        val s = session ?: return
+        scope.launch { Watch.sawBell(context, s, newest) }
+    }
+
+    // ---- The icon in the launcher ------------------------------------------------------------
+
+    private fun component(icon: AppIcon) = ComponentName(context, "${AppActivity::class.java.name.substringBeforeLast('.')}.${icon.alias}")
+
+    var icon by mutableStateOf(AppIcon.entries.firstOrNull {
+        context.packageManager.getComponentEnabledSetting(component(it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    } ?: AppIcon.Klasszikus)
+        private set
+
+    /** The one from the manifest is on until something turns it off. */
+    private fun isOn(one: AppIcon) = when (context.packageManager.getComponentEnabledSetting(component(one))) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> one == AppIcon.Klasszikus
+        else -> false
+    }
+
+    /** A change that was cut short leaves two icons in the launcher. Called when the app is left: turning one off may close it. */
+    fun repairIcon() {
+        if (nextIcon == null && AppIcon.entries.count(::isOn) > 1) chooseIcon(icon)
+    }
+
+    /** Chosen, but the activity still has to start again: Android closes one that was opened through an icon that is turned off. */
+    var nextIcon: AppIcon? = null
+
+    fun chooseIcon(choice: AppIcon) {
+        icon = choice
+        fun state(one: AppIcon) = if (one == choice) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        if (Build.VERSION.SDK_INT >= 33) {
+            return context.packageManager.setComponentEnabledSettings(AppIcon.entries.map { PackageManager.ComponentEnabledSetting(component(it), state(it), PackageManager.DONT_KILL_APP) })
+        }
+        // The new one first: with none of them on, a launcher takes the app off the home screen.
+        for (one in AppIcon.entries.sortedBy { it != choice }) context.packageManager.setComponentEnabledSetting(component(one), state(one), PackageManager.DONT_KILL_APP)
     }
 
     fun chooseLook(choice: Look) {
         look = choice
         prefs.edit { putString("look", choice.name) }
+    }
+
+    fun change(to: Aside) {
+        val s = session ?: return
+        aside = to
+        prefs.edit { putString("aside", to.json().put("whose", whose(s)).toString()) }
     }
 
     fun learnNames(courses: List<Course>) {
@@ -161,7 +298,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         val tokens = MoodleApi.readBrowserLogin(link, setOf(site, prefs.getString("passportRoot", null) ?: site), passport)
         prefs.edit { remove("passport"); remove("passportSite"); remove("passportRoot") }
         if (tokens == null) {
-            signInMessage = "A böngészős bejelentkezés válasza nem érvényes. Próbáld újra."
+            signInMessage = tr("A böngészős bejelentkezés válasza nem érvényes. Próbáld újra.")
             return
         }
         scope.launch {
@@ -184,7 +321,10 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         s.save(prefs)
         connect(s)
         signInMessage = null
+        aside = asideIn(prefs, s)
         session = s
+        Watch.plan(context, settings, true)
+        Watch.soon(context, settings, true)
     }
 
     /** Sites change which functions they allow; pick that up without signing in again. */
@@ -206,10 +346,16 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     /** With a [message] when Moodle ended the session; without one when the user asked for it. */
     fun signOut(message: String? = null) {
         if (session == null) return
-        if (message == null) login.forgetPassword()
+        if (message == null) {
+            login.forgetPassword()
+            prefs.edit { remove("aside") }
+        }
         Session.clear(prefs)
         session = null
         signInMessage = message
+        going = null
+        Watch.plan(context, settings, false)
+        scope.launch { Watch.stop(context) }
         downloads.forgetAll()
         cacheDir().deleteRecursively()
         edits.values.forEach { it.stop() }

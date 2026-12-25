@@ -3,65 +3,33 @@
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const DEFAULT_VALUES = {
-    uiScheme: 'auto',
-    look: 'tankonyv',
-    theme: 'midnight',
-    uiScale: 100,
-    cachedCourses: [],
-    cachedDeadlines: [],
-    pinnedCourses: [],
-    lastMoodleOrigin: '',
-    lastMoodleWwwroot: '',
-    overhaulMode: true
-  };
-
+  const { tr } = BetterMoodleI18n;
   const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   const hasChromeStorage = Boolean(
     typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
   );
 
-  async function readStorage(defaults) {
-    if (hasChromeStorage) {
-      return chrome.storage.local.get(defaults);
-    }
-    try {
-      const raw = localStorage.getItem('bm_moodle_settings');
-      if (raw) return { ...defaults, ...JSON.parse(raw) };
-    } catch (_) {}
-    return {
-      ...defaults,
-      lastMoodleOrigin: 'https://moodle.example.edu',
-      pinnedCourses: ['166'],
-      cachedCourses: [
-        { id: '166', title: 'Szoftverfejlesztési gyakorlatok', category: 'Informatika', url: '#course-166', hasprogress: true, progress: 78 },
-        { id: '142', title: 'Adatbázis-kezelő rendszerek', category: 'Adatbázisok', url: '#course-142', hasprogress: true, progress: 62 },
-        { id: '188', title: 'Számítógép-hálózatok II.', category: 'Hálózatok', url: '#course-188', hasprogress: true, progress: 45 }
-      ]
-    };
-  }
-
-  async function writeStorage(patch) {
-    if (hasChromeStorage) {
-      await chrome.storage.local.set(patch);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem('bm_moodle_settings');
-      const cur = raw ? JSON.parse(raw) : {};
-      localStorage.setItem('bm_moodle_settings', JSON.stringify({ ...cur, ...patch }));
-    } catch (_) {}
-  }
+  // Opened as a plain file while working on it, there is no storage; sample courses stand in.
+  const SAMPLE = {
+    lastMoodleOrigin: 'https://moodle.example.edu',
+    pinnedCourses: ['166'],
+    cachedCourses: [
+      { id: '166', title: 'Szoftverfejlesztési gyakorlatok', category: 'Informatika', url: '#course-166', hasprogress: true, progress: 78 },
+      { id: '142', title: 'Adatbázis-kezelő rendszerek', category: 'Adatbázisok', url: '#course-142', hasprogress: true, progress: 62 },
+      { id: '188', title: 'Számítógép-hálózatok II.', category: 'Hálózatok', url: '#course-188', hasprogress: true, progress: 45 }
+    ]
+  };
+  const writeStorage = async (patch) => { if (hasChromeStorage) await chrome.storage.local.set(patch); };
 
   let activeTab = null;
   let activeFilter = 'all';
   let pageMediaItems = [];
   let activePageContext = null;
-  let settings = await readStorage(DEFAULT_VALUES);
+  const settings = hasChromeStorage ? await BetterMoodleDress.read() : BetterMoodleState.complete(SAMPLE);
 
-  applyUiScheme(settings.uiScheme);
-  applyLook(settings.look);
+  BetterMoodleCovers.use(settings);
+  BetterMoodleDress.dress(settings);
   bindSettingsControls();
 
   try {
@@ -70,6 +38,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (_) {}
 
   await refreshActiveTabContext();
+  showBell();
+  showNewVersion();
   renderDeadlines();
   renderExplorer();
 
@@ -110,6 +80,33 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('tasksBtn').addEventListener('click', () => {
     chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-feladatok` });
+  });
+
+  /** The list opens on the page that is already there, or on the dashboard. */
+  document.getElementById('noticesBtn').addEventListener('click', async () => {
+    const opened = activePageContext?.ok && await chrome.tabs.sendMessage(activeTab.id, { type: 'OPEN_NOTICES' }).catch(() => null);
+    if (!opened?.ok) chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-ertesitesek` });
+    window.close();
+  });
+  function showBell() {
+    const bell = document.getElementById('noticesBtn');
+    const unread = activePageContext?.notices;
+    bell.hidden = !moodleRoot() || unread === null || Boolean(activePageContext?.isLogin);
+    bell.querySelector('b').textContent = unread > 99 ? '99+' : unread || '';
+    bell.title = unread ? tr('Értesítések, {1} olvasatlan', unread) : tr('Értesítések');
+    bell.setAttribute('aria-label', bell.title);
+  }
+
+  /** Whoever loaded the ZIP has to get a later version too; the way to it is in the settings. */
+  function showNewVersion() {
+    const version = BetterMoodleState.newVersion(settings);
+    const line = document.getElementById('newer');
+    line.hidden = !version;
+    line.querySelector('b').textContent = tr('Új változat: {1}', version);
+  }
+  document.getElementById('newerBtn').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#nevjegy') });
+    window.close();
   });
 
   document.getElementById('primaryActionBtn').addEventListener('click', async () => {
@@ -156,37 +153,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  /** The look from before the textbooks is a choice in the developer settings. */
-  function applyLook(look) {
-    if (look === 'eredeti') document.documentElement.dataset.look = look;
-    else delete document.documentElement.dataset.look;
-  }
-
-  function applyUiScheme(scheme) {
-    if (scheme === 'light' || scheme === 'dark') {
-      document.documentElement.setAttribute('data-ui-scheme', scheme);
-    } else {
-      document.documentElement.removeAttribute('data-ui-scheme');
-    }
-  }
-
-
   function bindSettingsControls() {
-    ['uiScheme', 'theme'].forEach((id) => {
-      const select = document.getElementById(id);
-      if (!select) return;
-      const val = settings[id] || DEFAULT_VALUES[id];
-      // Ensure fallback if previous theme is legacy (cyberpunk/aurora)
-      if ([...select.options].some((opt) => opt.value === val)) {
-        select.value = val;
-      } else {
-        select.value = DEFAULT_VALUES[id];
-      }
-      select.addEventListener('change', async () => {
-        settings[id] = select.value;
-        if (id === 'uiScheme') applyUiScheme(select.value);
-        await writeStorage({ [id]: select.value });
-      });
+    const theme = document.getElementById('theme');
+    const group = (label, themes) => {
+      const el = Object.assign(document.createElement('optgroup'), { label });
+      el.append(...themes.map((one) => new Option(BetterMoodleThemes.nameOf(one), one.id)));
+      return el;
+    };
+    theme.replaceChildren(...(settings.customThemes.length ? [group(tr('Saját'), settings.customThemes)] : []),
+      group(tr('Sötét'), BetterMoodleThemes.THEMES.filter((one) => one.dark)), group(tr('Világos'), BetterMoodleThemes.THEMES.filter((one) => !one.dark)));
+    theme.value = BetterMoodleThemes.current(settings).theme.id;
+    theme.addEventListener('change', async () => {
+      const patch = { theme: theme.value, themeAuto: false, customAccent: '', customBg: '' };
+      Object.assign(settings, patch);
+      BetterMoodleDress.dress(settings);
+      await writeStorage(patch);
+    });
+
+    const hint = document.getElementById('downloadHint');
+    hint.querySelector('kbd').textContent = settings.shortcuts.download || '';
+    hint.hidden = !settings.shortcutsOn || !settings.shortcuts.download;
+
+    const overhaul = document.getElementById('overhaulMode');
+    overhaul.checked = settings.overhaulMode;
+    overhaul.addEventListener('change', async () => {
+      settings.overhaulMode = overhaul.checked;
+      renderDeadlines();
+      await writeStorage({ overhaulMode: overhaul.checked });
     });
 
     const decBtn = document.getElementById('popupScaleDec');
@@ -265,14 +258,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const downloadable = pageMediaItems.find((item) => item.downloadUrl);
       if (downloadable) {
-        primaryLabel.textContent = 'Letöltés';
-        primaryBtn.title = `Letöltés: ${downloadable.title}`;
+        primaryLabel.textContent = tr('Letöltés');
+        primaryBtn.title = tr('Letöltés: {1}', downloadable.title);
       } else if (pageMediaItems.length > 0) {
-        primaryLabel.textContent = 'Megnyitás';
-        primaryBtn.title = `Megnyitás: ${pageMediaItems[0].title}`;
+        primaryLabel.textContent = tr('Megnyitás');
+        primaryBtn.title = tr('Megnyitás: {1}', pageMediaItems[0].title);
       } else {
         primaryLabel.textContent = 'Moodle';
-        primaryBtn.title = 'Moodle Irányítópult megnyitása';
+        primaryBtn.title = tr('Moodle Irányítópult megnyitása');
       }
     } else {
       statusDot.classList.remove('active');
@@ -281,14 +274,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const savedHost = (() => {
         try { return settings.lastMoodleOrigin ? new URL(settings.lastMoodleOrigin).hostname : ''; } catch (_) { return ''; }
       })();
-      hostText.textContent = savedHost || 'Nincs aktív Moodle lap';
+      hostText.textContent = savedHost || tr('Nincs aktív Moodle lap');
       hostText.title = settings.lastMoodleOrigin
-        ? `Most nem ez van megnyitva. Legutóbbi Moodle: ${settings.lastMoodleOrigin}`
-        : 'Nyisd meg az iskolád Moodle oldalát';
-      primaryLabel.textContent = settings.lastMoodleOrigin ? 'Moodle' : 'Beállítások';
+        ? tr('Most nem ez van megnyitva. Legutóbbi Moodle: {1}', settings.lastMoodleOrigin)
+        : tr('Nyisd meg az iskolád Moodle oldalát');
+      primaryLabel.textContent = settings.lastMoodleOrigin ? 'Moodle' : tr('Beállítások');
       primaryBtn.title = settings.lastMoodleOrigin
-        ? `Irányítópult megnyitása: ${settings.lastMoodleOrigin}`
-        : 'BetterMoodle beállítások megnyitása';
+        ? tr('Irányítópult megnyitása: {1}', settings.lastMoodleOrigin)
+        : tr('BetterMoodle beállítások megnyitása');
     }
     // The page is part of the redesign, so without that there is nothing to open.
     document.getElementById('tasksBtn').hidden = !moodleRoot() || !settings.overhaulMode;
@@ -306,7 +299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const next = [...late, ...coming].slice(0, 3);
     document.getElementById('dueEmpty').hidden = next.length > 0;
     document.getElementById('dueList').replaceChildren(...next.map((d) => {
-      const row = BetterMoodleTasks.deadlineRow(d, settings.cachedCourses, now);
+      const row = BetterMoodleTasks.deadlineRow(d, settings.cachedCourses, now, settings.courseStyles);
       row.addEventListener('click', (e) => {
         e.preventDefault();
         chrome.tabs.create({ url: row.href });
@@ -319,14 +312,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const listEl = document.getElementById('explorerList');
     const countEl = document.getElementById('explorerCount');
     const query = (document.getElementById('quickFilterInput').value || '').toLowerCase().trim();
-    const pinnedSet = new Set(settings.pinnedCourses || []);
-
-    const courses = [...(settings.cachedCourses || [])].sort((a, b) => {
-      const ap = pinnedSet.has(a.id) ? 0 : 1;
-      const bp = pinnedSet.has(b.id) ? 0 : 1;
-      if (ap !== bp) return ap - bp;
-      return String(a.title || '').localeCompare(String(b.title || ''), 'hu');
-    });
+    const courses = BetterMoodleDress.coursesOf(settings);
 
     const combined = [];
     if (activeFilter === 'all' || activeFilter === 'media') {
@@ -338,7 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const filtered = combined.filter((item) => {
       if (!query) return true;
-      const hay = `${item.title || ''} ${item.category || ''} ${item.sourceType || ''}`.toLowerCase();
+      const hay = `${item.title || ''} ${item.full || ''} ${item.category || ''} ${item.sourceType || ''}`.toLowerCase();
       return hay.includes(query);
     });
 
@@ -349,8 +335,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const empty = document.createElement('div');
       empty.className = 'explorer-empty';
       empty.textContent = activeFilter === 'media'
-        ? 'Nincs észlelt videó vagy fájl ezen az oldalon.'
-        : 'Nincs megjeleníthető elem.';
+        ? tr('Nincs észlelt videó vagy fájl ezen az oldalon.')
+        : tr('Nincs megjeleníthető elem.');
       listEl.appendChild(empty);
       return;
     }
@@ -370,7 +356,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         iconWrap.setAttribute('aria-hidden', 'true');
         iconWrap.innerHTML = getVideoSvg();
       } else {
-        iconWrap = BetterMoodleTasks.cover(item.id, item.title);
+        iconWrap = BetterMoodleTasks.cover(item.id, item.full);
       }
 
       const textCol = document.createElement('div');
@@ -378,14 +364,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const titleEl = document.createElement('span');
       titleEl.className = 'row-title';
-      titleEl.textContent = item.title || 'Névtelen elem';
-      titleEl.title = item.title || 'Névtelen elem';
+      titleEl.textContent = item.title || tr('Névtelen elem');
+      titleEl.title = item.title || tr('Névtelen elem');
 
       const metaEl = document.createElement('span');
       metaEl.className = 'row-meta tabular';
       metaEl.textContent = item.kind === 'media'
-        ? KINDS[item.sourceType] || 'Fájl'
-        : [item.category, item.hasprogress && item.progress !== null ? `${item.progress}% kész` : ''].filter(Boolean).join(', ');
+        ? tr(KINDS[item.sourceType] || 'Fájl')
+        : [item.category, item.hasprogress && item.progress !== null ? tr('{1}% kész', item.progress) : ''].filter(Boolean).join(', ');
       metaEl.title = metaEl.textContent;
 
       textCol.appendChild(titleEl);
@@ -400,8 +386,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dlBtn = document.createElement('button');
         dlBtn.type = 'button';
         dlBtn.className = 'btn-icon';
-        dlBtn.title = `Letöltés: ${item.title}`;
-        dlBtn.setAttribute('aria-label', `Letöltés: ${item.title}`);
+        dlBtn.title = tr('Letöltés: {1}', item.title);
+        dlBtn.setAttribute('aria-label', tr('Letöltés: {1}', item.title));
         dlBtn.innerHTML = getDownloadSvg();
         dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename, item.title));
         actions.appendChild(dlBtn);
@@ -412,8 +398,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const openBtn = document.createElement('button');
         openBtn.type = 'button';
         openBtn.className = 'btn-icon';
-        openBtn.title = `Megnyitás: ${item.title}`;
-        openBtn.setAttribute('aria-label', `Megnyitás: ${item.title}`);
+        openBtn.title = tr('Megnyitás: {1}', item.title);
+        openBtn.setAttribute('aria-label', tr('Megnyitás: {1}', item.title));
         openBtn.innerHTML = getExternalSvg();
         openBtn.addEventListener('click', () => {
           if (item.kind === 'course' && activeTab?.id && activePageContext?.ok && activePageContext.origin && openUrl.startsWith(activePageContext.origin)) {

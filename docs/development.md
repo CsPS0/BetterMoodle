@@ -14,7 +14,7 @@ Requirements: a Chromium browser and Node.js 24+ (only for the scripts; the exte
 node scripts/verify.mjs
 ```
 
-Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palettes with the app's `Theme.kt` and `Original.kt` and every copy of the course covers with `scripts/covers-art.mjs` (`node scripts/covers.mjs` rewrites them), and checks that the website has a single download linking the latest release. CI runs the same script.
+Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palettes with the app's `Theme.kt` and every copy of the course covers, themes and icons with their source (`node scripts/covers.mjs` rewrites them), checks that every setting is read somewhere and has a control, that the sandbox of the plugins cannot load anything, and that the website has a single download linking the latest release. CI runs the same script.
 
 The video joiner has its own test, which needs ffmpeg and ffprobe on the PATH:
 
@@ -26,11 +26,37 @@ node scripts/test-tasks.mjs
 
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs
+
+# Themes: readable texts, codes, what a bad code may do (extension/core/themes.js)
+node scripts/test-themes.mjs
+
+# Plugins: descriptions, tools, permissions, and each official one (extension/plugins/)
+node scripts/test-plugins.mjs
+
+# Notifications: pages, deleting, undo, what a bad one may do (extension/content/notices.js)
+node scripts/test-notices.mjs
+
+# Shorter names: what is replaced and what is not (extension/core/names.js); --write also writes the list for the Android app
+node scripts/test-names.mjs
+
+# New versions: which one is later, when GitHub is asked, who is told (extension/background.js)
+node scripts/test-updates.mjs
+
+# Languages: every text of the extension and the web app in English and German
+node scripts/test-i18n.mjs
 ```
 
-It makes separate picture and sound streams, joins them with `extension/download/mp4.js`, and checks that every packet comes out unchanged, at the right time, in a file ffmpeg reads without a warning.
+The video test makes separate picture and sound streams, joins them with `extension/download/mp4.js`, and checks that every packet comes out unchanged, at the right time, in a file ffmpeg reads without a warning.
 
 The Android app's tests are described in [android.md](android.md#test).
+
+## A new text, a new cover
+
+- **Text in the extension or the web app:** write it in Hungarian inside `tr('…')` and add it with its English and German to `extension/core/words.js` (pages, popup, side panel), `words-settings.js`, `words-plugins.js`, `extension/welcome/words.js` or `webapp/js/words.js`. A text that both have must be the same in both.
+- **Text in the Android app:** the same with `tr("…")` and `core/Words.kt`. `LangTest` finds what is missing.
+- **Text on the website:** change `website/index.html` or `website/privacy.html`, add the translation to `scripts/site-words.mjs` and run `node scripts/covers.mjs`. Never edit `website/en/` and `website/de/` by hand.
+- **README or a file in `docs/`:** run `node scripts/covers.mjs` afterwards. They are also in `website/llms-full.txt`, which AI assistants read.
+- **Cover of a subject:** add it to `SUBJECTS` in `scripts/covers-art.mjs` with the beginnings of the words that mean it, its name to the word tables of the extension, the web app and the Android app, a few course names to `scripts/covers-names.txt`, and run `node scripts/covers.mjs`. Order matters: the first subject that fits wins.
 
 ## Versioning
 
@@ -49,7 +75,13 @@ The ZIP contains a single `BetterMoodle/` folder (extension files plus `LICENSE`
 node scripts/package.mjs --target firefox  # dist/BetterMoodle-firefox.zip (+ versioned copy)
 ```
 
-The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. The Firefox build has not been tested in a real Firefox yet.
+The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Firefox has no sandboxed extension pages, so that build only has the official plugins. Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. The Firefox build has not been tested in a real Firefox yet.
+
+```bash
+node scripts/package.mjs --target store    # dist/BetterMoodle-store.zip (+ versioned copy)
+```
+
+The package for the Chrome Web Store, and everything about publishing there, is in [store.md](store.md).
 
 Builds are reproducible: the same sources and version give a byte-identical ZIP. `dist/` is git-ignored; builds are never committed.
 
@@ -82,6 +114,10 @@ The Android APK is signed with the release key when the repository secrets `ANDR
 
 One-time setup: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**. The site is then served at `https://csps0.github.io/BetterMoodle/`.
 
+`scripts/covers.mjs` also writes `robots.txt`, `sitemap.txt`, `sitemap.xml`, `llms.txt` (a short guide for AI assistants) and `llms-full.txt` (the README and the docs in one file). Crawlers read `robots.txt` only at the root of a domain, so under `/BetterMoodle/` it is there for people and for the day the site gets its own domain; everything is allowed without it. The sitemap can be given to a search engine by hand, for example in Google Search Console.
+
+The picture that Discord and other chats show for a link is `website/assets/link-<language>.png`, made by `node scripts/link-pictures.mjs`. Chats keep it for weeks, so after a change raise the number after `?v=` in the page.
+
 To preview locally: `python -m http.server -d website` (or `npx serve website`). To preview the web app at its published path, copy `webapp/` to `app/` inside a copy of `website/` and serve that.
 
-The pictures in `website/assets/` show a made-up school in both colour modes. The app's come from its screen tests (`android/app/build/screens/`); the extension's are 1280x800 screenshots on a simulated Moodle with the same courses. Never use pictures from a real Moodle.
+The pictures in `website/assets/` show a made-up school in both colour modes. The app's come from its screen tests (`android/app/build/screens/`); the extension's, and those for the store in `docs/store/`, are 1280x800 screenshots on a simulated Moodle with the same courses. Never use pictures from a real Moodle.

@@ -3,56 +3,36 @@
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const DEFAULT_VALUES = {
-    uiScheme: 'auto',
-    look: 'tankonyv',
-    cachedCourses: [],
-    cachedDeadlines: [],
-    pinnedCourses: [],
-    lastMoodleOrigin: '',
-    lastMoodleWwwroot: '',
-    overhaulMode: true
-  };
-
+  const { tr } = BetterMoodleI18n;
   const KINDS = { drive: 'Google Drive', youtube: 'YouTube', html5: 'Videó', mp4: 'Videó' };
 
   const hasChromeStorage = Boolean(
     typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
   );
 
-  async function readStorage(defaults) {
-    if (hasChromeStorage) {
-      return chrome.storage.local.get(defaults);
-    }
-    try {
-      const raw = localStorage.getItem('bm_moodle_settings');
-      if (raw) return { ...defaults, ...JSON.parse(raw) };
-    } catch (_) {}
-    const nowSec = Math.floor(Date.now() / 1000);
-    return {
-      ...defaults,
-      uiScheme: 'dark',
-      lastMoodleOrigin: 'https://moodle.example.edu',
-      pinnedCourses: ['166'],
-      cachedCourses: [
-        { id: '166', title: 'Szoftverfejlesztési gyakorlatok', category: 'Informatika', url: '#course-166', hasprogress: true, progress: 78 },
-        { id: '142', title: 'Adatbázis-kezelő rendszerek', category: 'Adatbázisok', url: '#course-142', hasprogress: true, progress: 62 },
-        { id: '188', title: 'Számítógép-hálózatok II.', category: 'Hálózatok', url: '#course-188', hasprogress: true, progress: 45 }
-      ],
-      cachedDeadlines: [
-        { id: 'd1', name: 'REST API beadandó', courseName: 'Szoftverfejlesztési gyakorlatok', url: '#d1', actionUrl: '#d1', timesort: nowSec + 18 * 3600 },
-        { id: 'd2', name: 'SQL optimalizálás ZH', courseName: 'Adatbázis-kezelő rendszerek', url: '#d2', actionUrl: '#d2', timesort: nowSec + 72 * 3600 }
-      ]
-    };
-  }
+  // Opened as a plain file while working on it, there is no storage; sample courses stand in.
+  const SAMPLE = {
+    lastMoodleOrigin: 'https://moodle.example.edu',
+    pinnedCourses: ['166'],
+    cachedCourses: [
+      { id: '166', title: 'Szoftverfejlesztési gyakorlatok', category: 'Informatika', url: '#course-166', hasprogress: true, progress: 78 },
+      { id: '142', title: 'Adatbázis-kezelő rendszerek', category: 'Adatbázisok', url: '#course-142', hasprogress: true, progress: 62 },
+      { id: '188', title: 'Számítógép-hálózatok II.', category: 'Hálózatok', url: '#course-188', hasprogress: true, progress: 45 }
+    ],
+    cachedDeadlines: [
+      { id: 'd1', name: 'REST API beadandó', courseName: 'Szoftverfejlesztési gyakorlatok', url: '#d1', actionUrl: '#d1', timesort: Math.floor(Date.now() / 1000) + 18 * 3600 },
+      { id: 'd2', name: 'SQL optimalizálás ZH', courseName: 'Adatbázis-kezelő rendszerek', url: '#d2', actionUrl: '#d2', timesort: Math.floor(Date.now() / 1000) + 72 * 3600 }
+    ]
+  };
 
-  let state = await readStorage(DEFAULT_VALUES);
+  const state = hasChromeStorage ? await BetterMoodleDress.read() : BetterMoodleState.complete(SAMPLE);
   let activeTab = null;
   let pageContext = null;
   let pageMedia = [];
 
-  applyUiScheme(state.uiScheme);
-  applyLook(state.look);
+  BetterMoodleCovers.use(state);
+  BetterMoodleDress.dress(state);
+  showShortcuts();
 
   document.getElementById('spSignOutBtn').addEventListener('click', async () => {
     if (!activeTab?.id || !pageContext?.ok) return;
@@ -86,22 +66,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-feladatok` });
   });
 
+  /** The list opens on the page that is already there, or on the dashboard. */
+  document.getElementById('spNoticesBtn').addEventListener('click', async () => {
+    const opened = pageContext?.ok && await chrome.tabs.sendMessage(activeTab.id, { type: 'OPEN_NOTICES' }).catch(() => null);
+    if (!opened?.ok) chrome.tabs.create({ url: `${moodleRoot()}/my/#bm-ertesitesek` });
+  });
+  function showBell() {
+    const bell = document.getElementById('spNoticesBtn');
+    const unread = pageContext?.notices;
+    bell.hidden = !moodleRoot() || unread === null || Boolean(pageContext?.isLogin);
+    bell.querySelector('b').textContent = unread > 99 ? '99+' : unread || '';
+    bell.title = unread ? tr('Értesítések, {1} olvasatlan', unread) : tr('Értesítések');
+    bell.setAttribute('aria-label', bell.title);
+  }
+
   document.getElementById('spCourseSearch').addEventListener('input', renderCourses);
 
   if (hasChromeStorage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
-      let shouldRenderCourses = false;
-      let shouldRenderDeadlines = false;
-      for (const [k, ch] of Object.entries(changes)) {
-        state[k] = ch.newValue;
-        if (k === 'uiScheme') applyUiScheme(ch.newValue);
-        if (k === 'look') applyLook(ch.newValue);
-        if (k === 'cachedCourses' || k === 'pinnedCourses') shouldRenderCourses = true;
-        if (k === 'cachedDeadlines') shouldRenderDeadlines = true;
-      }
-      if (shouldRenderCourses) renderCourses();
-      if (shouldRenderDeadlines) renderDeadlines();
+      if ('language' in changes && BetterMoodleI18n.idOf(changes.language.newValue) !== BetterMoodleI18n.language) { location.reload(); return; }
+      Object.assign(state, BetterMoodleState.complete({ ...state, ...Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])) }));
+      if ('wallpaperData' in changes && Object.keys(changes).length === 1) return;
+      BetterMoodleCovers.use(state);
+      BetterMoodleDress.dress(state);
+      showShortcuts();
+      renderCourses();
+      renderDeadlines();
     });
   }
 
@@ -121,18 +112,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCourses();
   renderDeadlines();
 
-  /** The look from before the textbooks is a choice in the developer settings. */
-  function applyLook(look) {
-    if (look === 'eredeti') document.documentElement.dataset.look = look;
-    else delete document.documentElement.dataset.look;
-  }
-
-  function applyUiScheme(scheme) {
-    if (scheme === 'light' || scheme === 'dark') {
-      document.documentElement.setAttribute('data-ui-scheme', scheme);
-    } else {
-      document.documentElement.removeAttribute('data-ui-scheme');
-    }
+  /** The keys can be changed in the settings. */
+  function showShortcuts() {
+    document.querySelectorAll('[data-shortcut]').forEach((hint) => {
+      const keys = state.shortcutsOn && state.shortcuts[hint.dataset.shortcut];
+      hint.hidden = !keys;
+      hint.querySelector('kbd').textContent = keys || '';
+    });
   }
 
   async function scanActiveTab() {
@@ -192,12 +178,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       const savedHost = (() => {
         try { return state.lastMoodleOrigin ? new URL(state.lastMoodleOrigin).hostname : ''; } catch (_) { return ''; }
       })();
-      hostText.textContent = savedHost || 'Nem Moodle oldal';
-      hostText.title = 'Most nem Moodle oldal van megnyitva';
+      hostText.textContent = savedHost || tr('Nem Moodle oldal');
+      hostText.title = tr('Most nem Moodle oldal van megnyitva');
     }
 
     // The page is part of the redesign, so without that there is nothing to open.
     document.getElementById('spTasksBtn').hidden = !moodleRoot() || !state.overhaulMode;
+    showBell();
     renderMedia();
   }
 
@@ -211,7 +198,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (pageMedia.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'Nyiss meg egy kurzust vagy videót, és itt letöltheted a fájljait.';
+      empty.textContent = tr('Nyiss meg egy kurzust vagy videót, és itt letöltheted a fájljait.');
       listEl.appendChild(empty);
       return;
     }
@@ -226,12 +213,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const title = document.createElement('span');
       title.className = 'row-title-text';
-      title.textContent = item.title || 'Médiafájl';
-      title.title = item.title || 'Médiafájl';
+      title.textContent = item.title || tr('Médiafájl');
+      title.title = item.title || tr('Médiafájl');
 
       const meta = document.createElement('span');
       meta.className = 'row-meta tabular';
-      meta.textContent = KINDS[item.sourceType] || 'Fájl';
+      meta.textContent = tr(KINDS[item.sourceType] || 'Fájl');
       meta.title = meta.textContent;
 
       main.appendChild(title);
@@ -244,8 +231,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dlBtn = document.createElement('button');
         dlBtn.type = 'button';
         dlBtn.className = 'btn-icon';
-        dlBtn.title = `Letöltés: ${item.title}`;
-        dlBtn.setAttribute('aria-label', `Letöltés: ${item.title}`);
+        dlBtn.title = tr('Letöltés: {1}', item.title);
+        dlBtn.setAttribute('aria-label', tr('Letöltés: {1}', item.title));
         dlBtn.innerHTML = getDownloadSvg();
         dlBtn.addEventListener('click', () => triggerDownload(item.downloadUrl, item.filename, item.title));
         actions.appendChild(dlBtn);
@@ -255,8 +242,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const openBtn = document.createElement('button');
         openBtn.type = 'button';
         openBtn.className = 'btn-icon';
-        openBtn.title = `Megnyitás: ${item.title}`;
-        openBtn.setAttribute('aria-label', `Megnyitás: ${item.title}`);
+        openBtn.title = tr('Megnyitás: {1}', item.title);
+        openBtn.setAttribute('aria-label', tr('Megnyitás: {1}', item.title));
         openBtn.innerHTML = getExternalSvg();
         openBtn.addEventListener('click', () => chrome.tabs.create({ url: item.viewUrl }));
         actions.appendChild(openBtn);
@@ -272,16 +259,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const listEl = document.getElementById('spCourseList');
     const countEl = document.getElementById('spCourseCount');
     const q = (document.getElementById('spCourseSearch').value || '').toLowerCase().trim();
-    const pinnedSet = new Set(state.pinnedCourses || []);
-
-    const courses = [...(state.cachedCourses || [])]
-      .sort((a, b) => {
-        const ap = pinnedSet.has(a.id) ? 0 : 1;
-        const bp = pinnedSet.has(b.id) ? 0 : 1;
-        if (ap !== bp) return ap - bp;
-        return String(a.title || '').localeCompare(String(b.title || ''), 'hu');
-      })
-      .filter((c) => !q || String(c.title || '').toLowerCase().includes(q) || String(c.category || '').toLowerCase().includes(q));
+    const pinnedSet = new Set(state.pinnedCourses);
+    const courses = BetterMoodleDress.coursesOf(state)
+      .filter((c) => !q || `${c.title} ${c.full} ${c.category || ''}`.toLowerCase().includes(q));
 
     countEl.textContent = String(courses.length);
     listEl.innerHTML = '';
@@ -289,7 +269,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (courses.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'Nincs találat vagy még nincs betöltött kurzus.';
+      empty.textContent = tr('Nincs találat vagy még nincs betöltött kurzus.');
       listEl.appendChild(empty);
       return;
     }
@@ -319,7 +299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const meta = document.createElement('span');
       meta.className = 'row-meta tabular';
-      meta.textContent = [course.category, course.hasprogress && course.progress !== null ? `${course.progress}% kész` : ''].filter(Boolean).join(', ');
+      meta.textContent = [course.category, course.hasprogress && course.progress !== null ? tr('{1}% kész', course.progress) : ''].filter(Boolean).join(', ');
       meta.title = meta.textContent;
 
       main.appendChild(link);
@@ -331,8 +311,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';
       pinBtn.className = `btn-icon ${isPinned ? 'pinned' : ''}`;
-      pinBtn.title = isPinned ? 'Kitűzés levétele' : 'Kitűzés felülre';
-      pinBtn.setAttribute('aria-label', isPinned ? `Kitűzés levétele: ${course.title}` : `Kitűzés: ${course.title}`);
+      pinBtn.title = isPinned ? tr('Kitűzés levétele') : tr('Kitűzés felülre');
+      pinBtn.setAttribute('aria-label', isPinned ? tr('Kitűzés levétele: {1}', course.title) : tr('Kitűzés: {1}', course.title));
       pinBtn.innerHTML = getStarSvg(isPinned);
       pinBtn.addEventListener('click', async () => {
         const nextSet = new Set(state.pinnedCourses || []);
@@ -344,7 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       actions.appendChild(pinBtn);
-      row.append(BetterMoodleTasks.cover(course.id, course.title), main, actions);
+      row.append(BetterMoodleTasks.cover(course.id, course.full), main, actions);
       listEl.appendChild(row);
     });
   }
@@ -360,14 +340,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (deadlines.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'Nincs közelgő határidőd.';
+      empty.textContent = tr('Nincs közelgő határidőd.');
       listEl.appendChild(empty);
       return;
     }
 
     const now = Math.floor(Date.now() / 1000);
     const late = deadlines.filter((d) => d.timesort && d.timesort < now);
-    for (const [title, items] of [['Lejárt, még nincs kész', late], ['Közelgő', deadlines.filter((d) => d.timesort && d.timesort >= now)]]) {
+    for (const [title, items] of [[tr('Lejárt, még nincs kész'), late], [tr('Közelgő'), deadlines.filter((d) => d.timesort && d.timesort >= now)]]) {
       if (items.length === 0) continue;
       const heading = document.createElement('h3');
       heading.className = items === late ? 'due-part late' : 'due-part';
@@ -375,7 +355,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const group = document.createElement('div');
       group.className = 'due-list';
       group.append(...items.map((d) => {
-        const row = BetterMoodleTasks.deadlineRow(d, state.cachedCourses, now);
+        const row = BetterMoodleTasks.deadlineRow(d, state.cachedCourses, now, state.courseStyles);
         row.addEventListener('click', (e) => {
           e.preventDefault();
           chrome.tabs.create({ url: row.href });

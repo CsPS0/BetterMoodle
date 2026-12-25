@@ -7,6 +7,8 @@
 import { joinMp4, Mp4Error } from './mp4.js';
 import { fileName, hasStreams, videoOptions } from './streams.js';
 
+const { tr } = BetterMoodleI18n;
+
 const $ = (id) => document.getElementById(id);
 const CHUNK = 10 * 1024 * 1024;
 const RETRIES = 4;
@@ -17,6 +19,7 @@ let options = [];
 let title = params.get('title') || '';
 let running = null;
 let downloadId = null;
+let next; // what the main button does when there is no saved file to show
 
 class HttpError extends Error {
   constructor(status) {
@@ -26,7 +29,7 @@ class HttpError extends Error {
 }
 
 const megabytes = (bytes) => (bytes >= 1024 ** 3
-  ? `${(bytes / 1024 ** 3).toFixed(1).replace('.', ',')} GB`
+  ? `${BetterMoodleI18n.number(bytes / 1024 ** 3, 1)} GB`
   : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`);
 
 function show(status, { tone = '', main = '', cancel = false, bar = null } = {}) {
@@ -111,7 +114,7 @@ async function collect(option, signal) {
     const total = inputs.every((i) => i.size) ? inputs.reduce((n, i) => n + i.size, 0) : 0;
     const speed = received / ((now - started) / 1000);
     const left = Math.round((total - received) / speed);
-    const time = total && now - started > 3000 ? `, még ${left >= 60 ? `${Math.round(left / 60)} perc` : `${Math.max(left, 1)} mp`}` : '';
+    const time = total && now - started > 3000 ? tr(', még {1}', left >= 60 ? tr('{1} perc', Math.round(left / 60)) : tr('{1} mp', Math.max(left, 1))) : '';
     show(total ? `${megabytes(received)} / ${megabytes(total)}${time}` : megabytes(received), { cancel: true, bar: total ? received / total : 0 });
   };
 
@@ -147,7 +150,7 @@ async function collect(option, signal) {
 async function save(file) {
   const url = URL.createObjectURL(file);
   try {
-    downloadId = await chrome.downloads.download({ url, filename: fileName(title) });
+    downloadId = await chrome.downloads.download({ url, filename: fileName(title || 'video') }); // only the file needs a name
     for (;;) {
       const [item] = await chrome.downloads.search({ id: downloadId });
       if (!item || item.state === 'interrupted') throw new Error(item?.error || 'interrupted');
@@ -159,20 +162,23 @@ async function save(file) {
   }
 }
 
+// Refreshing is enough where the page shows the video; elsewhere only a new download loads the player.
+const newLink = () => tr('Frissítsd a Moodle-oldalt, és nyomd meg itt az Újra gombot. Ha ez nem segít, indítsd újra onnan a letöltést.');
+
 function explain(error) {
   if (error instanceof HttpError) {
     return error.status === 403 || error.status === 410
-      ? 'A Google nem adta ki a videót, vagy lejárt a linkje. Frissítsd a Moodle-oldalt, és indítsd újra a letöltést.'
-      : `A Google szervere hibát jelzett (${error.status}). Próbáld újra később.`;
+      ? tr('A Google nem adta ki a videót, vagy lejárt a linkje. {1}', newLink())
+      : tr('A Google szervere hibát jelzett ({1}). Próbáld újra később.', error.status);
   }
   if (error instanceof Mp4Error) {
     return error.message === 'protected'
-      ? 'Ez a videó másolásvédett, ezért nem menthető.'
-      : 'A videó formátumát nem sikerült feldolgozni. Válassz másik minőséget.';
+      ? tr('Ez a videó másolásvédett, ezért nem menthető.')
+      : tr('A videó formátumát nem sikerült feldolgozni. Válassz másik minőséget.');
   }
-  if (error.name === 'QuotaExceededError') return 'Nincs elég szabad hely a gépen. Válassz kisebb minőséget, vagy szabadíts fel helyet.';
-  if (error.message === 'USER_CANCELED') return 'Megszakítottad a mentést.';
-  return 'Megszakadt a letöltés. Ellenőrizd az internetkapcsolatot, és próbáld újra.';
+  if (error.name === 'QuotaExceededError') return tr('Nincs elég szabad hely a gépen. Válassz kisebb minőséget, vagy szabadíts fel helyet.');
+  if (error.message === 'USER_CANCELED') return tr('Megszakítottad a mentést.');
+  return tr('Megszakadt a letöltés. Ellenőrizd az internetkapcsolatot, és próbáld újra.');
 }
 
 async function start() {
@@ -180,19 +186,23 @@ async function start() {
   const abort = new AbortController();
   running = abort;
   downloadId = null;
-  show('Kapcsolódás', { cancel: true, bar: 0 });
+  next = start;
+  show(tr('Kapcsolódás'), { cancel: true, bar: 0 });
   try {
     const file = await collect(option, abort.signal);
-    show('Mentés a Letöltések mappába', { bar: 1 });
+    show(tr('Mentés a Letöltések mappába'), { bar: 1 });
     await save(file);
-    show(option.silent ? 'Kész. Ehhez a videóhoz nem tartozik hang.' : 'Kész, a videó a Letöltések mappában van.', { tone: 'done', main: 'Megjelenítés a mappában' });
+    show(option.silent ? tr('Kész. Ehhez a videóhoz nem tartozik hang.') : tr('Kész, a videó a Letöltések mappában van.'), { tone: 'done', main: tr('Megjelenítés a mappában') });
   } catch (error) {
     downloadId = null;
-    if (abort.signal.aborted) show('Megszakítva.', { main: 'Letöltés' });
+    if (abort.signal.aborted) show(tr('Megszakítva.'), { main: tr('Letöltés') });
     else {
-      // These links are dead: forget them, so the next download asks the player for new ones.
-      if (error instanceof HttpError && [403, 410].includes(error.status)) await chrome.storage.session.remove(`drive:${params.get('id')}`);
-      show(explain(error), { tone: 'error', main: 'Újra' });
+      // These links are dead: forget them, so the next try asks for new ones.
+      if (error instanceof HttpError && [403, 410].includes(error.status)) {
+        next = tryPrepare;
+        await chrome.storage.session.remove(`drive:${params.get('id')}`);
+      }
+      show(explain(error), { tone: 'error', main: tr('Újra') });
     }
   } finally {
     running = null;
@@ -200,41 +210,61 @@ async function start() {
   }
 }
 
-async function init() {
-  const { uiScheme, look } = await chrome.storage.local.get(['uiScheme', 'look']);
-  if (['dark', 'light'].includes(uiScheme)) document.documentElement.dataset.uiScheme = uiScheme;
-  if (look === 'eredeti') document.documentElement.dataset.look = look;
-
+/** Reads what the Drive player last told about this video (content/drive-relay.js), then starts. "Újra" comes back here. */
+async function prepare() {
+  show(tr('Előkészítés')); // the button is gone before anything can be clicked twice
   const key = `drive:${params.get('id')}`;
   const video = (await chrome.storage.session.get(key))[key];
-  title = title || video?.title || 'video';
-  $('title').textContent = $('title').title = title;
-  document.title = `${title} - letöltés`;
+  title = title || video?.title || '';
+  if (title) {
+    $('title').textContent = $('title').title = title;
+    document.title = tr('{1} - letöltés', title);
+  }
 
+  const chosen = options[$('quality').selectedIndex]?.height;
   options = videoOptions(video?.streams);
+  $('quality').replaceChildren();
+  $('qualityRow').hidden = options.length < 2;
   if (!options.length) {
-    show(hasStreams(video?.streams)
-      ? 'A Google olyan formátumban adja ezt a videót, amit a BetterMoodle még nem tud menteni.'
-      : 'A Google még nem adott lejátszható változatot. Ha nemrég töltötték fel a videót, várj, amíg a Drive feldolgozza.', { tone: 'error' });
+    // A format that cannot be saved will not become one that can, so there is nothing to try again.
+    if (hasStreams(video?.streams)) show(tr('A Google olyan formátumban adja ezt a videót, amit a BetterMoodle még nem tud menteni.'), { tone: 'error' });
+    else {
+      show(video
+        ? tr('A Google még nem adott lejátszható változatot. Ha nemrég töltötték fel a videót, várj, amíg a Drive feldolgozza.')
+        : tr('Ehhez a videóhoz új link kell. {1}', newLink()), { tone: 'error', main: tr('Újra') });
+    }
     return;
   }
   for (const { height, size, inputs } of options) {
-    const label = (bytes) => [height ? `${height}p` : 'Videó', bytes ? megabytes(bytes) : ''].filter(Boolean).join(', ');
+    const label = (bytes) => [height ? `${height}p` : tr('Videó'), bytes ? megabytes(bytes) : ''].filter(Boolean).join(', ');
     const choice = new Option(label(size));
     $('quality').append(choice);
     if (!size) realSize(inputs).then((bytes) => { choice.textContent = label(bytes); }).catch(() => {});
   }
-  $('qualityRow').hidden = options.length < 2;
+  $('quality').selectedIndex = Math.max(0, options.findIndex((option) => option.height === chosen));
+  await start();
+}
 
-  $('main').addEventListener('click', () => (downloadId === null ? start() : chrome.downloads.show(downloadId)));
-  $('cancel').addEventListener('click', () => running?.abort());
-  $('quality').addEventListener('change', () => { downloadId = null; show('', { main: 'Letöltés' }); });
-  window.addEventListener('beforeunload', (event) => { if (running) event.preventDefault(); });
+function tryPrepare() {
+  next = tryPrepare;
+  return prepare().catch(failed);
+}
+
+const failed = () => show(tr('Nem sikerült megnyitni a letöltést. Frissítsd a Moodle-oldalt, és próbáld újra.'), { tone: 'error', main: tr('Újra') });
+
+$('main').addEventListener('click', () => (downloadId === null ? next() : chrome.downloads.show(downloadId)));
+$('cancel').addEventListener('click', () => running?.abort());
+$('quality').addEventListener('change', () => { downloadId = null; show('', { main: tr('Letöltés') }); });
+window.addEventListener('beforeunload', (event) => { if (running) event.preventDefault(); });
+
+async function init() {
+  BetterMoodleDress.dress(await BetterMoodleDress.read());
 
   // Held for as long as this window is open, so other windows leave its file alone.
   navigator.locks.request(job, () => new Promise(() => {}));
   await cleanUp().catch(() => {});
-  await start();
+  await tryPrepare();
 }
 
-init().catch(() => show('Nem sikerült megnyitni a letöltést. Frissítsd a Moodle-oldalt, és próbáld újra.', { tone: 'error' }));
+next = tryPrepare;
+init().catch(failed);

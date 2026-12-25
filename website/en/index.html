@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<!-- Written by scripts/covers.mjs from website/index.html and scripts/site-words.mjs. Do not edit by hand. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const scheme = localStorage.getItem("color-scheme");
+      if (scheme === "light" || scheme === "dark") document.documentElement.dataset.uiScheme = scheme;
+    } catch (_) {}
+  </script>
+  <title>BetterMoodle: all your Moodle assignments in one list</title>
+  <meta name="description" content="An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too." />
+  <link rel="canonical" href="https://csps0.github.io/BetterMoodle/en/" />
+  <!-- other languages: written by scripts/covers.mjs -->
+  <link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/" />
+  <link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/" />
+  <link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/" />
+  <link rel="alternate" hreflang="x-default" href="https://csps0.github.io/BetterMoodle/en/" />
+  <!-- end of other languages -->
+
+  <!-- Open Graph (Discord, Facebook, Instagram, Messenger, WhatsApp, LinkedIn) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BetterMoodle" />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:url" content="https://csps0.github.io/BetterMoodle/en/" />
+  <meta property="og:title" content="All your Moodle assignments in one list" />
+  <meta property="og:description" content="An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too." />
+  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/link-en.png?v=7" />
+  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/link-en.png?v=7" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Colourful textbook covers with an assignment and its deadline on them" />
+
+  <!-- Large preview card (X/Twitter; Discord also uses it to show the big image) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="All your Moodle assignments in one list" />
+  <meta name="twitter:description" content="An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too." />
+  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/link-en.png?v=7" />
+  <meta name="twitter:image:alt" content="Colourful textbook covers with an assignment and its deadline on them" />
+
+  <!-- Mobile browser UI -->
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121215" media="(prefers-color-scheme: dark)" />
+
+  <link rel="icon" href="../favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png" />
+  <link rel="preload" href="../assets/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../styles.css" />
+
+  <!-- For search engines and AI agents -->
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+  <link rel="alternate" type="text/markdown" title="llms.txt" href="../llms.txt" />
+  <!-- structured data: written by scripts/covers.mjs from this page -->
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://csps0.github.io/BetterMoodle/#website",
+   "name": "BetterMoodle",
+   "url": "https://csps0.github.io/BetterMoodle/en/",
+   "description": "An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too.",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "CsPS0",
+    "url": "https://github.com/CsPS0"
+   }
+  },
+  {
+   "@type": "SoftwareApplication",
+   "applicationCategory": "EducationalApplication",
+   "description": "An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too.",
+   "inLanguage": [
+    "hu",
+    "en",
+    "de"
+   ],
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "author": {
+    "@type": "Person",
+    "name": "CsPS0",
+    "url": "https://github.com/CsPS0"
+   },
+   "license": "https://opensource.org/license/mit",
+   "image": "https://csps0.github.io/BetterMoodle/assets/link-en.png?v=7",
+   "name": "BetterMoodle",
+   "operatingSystem": "Android",
+   "url": "https://csps0.github.io/BetterMoodle/en/#alkalmazas",
+   "installUrl": "https://csps0.github.io/BetterMoodle/en/#android",
+   "downloadUrl": "https://github.com/CsPS0/BetterMoodle/releases/latest"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "applicationCategory": "EducationalApplication",
+   "description": "An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too.",
+   "inLanguage": [
+    "hu",
+    "en",
+    "de"
+   ],
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "author": {
+    "@type": "Person",
+    "name": "CsPS0",
+    "url": "https://github.com/CsPS0"
+   },
+   "license": "https://opensource.org/license/mit",
+   "image": "https://csps0.github.io/BetterMoodle/assets/link-en.png?v=7",
+   "name": "BetterMoodle",
+   "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+   "applicationSubCategory": "BrowserExtension",
+   "url": "https://csps0.github.io/BetterMoodle/en/#bovitmeny",
+   "installUrl": "https://csps0.github.io/BetterMoodle/en/#bongeszo",
+   "downloadUrl": "https://github.com/CsPS0/BetterMoodle/releases/latest"
+  },
+  {
+   "@type": "FAQPage",
+   "inLanguage": "en",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Where does your data go?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "BetterMoodle has no server of its own and collects nothing. It connects to your school’s Moodle, and to Google for Drive videos. Once a day it looks on GitHub for a new version, which you can turn off. Your settings stay on your device. Read more"
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work at every school?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The app only if your school allows mobile access to its Moodle. The extension does not need that."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is listed under Assignments?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Everything you have to hand in, from all your courses, overdue and graded ones too. Quizzes are not in it yet."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it an official Moodle product?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, it is an independent project. Its source code is open, so anybody can check what it does."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+  <!-- end of structured data -->
+</head>
+<body>
+  <a class="skip" href="#tartalom">Skip to content</a>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="./">
+        <picture>
+          <source data-theme-source srcset="../assets/logo-light.svg" media="(prefers-color-scheme: light)" />
+          <img src="../assets/logo.svg" alt="" width="28" height="28" />
+        </picture>
+        <span>BetterMoodle</span>
+      </a>
+      <!-- script.js shows it: without scripts it could not open anything -->
+      <button type="button" class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" hidden>
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16" /><path class="cross" d="M6 6l12 12M18 6L6 18" /></svg><span>Menu</span>
+      </button>
+      <div class="menu" id="menu">
+        <nav class="site-nav" aria-label="Parts of the page">
+          <a href="#alkalmazas">App</a>
+          <a href="#bovitmeny">Extension</a>
+          <a href="#kinezet">Look</a>
+          <a href="#kiegeszitok">Plugins</a>
+          <a href="#telepites">Install</a>
+        </nav>
+        <div class="header-tools">
+          <nav class="languages" aria-label="Language">
+            <!-- languages: written by scripts/covers.mjs -->
+            <a href="../" lang="hu" hreflang="hu" title="Hungarian" aria-label="Hungarian">HU</a>
+            <a href="./" lang="en" hreflang="en" title="English" aria-label="English" aria-current="page">EN</a>
+            <a href="../de/" lang="de" hreflang="de" title="Deutsch" aria-label="Deutsch">DE</a>
+            <!-- end of languages -->
+          </nav>
+          <select id="schemeSelect" class="scheme-select" aria-label="Colour mode">
+            <option value="auto">System</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+          <a class="btn btn-icon" href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer" title="BetterMoodle on GitHub" aria-label="BetterMoodle on GitHub">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" /></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="tartalom" tabindex="-1">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="front">
+          <h1 id="hero-heading">All your Moodle assignments in one list</h1>
+          <div class="front-row">
+            <p class="lead">An Android app and a browser extension for your school’s Moodle. See what you have to hand in, by when, and what is already done. Free and open source.</p>
+            <div class="front-links">
+              <a class="btn btn-primary" id="phoneLink" href="#android"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg><span>Install on your phone</span></a>
+              <a class="btn" href="#bongeszo"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg><span>Install in your browser</span></a>
+            </div>
+          </div>
+          <!-- Four made-up courses: decoration, the pictures below show the real thing -->
+          <div class="books" aria-hidden="true">
+            <div class="book" data-colour="0"><b>Networking lab</b><span>Packet Tracer lab<small>Tomorrow 20:00</small></span></div>
+            <div class="book" data-colour="1"><b>Maths 11B</b><span>Homework 3<small>Tomorrow 23:59</small></span></div>
+            <div class="book" data-colour="2"><b>Hungarian literature</b><span>Reading diary<small>2 days overdue</small></span></div>
+            <div class="book" data-colour="3"><b>English B2</b><span>Unit 5 test<small>Sunday 10:15</small></span></div>
+          </div>
+        </div>
+
+        <div class="pair">
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-tasks-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-tasks-dark.webp" alt="The Assignments page in the browser: on the left the assignments of every course, on the right a preview of the chosen one" width="1920" height="1200" fetchpriority="high" />
+            </picture>
+          </div>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/app-tasks-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/app-tasks-dark.webp" alt="The same list of assignments in the Android app" width="720" height="1524" fetchpriority="high" />
+            </picture>
+          </div>
+        </div>
+        <p class="fine pair-note">The pictures show BetterMoodle in Hungarian. You choose the language when you install it.</p>
+      </section>
+
+      <section class="section" id="alkalmazas" aria-labelledby="app-heading">
+        <h2 id="app-heading">The app for Android</h2>
+        <p class="lead">Its screens are made for a phone, and it connects to <span class="keep">Moodle</span> the same way as the official app.</p>
+
+        <div class="phones" tabindex="0" role="group" aria-label="Pictures of the app">
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/app-home-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/app-home-dark.webp" alt="Home: the textbook covers of the courses, and the deadlines below them" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Home</h3>Your courses like textbooks on a shelf, with your deadlines below. Overdue ones come first.</figcaption>
+        </figure>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/app-course-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/app-course-dark.webp" alt="The materials and assignments of a course" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Courses</h3>Materials, folders, forums and grades, course by course.</figcaption>
+        </figure>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/app-assign-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/app-assign-dark.webp" alt="The description of an assignment, the file that was handed in, and the upload buttons" width="720" height="1524" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption><h3>Handing in</h3>Hand in a file, a photo or a text. It asks before it sends anything.</figcaption>
+        </figure>
+        </div>
+
+        <dl class="facts">
+        <div>
+          <dt>Remembers your sign-in</dt>
+          <dd>Your password is stored encrypted, on your phone only. If Moodle signs you out, the app signs in again by itself. If you do not want that, turn off <b>Remember password</b>.</dd>
+        </div>
+        <div>
+          <dt>Videos in the app</dt>
+          <dd>Watch the lesson videos in the app, and pick up where you left off.</dd>
+        </div>
+        <div>
+          <dt>Readable without internet</dt>
+          <dd>Whatever you have opened once, you can read later without a connection.</dd>
+        </div>
+        <div>
+          <dt>Calendar, forums, notifications</dt>
+          <dd>They have their own screens too. Quizzes open on the Moodle website, but you do not have to leave the app for that.</dd>
+        </div>
+        <div>
+          <dt>Themes, covers, icons</dt>
+          <dd>In the settings on the <b>Profile</b> tab you can recolour the app, choose other pictures for the books, and another icon for the home screen.</dd>
+        </div>
+        <div>
+          <dt>Opens the way you like</dt>
+          <dd>Choose the tab it starts with and what is on the home page. You can also have it download files on Wi-Fi only.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="section" id="bovitmeny" aria-labelledby="ext-heading">
+        <h2 id="ext-heading">The extension for your computer</h2>
+        <p class="lead">It changes how your Moodle looks, with the same covers as the app. Made for Moodle 4 and 5.</p>
+
+        <div class="tabs" role="tablist" aria-label="Pictures of the extension">
+        <button type="button" class="tab" id="tab-course" role="tab" aria-selected="true" aria-controls="panel-course">Course page</button>
+        <button type="button" class="tab" id="tab-dash" role="tab" aria-selected="false" aria-controls="panel-dash" tabindex="-1">Dashboard</button>
+        <button type="button" class="tab" id="tab-plugins" role="tab" aria-selected="false" aria-controls="panel-plugins" tabindex="-1">With plugins</button>
+        <button type="button" class="tab" id="tab-popup" role="tab" aria-selected="false" aria-controls="panel-popup" tabindex="-1">Popup and panel</button>
+        <button type="button" class="tab" id="tab-custom" role="tab" aria-selected="false" aria-controls="panel-custom" tabindex="-1">Customise</button>
+        </div>
+      <div class="panel" id="panel-course" role="tabpanel" aria-labelledby="tab-course">
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-course-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-course-dark.webp" alt="Course page: the list of materials with a search, filters, and files you can play and download right there" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+      <div class="panel" id="panel-dash" role="tabpanel" aria-labelledby="tab-dash" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-dash-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-dash-dark.webp" alt="Dashboard: a calendar of the month with the assignments, and the next deadlines beside it" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+      <div class="panel" id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-plugins-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-plugins-dark.webp" alt="The dashboard with plugins turned on: to-dos, the week’s lessons, focus time, flashcards and a countdown" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+      <div class="panel" id="panel-popup" role="tabpanel" aria-labelledby="tab-popup" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-popup-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-popup-dark.webp" alt="The popup of the extension, and the side panel with courses, deadlines and settings" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+      <div class="panel" id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden>
+        <div class="shot">
+            <picture>
+              <source data-theme-source srcset="../assets/ext-custom-light.webp" media="(prefers-color-scheme: light)" />
+              <img src="../assets/ext-custom-dark.webp" alt="The settings window in the middle of the page: chapters on the left, pictures of the themes on the right" width="1920" height="1200" loading="lazy" />
+            </picture>
+        </div>
+      </div>
+
+        <dl class="facts">
+        <div>
+          <dt>Saves Drive videos with sound</dt>
+          <dd>You can save a video even if its owner turned off downloads. You get an <span class="keep">MP4 file</span> in the quality you choose. It only works with videos you can watch. Please do not pass the copy on.</dd>
+        </div>
+        <div>
+          <dt>Assignments with a preview</dt>
+          <dd>Click an assignment, and its description, files, your submission and your grade appear beside it. Click it again to open it.</dd>
+        </div>
+        <div>
+          <dt>Clear course pages</dt>
+          <dd>Search the materials and filter them by type. Videos and folders open right on the course page.</dd>
+        </div>
+        <div>
+          <dt>Turn off what you do not need</dt>
+          <dd>In the <b>Customise</b> window the bookshelf, the calendar, the deadlines, the animations and the rest each have their own switch. If you cannot find something, search for it.</dd>
+        </div>
+        <div>
+          <dt>The old Moodle does not flash up</dt>
+          <dd>While a page loads you see a small drawing and a bar. There are five of them, or just the bar, if that is enough.</dd>
+        </div>
+        <div>
+          <dt>Another cover, another name</dt>
+          <dd>Give any course another picture, colour or name. The ones you no longer need can be hidden.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="section" id="kinezet" aria-labelledby="look-heading">
+        <h2 id="look-heading">Make it look the way you want</h2>
+        <p class="lead">Choose from 18 themes, 4 sets of pictures, 11 drawing styles and 10 sets of colours, or make your own. Try it here, and take its code with you.</p>
+
+        <div class="try" id="try">
+          <!-- A small Moodle page in the chosen look; look.js changes it -->
+          <div class="stage" role="img" aria-label="Moodle’s dashboard with the chosen theme and covers">
+            <div class="stage-side">
+              <b>BetterMoodle</b>
+              <p class="is-here">Dashboard</p>
+              <p>Assignments</p>
+              <p><i class="cover" data-colour="3" data-art="nyelv"></i>English B2</p>
+              <p><i class="cover" data-colour="0" data-art="halozat"></i>Networking lab</p>
+              <p><i class="cover" data-colour="2" data-art="magyar"></i>Hungarian literature</p>
+              <p><i class="cover" data-colour="1" data-art="matek"></i>Maths 11B</p>
+            </div>
+            <div class="stage-main">
+              <b class="stage-title">Dashboard</b>
+              <div class="stage-shelf">
+                <i class="cover" data-colour="1" data-art="matek"><b>Maths 11B</b></i>
+                <i class="cover" data-colour="2" data-art="magyar"><b>Hungarian literature</b></i>
+                <i class="cover" data-colour="0" data-art="halozat"><b>Networking lab</b></i>
+                <i class="cover" data-colour="3" data-art="nyelv"><b>English B2</b></i>
+              </div>
+              <div class="stage-card">
+                <div class="stage-row"><i class="cover" data-colour="2" data-art="magyar"></i><div><b>Reading diary</b><span>Hungarian literature</span></div><div class="stage-due is-late"><b>2 days overdue</b><span>22 Dec</span></div></div>
+                <div class="stage-row"><i class="cover" data-colour="0" data-art="halozat"></i><div><b>Packet Tracer lab</b><span>Networking lab</span></div><div class="stage-due"><b>Tomorrow</b><span>20:00</span></div></div>
+                <div class="stage-row"><i class="cover" data-colour="1" data-art="matek"></i><div><b>Homework 3</b><span>Maths 11B</span></div><div class="stage-due"><b>Tomorrow</b><span>23:59</span></div></div>
+              </div>
+              <div class="stage-buttons"><span>All assignments</span><span>Calendar</span></div>
+            </div>
+          </div>
+
+          <div class="picks" id="picks">
+            <fieldset id="pickTheme"><legend>Theme <span></span></legend><div class="pick-row"></div></fieldset>
+            <fieldset id="pickSet"><legend>Pictures <span></span></legend><div class="pick-row"></div></fieldset>
+            <fieldset id="pickStyle"><legend>Drawing <span></span></legend><div class="pick-row"></div></fieldset>
+            <fieldset id="pickInks"><legend>Cover colours <span></span></legend><div class="pick-row"></div></fieldset>
+            <div class="pick-actions">
+              <button type="button" class="btn btn-primary" id="copyLook">Copy code</button>
+              <button type="button" class="btn" id="anyLook">Surprise me</button>
+            </div>
+            <p class="fine" id="tryNote" role="status">Paste the code under <b>Customise</b>, <b>Save and share</b> in the extension, and under <b>Profile</b>, <b>Settings</b>, <b>Share</b> on your phone.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="kiegeszitok" aria-labelledby="plugins-heading">
+        <h2 id="plugins-heading">Plugins</h2>
+        <p class="lead">Things Moodle cannot do. They come with the browser extension, and you turn on the ones you need.</p>
+        <ul class="plugins">
+          <!-- plugins: written by scripts/covers.mjs from extension/core/plugins.js -->
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#7cc6e8" d="M-20 -20h140v200h-140z"/><path fill="#5bb0da" fill-rule="evenodd" d="M46 86L194.72 66.42L194.72 105.58zM46 86L184.58 143.4L165 177.31zM46 86L137.31 205L103.4 224.58zM46 86L65.58 234.72L26.42 234.72zM46 86L-11.4 224.58L-45.31 205zM46 86L-73 177.31L-92.58 143.4zM46 86L-102.72 105.58L-102.72 66.42zM46 86L-92.58 28.6L-73 -5.31zM46 86L-45.31 -33L-11.4 -52.58zM46 86L26.42 -62.72L65.58 -62.72zM46 86L103.4 -52.58L137.31 -33zM46 86L165 -5.31L184.58 28.6z"/><path fill="none" stroke="#ffcb45" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M66 106L86 126"/><path fill="#f6fcff" fill-rule="evenodd" d="M19 86a27 27 0 1 0 54 0a27 27 0 1 0 -54 0z"/><path fill="none" stroke="#0b3f6b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M19 86a27 27 0 1 0 54 0a27 27 0 1 0 -54 0z"/><path fill="none" stroke="#ffcb45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M31 84a15 15 0 0 1 13 -13"/></svg><div><h3>Quick search</h3><p>Opens with a shortcut and takes you anywhere: a course, an assignment, a material or a setting.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#4cc4b0" d="M-20 -20h140v200h-140z"/><path fill="#2eaa95" fill-rule="evenodd" d="M-10 60L110 180H-10z"/><path fill="#f1fffa" fill-rule="evenodd" d="M25 56h54a5 5 0 0 1 5 5v62a5 5 0 0 1 -5 5h-54a5 5 0 0 1 -5 -5v-62a5 5 0 0 1 5 -5z"/><path fill="#ffd65f" fill-rule="evenodd" d="M27 72a6 6 0 1 0 12 0a6 6 0 1 0 -12 0zM27 92a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z"/><path fill="none" stroke="#ffd65f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M27.8 112a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0z"/><path fill="none" stroke="#0f4250" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 72h26M46 92h26M46 112h18"/><path fill="none" stroke="#f1fffa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M30 72l2.2 2.400l4 -4.600M30 92l2.2 2.400l4 -4.6"/></svg><div><h3>My to-dos</h3><p>What was not set in Moodle: exercise books, equipment, oral tests. With a deadline and a course.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f6c445" d="M-20 -20h140v200h-140z"/><path fill="#e9ad20" fill-rule="evenodd" d="M-10 116h120v64h-120z"/><path fill="#fff9e6" fill-rule="evenodd" d="M17 62h70a5 5 0 0 1 5 5v52a5 5 0 0 1 -5 5h-70a5 5 0 0 1 -5 -5v-52a5 5 0 0 1 5 -5z"/><path fill="#1d3f8a" fill-rule="evenodd" d="M17 62h70a5 5 0 0 1 5 5v9h-80v-9a5 5 0 0 1 5 -5z"/><path fill="none" stroke="#fff9e6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M24 69h8M41 69h8M58 69h8M75 69h8"/><path fill="#dd4327" fill-rule="evenodd" d="M20 81h11a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM56 81h11a2 2 0 0 1 2 2v20a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-20a2 2 0 0 1 2 -2zM38 104h11a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"/><path fill="#e9ad20" fill-rule="evenodd" d="M38 81h11a2 2 0 0 1 2 2v15a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-15a2 2 0 0 1 2 -2zM20 99h11a2 2 0 0 1 2 2v15a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-15a2 2 0 0 1 2 -2zM74 92h10a2 2 0 0 1 2 2v22a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-22a2 2 0 0 1 2 -2z"/></svg><div><h3>My week</h3><p>Your timetable with your own courses. Shows which lesson is on now and what comes next.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#b4d058" d="M-20 -20h140v200h-140z"/><path fill="#99ba38" fill-rule="evenodd" d="M-10 118h120v62h-120z"/><path fill="#ee6331" fill-rule="evenodd" d="M52 66C74 58 90 74 88 95C86 116 70 127 52 127C34 127 18 116 16 95C14 74 30 58 52 66z"/><path fill="#17503a" fill-rule="evenodd" d="M52 70C46 62 36 60 30 64C36 66 40 70 42 75C46 72 49 71 52 71C55 71 58 72 62 75C64 70 68 66 74 64C68 60 58 62 52 70z"/><path fill="none" stroke="#17503a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M52 68C52 60 54 55 60 51"/><path fill="#fcfde8" fill-rule="evenodd" d="M33 97a19 19 0 1 0 38 0a19 19 0 1 0 -38 0z"/><path fill="none" stroke="#17503a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M52 86v11l8 5"/></svg><div><h3>Focus time</h3><p>Study and breaks in turn, with a countdown. It keeps going when you open another page.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#bbabf2" d="M-20 -20h140v200h-140z"/><path fill="#a08de6" fill-rule="evenodd" d="M6 92a46 46 0 1 0 92 0a46 46 0 1 0 -92 0z"/><path fill="none" stroke="#f8f5ff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" d="M44 90v12M52 82v28M60 90v12"/><path fill="none" stroke="#33297c" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round" d="M20 98V90a32 32 0 0 1 64 0V98"/><path fill="#ff7d52" fill-rule="evenodd" d="M19 92h3a7 7 0 0 1 7 7v18a7 7 0 0 1 -7 7h-3a7 7 0 0 1 -7 -7v-18a7 7 0 0 1 7 -7zM82 92h3a7 7 0 0 1 7 7v18a7 7 0 0 1 -7 7h-3a7 7 0 0 1 -7 -7v-18a7 7 0 0 1 7 -7z"/></svg><div><h3>Background noise</h3><p>Rain, waves, a campfire or a steady hum for studying. Your computer makes the sound, nothing is downloaded.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f0a9c4" d="M-20 -20h140v200h-140z"/><path fill="#e38bad" fill-rule="evenodd" d="M6 92a46 46 0 1 0 92 0a46 46 0 1 0 -92 0z"/><path fill="#cf2f54" fill-rule="evenodd" d="M20 60h62v46l-20 20H20z"/><path fill="#fff3f7" fill-rule="evenodd" d="M82 106L62 106L62 126z"/><path fill="none" stroke="#43205f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M30 76h40M30 88h40M30 100h22"/><path fill="#43205f" fill-rule="evenodd" d="M46 60a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"/></svg><div><h3>Course notes</h3><p>Notes for every course, right where you need them. They save by themselves, and you can keep them as a file.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f2e2c0" d="M-20 -20h140v200h-140z"/><path fill="#e4cb98" fill-rule="evenodd" d="M6 94a46 46 0 1 0 92 0a46 46 0 1 0 -92 0z"/><path fill="#c5362b" fill-rule="evenodd" d="M31.62 133.08L16.62 72.92L57.38 62.76L72.38 122.92z"/><path fill="#fffcf3" fill-rule="evenodd" d="M35.57 120.74L45.27 59.5L86.75 66.07L77.05 127.31z"/><path fill="none" stroke="#1d3d4f" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M54 82a8 8 0 1 1 11.5 7.200c-3.2 1.6 -3.6 3.4 -3.6 6"/><path fill="#1d3d4f" fill-rule="evenodd" d="M58.1 104a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0z"/></svg><div><h3>Flashcards</h3><p>A question on one side, the answer on the other. What you did not know comes back sooner.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f26b3a" d="M-20 -20h140v200h-140z"/><path fill="#db5426" fill-rule="evenodd" d="M-10 180L110 48V180z"/><path fill="#571628" fill-rule="evenodd" d="M31 55h42a7 7 0 0 1 7 7v59a7 7 0 0 1 -7 7h-42a7 7 0 0 1 -7 -7v-59a7 7 0 0 1 7 -7z"/><path fill="#fff3de" fill-rule="evenodd" d="M33 62h38a2 2 0 0 1 2 2v11a2 2 0 0 1 -2 2h-38a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2z"/><path fill="none" stroke="#ffd15c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M62 66v7M56 69.5v3.5"/><path fill="#fff3de" fill-rule="evenodd" d="M33 83h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM33 97h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM33 111h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM48 83h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM48 97h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM48 111h7a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2z"/><path fill="#ffd15c" fill-rule="evenodd" d="M63 83h8a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM63 97h8a2 2 0 0 1 2 2v20a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-20a2 2 0 0 1 2 -2z"/></svg><div><h3>Average calculator</h3><p>Enter your marks and see the average, and what you need next. Uses marks from 1 to 5, where 5 is the best.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#7cc6e8" d="M-20 -20h140v200h-140z"/><path fill="#5bb0da" fill-rule="evenodd" d="M6 90a46 46 0 1 0 92 0a46 46 0 1 0 -92 0z"/><path fill="#ffcb45" fill-rule="evenodd" d="M52 56C68 56 75 68 75 82C75 98 79 104 86 110H18C25 104 29 98 29 82C29 68 36 56 52 56z"/><path fill="none" stroke="#f6fcff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M38 82C38 73 42 67 49 65"/><path fill="#0b3f6b" fill-rule="evenodd" d="M17.5 109h69a3.5 3.5 0 0 1 3.5 3.5v0a3.5 3.5 0 0 1 -3.5 3.5h-69a3.5 3.5 0 0 1 -3.5 -3.5v0a3.5 3.5 0 0 1 3.5 -3.5zM43 119h18a9 9 0 0 1 -18 0z"/><path fill="none" stroke="#0b3f6b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M52 56v-6"/></svg><div><h3>Deadline reminder</h3><p>Sends a notification before an assignment is due, even when Moodle is not open.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#4cc4b0" d="M-20 -20h140v200h-140z"/><path fill="#2eaa95" fill-rule="evenodd" d="M5 92a47 47 0 1 0 94 0a47 47 0 1 0 -94 0z"/><path fill="#f1fffa" fill-rule="evenodd" d="M31 58H73V67C73 80 60 84 57 92C60 100 73 104 73 117V126H31V117C31 104 44 100 47 92C44 84 31 80 31 67z"/><path fill="#ffd65f" fill-rule="evenodd" d="M37 73H67C64 81 55 84 52 91C49 84 40 81 37 73zM35 122C37 112 47 111 52 103C57 111 67 112 69 122z"/><path fill="#0f4250" fill-rule="evenodd" d="M27 53h50a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-50a3 3 0 0 1 -3 -3v-2a3 3 0 0 1 3 -3zM27 122h50a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-50a3 3 0 0 1 -3 -3v-2a3 3 0 0 1 3 -3z"/></svg><div><h3>Countdown</h3><p>How many days are left until the holidays, the exam or your birthday.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f6c445" d="M-20 -20h140v200h-140z"/><path fill="#e9ad20" fill-rule="evenodd" d="M52 100L200.72 80.42L200.72 119.58zM52 100L190.58 157.4L171 191.31zM52 100L143.31 219L109.4 238.58zM52 100L71.58 248.72L32.42 248.72zM52 100L-5.4 238.58L-39.31 219zM52 100L-67 191.31L-86.58 157.4zM52 100L-96.72 119.58L-96.72 80.42zM52 100L-86.58 42.6L-67 8.69zM52 100L-39.31 -19L-5.4 -38.58zM52 100L32.42 -48.72L71.58 -48.72zM52 100L109.4 -38.58L143.31 -19zM52 100L171 8.69L190.58 42.6z"/><path fill="#dd4327" fill-rule="evenodd" d="M54 46C58 62 82 72 82 98C82 116 69 127 52 127C35 127 22 116 22 99C22 86 31 80 34 68C41 72 43 77 43 82C51 74 55 60 54 46z"/><path fill="#fff9e6" fill-rule="evenodd" d="M53 82C55 92 67 97 67 109C67 119 60 124 52 124C44 124 37 119 37 110C37 103 42 100 44 94C48 96 49 98 49 101C52 97 54 90 53 82z"/></svg><div><h3>Study streak</h3><p>How many days in a row you have studied. Handing in, flashcards and focus time all count.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#b4d058" d="M-20 -20h140v200h-140z"/><path fill="#99ba38" fill-rule="evenodd" d="M-10 114h120v66h-120z"/><path fill="#17503a" fill-rule="evenodd" d="M8 72h88v52H60l-8 4l-8 -4H8z"/><path fill="#fcfde8" fill-rule="evenodd" d="M13 66C28 62 42 64 52 71C62 64 76 62 91 66V117C76 113 62 115 52 122C42 115 28 113 13 117z"/><path fill="none" stroke="#99ba38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M52 71V121"/><path fill="none" stroke="#17503a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M21 78C28 76 36 77 43 80M21 89C28 87 36 88 43 91M21 100C28 98 36 99 43 102M61 80C68 77 76 76 83 78M61 91C68 88 76 87 83 89"/><path fill="#ee6331" fill-rule="evenodd" d="M74 62h10v32l-5 -5l-5 5z"/></svg><div><h3>Reading mode</h3><p>The text of the open page in large letters and nothing else. It can read it aloud too.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#bbabf2" d="M-20 -20h140v200h-140z"/><path fill="#a08de6" fill-rule="evenodd" d="M-10 112h120v68h-120z"/><path fill="#f8f5ff" fill-rule="evenodd" d="M31 54h34a3 3 0 0 1 3 3v44a3 3 0 0 1 -3 3h-34a3 3 0 0 1 -3 -3v-44a3 3 0 0 1 3 -3z"/><path fill="none" stroke="#a08de6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M36 64h24M36 73h24"/><path fill="#ff7d52" fill-rule="evenodd" d="M44 78h16v14h12l-20 21l-20 -21h12z"/><path fill="#33297c" fill-rule="evenodd" d="M12 100h12v14h56v-14h12v21a5 5 0 0 1 -5 5h-70a5 5 0 0 1 -5 -5z"/></svg><div><h3>Course downloader</h3><p>Every file of a course at once, sorted into folders by topic.</p></div></li>
+          <li><svg viewBox="6 32 90 118.8" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f0a9c4" d="M-20 -20h140v200h-140z"/><path fill="#e38bad" fill-rule="evenodd" d="M-10 116h120v64h-120z"/><path fill="#fff3f7" fill-rule="evenodd" d="M19 60h52a5 5 0 0 1 5 5v52a5 5 0 0 1 -5 5h-52a5 5 0 0 1 -5 -5v-52a5 5 0 0 1 5 -5z"/><path fill="#43205f" fill-rule="evenodd" d="M19 60h52a5 5 0 0 1 5 5v11h-62v-11a5 5 0 0 1 5 -5z"/><path fill="none" stroke="#43205f" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" d="M29 53v9M61 53v9"/><path fill="#e38bad" fill-rule="evenodd" d="M24 84h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM24 98h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM38 84h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM38 98h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM52 84h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM52 98h5a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2z"/><path fill="#cf2f54" fill-rule="evenodd" d="M52 98h19v-10l21 17l-21 17v-10h-19z"/></svg><div><h3>Send to calendar</h3><p>Saves your deadlines to a file that your phone, Google Calendar and Outlook can read.</p></div></li>
+          <!-- end of plugins -->
+        </ul>
+        <div class="own-plugin">
+          <div>
+            <h3>Write your own</h3>
+            <p>A plugin is a single JavaScript file, and you can send it to your friends as a code. Whoever gets it sees, before turning it on, what it may read from Moodle. It cannot reach anything else, and it cannot send anything out.</p>
+          </div>
+          <a class="btn" href="https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md" target="_blank" rel="noopener noreferrer">How it is made</a>
+        </div>
+      </section>
+
+      <section class="section" id="telepites" aria-labelledby="install-heading">
+        <h2 id="install-heading">Install</h2>
+
+        <div class="installs">
+          <div class="install" id="android">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg>Android</h3>
+            <div>
+              <ol>
+                <li>Download the APK file and open it.</li>
+                <li>Allow the installation if Android asks.</li>
+                <li>Enter the address of your school’s Moodle and sign in.</li>
+              </ol>
+              <p class="fine">Before updating, remove the old version, then sign in again.</p>
+            </div>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-android.apk"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>Download APK</span></a>
+            </div>
+          </div>
+
+          <div class="install" id="web">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4zM10 20v-6h4v6" /></svg>iPhone</h3>
+            <p>For the iPhone there is a web app. It runs in the browser, on every other device too, and you can put it on your home screen. It shows your deadlines, courses and files, and you can hand in assignments.</p>
+            <div class="install-actions">
+              <a class="btn" href="../app/">Open</a>
+              <a class="btn" href="../app/#/install">Add to home screen</a>
+            </div>
+          </div>
+
+          <div class="install" id="bongeszo">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>Chrome, Edge, Brave</h3>
+            <ol>
+              <li>Download the ZIP file and unpack it.</li>
+              <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+              <li>Click <b>Load unpacked</b> and choose the unpacked <b>BetterMoodle</b> folder.</li>
+            </ol>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>Download ZIP</span></a>
+            </div>
+          </div>
+
+          <div class="install" id="firefox">
+            <h3><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></svg>Firefox</h3>
+            <div>
+              <ol>
+                <li>Download the ZIP file.</li>
+                <li>Open <code>about:debugging</code> and choose <b>This Firefox</b>.</li>
+                <li>Open the ZIP with <b>Load Temporary Add-on</b>.</li>
+              </ol>
+              <p class="fine">Experimental. It disappears when Firefox closes, and you have to load it again. Plugins made by others do not work here.</p>
+            </div>
+            <div class="install-actions">
+              <a class="btn" href="https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle-firefox.zip"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg><span>Download ZIP</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="know-heading">
+        <h2 id="know-heading">Good to know</h2>
+        <dl class="facts">
+        <div>
+          <dt>Where does your data go?</dt>
+          <dd>BetterMoodle has no server of its own and collects nothing. It connects to your school’s Moodle, and to Google for Drive videos. Once a day it looks on GitHub for a new version, which you can turn off. Your settings stay on your device. <a href="privacy.html">Read more</a></dd>
+        </div>
+        <div>
+          <dt>Does it work at every school?</dt>
+          <dd>The app only if your school allows mobile access to its Moodle. The extension does not need that.</dd>
+        </div>
+        <div>
+          <dt>What is listed under Assignments?</dt>
+          <dd>Everything you have to hand in, from all your courses, overdue and graded ones too. Quizzes are not in it yet.</dd>
+        </div>
+        <div>
+          <dt>Is it an official Moodle product?</dt>
+          <dd>No, it is an independent project. Its source code is open, so anybody can check what it does.</dd>
+        </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>BetterMoodle, MIT licence</span>
+      <nav aria-label="More links">
+        <a href="https://github.com/CsPS0/BetterMoodle/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
+        <a href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">Report a problem</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script src="../script.js"></script>
+</body>
+</html>

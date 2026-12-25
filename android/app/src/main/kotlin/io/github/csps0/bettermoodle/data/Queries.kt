@@ -11,9 +11,13 @@ object Queries {
         if (s.version >= 2021051700) mapOf("userid" to s.userId, "returnusercount" to false) else mapOf("userid" to s.userId),
     )
 
+    const val DEADLINES = 50
+    /** Courses with their teachers. */
+    fun people(courses: List<Long>) = Query("core_course_get_courses_by_field", mapOf("field" to "ids", "value" to courses.joinToString(",")))
+
     fun deadlines() = Query(
         "core_calendar_get_action_events_by_timesort",
-        mapOf("timesortfrom" to Format.now() - 14 * 86400, "limitnum" to 50), key = "deadlines",
+        mapOf("timesortfrom" to Format.now() - 14 * 86400, "limitnum" to DEADLINES), key = "deadlines",
     )
 
     fun month(m: YearMonth) = Query("core_calendar_get_calendar_monthly_view", mapOf("year" to m.year, "month" to m.monthValue, "includenavigation" to false))
@@ -25,7 +29,12 @@ object Queries {
     fun submission(assignId: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId))
     fun allGrades(s: Session) = Query("gradereport_overview_get_course_grades", mapOf("userid" to s.userId))
     fun grades(s: Session, courseId: Long) = Query("gradereport_user_get_grade_items", mapOf("courseid" to courseId, "userid" to s.userId))
-    fun notifications(s: Session) = Query("message_popup_get_popup_notifications", mapOf("useridto" to s.userId, "newestfirst" to true, "limit" to 50, "offset" to 0))
+    /** Fifty of them, and as many more as the user has taken off the list, [gone], of which there can be plenty. */
+    fun notifications(s: Session, gone: Int = 0) = Query("message_popup_get_popup_notifications", mapOf("useridto" to s.userId, "newestfirst" to true, "limit" to 50 + gone / 50 * 50, "offset" to 0))
+    /** The newest conversations with their last message. */
+    fun talks(s: Session) = Query("core_message_get_conversations", mapOf("userid" to s.userId, "limitfrom" to 0, "limitnum" to 20))
+    /** What a teacher has changed in a course: the activities themselves and their files, not what others did in them. */
+    fun changes(courseId: Long, since: Long) = Query("core_course_get_updates_since", mapOf("courseid" to courseId, "since" to since, "filter" to listOf("configuration", "fileareas")))
     fun discussions(forumId: Long) = Query("mod_forum_get_forum_discussions", mapOf("forumid" to forumId, "page" to 0, "perpage" to 50))
     fun posts(discussionId: Long) = Query("mod_forum_get_discussion_posts", mapOf("discussionid" to discussionId, "sortby" to "created", "sortdirection" to "ASC"))
     fun playback(cmid: Long) = Query("mod_supervideo_get_playback_data", mapOf("cmid" to cmid))

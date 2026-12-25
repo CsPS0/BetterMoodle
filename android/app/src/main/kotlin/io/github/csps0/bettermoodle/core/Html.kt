@@ -46,7 +46,7 @@ object Html {
 
     /** Embedded frames need scripts, which the page view keeps off: turn each into a link. */
     fun framesToLinks(html: String) = iframe.replace(html) {
-        "<p><a href=\"${it.groupValues[1]}\">Beágyazott tartalom megnyitása</a></p>"
+        "<p><a href=\"${it.groupValues[1]}\">${tr("Beágyazott tartalom megnyitása")}</a></p>"
     }
 
     fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

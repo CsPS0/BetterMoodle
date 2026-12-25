@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/covers.mjs from extension/core/ui.js. Do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.643"
+        android:scaleY="0.643"
+        android:translateX="12.857"
+        android:translateY="12.857">
+        <path android:pathData="M34 80V46L53 65L72 46V80" android:strokeColor="#ffffff" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M91 42V60M82 51H100" android:strokeColor="#ffd6a5" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M42 95H86" android:strokeColor="#ffd6a5" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

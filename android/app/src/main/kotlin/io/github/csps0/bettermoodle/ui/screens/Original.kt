@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,11 +36,14 @@ import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.Work
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.ui.BarRow
 import io.github.csps0.bettermoodle.ui.Bm
 import io.github.csps0.bettermoodle.ui.Icons
+import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.LocalNav
 import io.github.csps0.bettermoodle.ui.SectionTitle
+import io.github.csps0.bettermoodle.ui.Text
 import io.github.csps0.bettermoodle.ui.barColour
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -57,25 +59,25 @@ internal fun LazyListScope.originalHome(events: List<Event>, courses: List<Cours
     if (picked != null) {
         val list = byDay[picked].orEmpty()
         item(key = "picked") { SectionTitle(Format.longDay(picked, today)) }
-        if (list.isEmpty()) item(key = "none") { Quiet("Erre a napra nincs határidő.") }
+        if (list.isEmpty()) item(key = "none") { Quiet(tr("Erre a napra nincs határidő.")) }
         items(list.size, key = { "p${list[it].id}" }) { TimeRow(list[it], now) }
         return
     }
 
     val (late, coming) = events.partition { it.time < now }
     if (late.isNotEmpty()) {
-        item(key = "late") { SectionTitle("Lejárt, még nincs kész", color = Bm.colors.danger) }
+        item(key = "late") { SectionTitle(tr("Lejárt, még nincs kész"), color = Bm.colors.danger) }
         items(late.size, key = { "l${late[it].id}" }) { TimeRow(late[it], now, showDay = true) }
     }
     for ((date, list) in coming.groupBy { Format.date(it.time) }) {
         item(key = "d$date") { SectionTitle(Format.longDay(date, today)) }
         items(list.size, key = { "e${list[it].id}" }) { TimeRow(list[it], now) }
     }
-    if (coming.isEmpty()) item(key = "clear") { Quiet(if (late.isEmpty()) "Nincs közelgő határidőd." else "Más határidőd nincs.") }
+    if (coming.isEmpty()) item(key = "clear") { Quiet(if (late.isEmpty()) tr("Nincs közelgő határidőd.") else tr("Más határidőd nincs.")) }
 
     val recent = courses.filter { !it.isPast(now) && it.lastAccess > 0 }.sortedByDescending { it.lastAccess }.take(3)
     if (recent.isNotEmpty()) {
-        item(key = "recent") { SectionTitle("Legutóbb megnyitott kurzusok") }
+        item(key = "recent") { SectionTitle(tr("Legutóbb megnyitott kurzusok")) }
         items(recent.size, key = { "c${recent[it].id}" }) { CourseRow(recent[it]) }
     }
 }
@@ -104,7 +106,7 @@ internal fun WeekdayNames() = Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)
 @Composable
 internal fun BarDay(date: LocalDate, today: LocalDate, events: List<Event>, selected: Boolean, dim: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = Bm.colors
-    val label = Format.longDay(date, today) + if (events.isEmpty()) ", nincs esemény" else ", ${events.size} esemény"
+    val label = Format.longDay(date, today) + if (events.isEmpty()) tr(", nincs esemény") else tr(", {1} esemény", events.size)
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).background(if (selected) colors.hover else Color.Transparent).clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected }
@@ -129,7 +131,7 @@ internal fun BarDay(date: LocalDate, today: LocalDate, events: List<Event>, sele
 internal fun TimeRow(event: Event, now: Long, showDay: Boolean = false) {
     val nav = LocalNav.current
     val late = event.time < now && showDay
-    BarRow(event.courseId, event.name, event.courseName, { nav.open(event) }, before = {
+    BarRow(event.courseId, event.name, LocalApp.current.names.course(event.courseId, event.courseName), { nav.open(event) }, before = {
         Column(Modifier.width(if (showDay) 78.dp else 46.dp)) {
             if (showDay) Text(Format.shortDay(Format.date(event.time)), style = Bm.type.bodySmall, color = Bm.colors.danger, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Format.time(event.time), style = Bm.type.bodySmall, color = if (late) Bm.colors.danger else Bm.colors.secondary)
@@ -145,21 +147,21 @@ internal fun StateRow(t: Task, part: Tasks.Part, now: Long) {
     val nav = LocalNav.current
     val a = t.assignment
     val (state, tone) = when (t.work) {
-        Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: "Értékelve") to Bm.colors.success
-        Work.HandedIn -> "Beadva" to Bm.colors.success
-        Work.Offline -> "Nem itt kell beadni" to Bm.colors.muted
+        Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: tr("Értékelve")) to Bm.colors.success
+        Work.HandedIn -> tr("Beadva") to Bm.colors.success
+        Work.Offline -> tr("Nem itt kell beadni") to Bm.colors.muted
         Work.Unknown -> "" to Bm.colors.muted
         else -> when {
             part == Tasks.Part.Later -> "" to Bm.colors.muted
-            part == Tasks.Part.Past -> "Nem adtad be" to Bm.colors.danger
-            t.work == Work.Draft -> "Piszkozat" to Bm.colors.warning
-            t.work == Work.Reopened -> "Újranyitva" to Bm.colors.warning
-            part == Tasks.Part.Coming -> "Még ${Format.span(t.due - now)}" to if (t.due - now < 86400) Bm.colors.warning else Bm.colors.secondary
-            else -> "Nincs beadva" to if (part == Tasks.Part.Late) Bm.colors.danger else Bm.colors.secondary
+            part == Tasks.Part.Past -> tr("Nem adtad be") to Bm.colors.danger
+            t.work == Work.Draft -> tr("Piszkozat") to Bm.colors.warning
+            t.work == Work.Reopened -> tr("Újranyitva") to Bm.colors.warning
+            part == Tasks.Part.Coming -> tr("Még {1}", Format.span(t.due - now)) to if (t.due - now < 86400) Bm.colors.warning else Bm.colors.secondary
+            else -> tr("Nincs beadva") to if (part == Tasks.Part.Late) Bm.colors.danger else Bm.colors.secondary
         }
     }
     val time = if (part == Tasks.Part.Later) a.opens else t.due
-    BarRow(a.courseId, a.name, a.courseName, { nav.go("module/${a.courseId}/${a.cmid}") }) {
+    BarRow(a.courseId, a.name, LocalApp.current.names.course(a.courseId, a.courseName), { nav.go("module/${a.courseId}/${a.cmid}") }) {
         Column(Modifier.padding(start = 12.dp).widthIn(max = 130.dp), horizontalAlignment = Alignment.End) {
             if (time > 0) {
                 val day = Format.listDay(Format.date(time))

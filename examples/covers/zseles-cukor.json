@@ -1,0 +1,18 @@
+{
+  "kind": "covers",
+  "pack": {
+    "name": "Zselés cukor",
+    "author": "A neved",
+    "style": "sik",
+    "inks": [
+      ["#ff8fab", "#f06d8f", "#7a1f3d", "#fff3f6", "#3d0f1f"],
+      ["#ffd166", "#f2b93b", "#8a4b08", "#fffaf0", "#3d2407"]
+    ],
+    "art": {
+      "matek": [
+        ["light", "M20 50h60v60h-60z"],
+        ["main", "M50 60v40M30 80h40", 8]
+      ]
+    }
+  }
+}

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,35 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * The app's first look, which can be chosen in the developer settings: its colours, letters and rows.
- * It has no dark band, so the band's colours are those of the page. Its home, calendar and task rows
+ * The app's first look, which can be chosen in the developer settings: its letters and rows.
+ * The colours are the same, but it has no band at the top of the screens. Its home, calendar and task rows
  * are in screens/Original.kt; everything else asks Bm.original where the two looks differ.
  */
-internal val OriginalMidnight = Palette(
-    true, Color(0xFF09090B), Color(0xFF121215), Color(0xFF18181C), Color(0xFF222228),
-    Color(0xFFF4F4F5), Color(0xFFA1A1AA), Color(0xFF85858F), Color(0x14FFFFFF), Color(0x29FFFFFF),
-    Color(0xFF6CA8FF), Color(0xFF2563EB), Color(0xFFFFFFFF), Color(0xFF34C796), Color(0xFFF5AE3D), Color(0xFFF87171),
-    Color(0xFF09090B), Color(0xFFF4F4F5),
-)
-internal val OriginalOled = Palette(
-    true, Color(0xFF000000), Color(0xFF0A0A0C), Color(0xFF131317), Color(0xFF1C1C22),
-    Color(0xFFF8FAFC), Color(0xFF94A3B8), Color(0xFF7A889C), Color(0x17FFFFFF), Color(0x2EFFFFFF),
-    Color(0xFF34C796), Color(0xFF10B981), Color(0xFF03140D), Color(0xFF34C796), Color(0xFFF5AE3D), Color(0xFFF87171),
-    Color(0xFF000000), Color(0xFFF8FAFC),
-)
-internal val OriginalCatppuccin = Palette(
-    true, Color(0xFF11111B), Color(0xFF181825), Color(0xFF1E1E2E), Color(0xFF313244),
-    Color(0xFFCDD6F4), Color(0xFFA6ADC8), Color(0xFF8E94AE), Color(0xFF313244), Color(0xFF45475A),
-    Color(0xFF89B4FA), Color(0xFF89B4FA), Color(0xFF11111B), Color(0xFFA6E3A1), Color(0xFFF9E2AF), Color(0xFFF38BA8),
-    Color(0xFF11111B), Color(0xFFCDD6F4),
-)
-internal val OriginalLight = Palette(
-    false, Color(0xFFF4F4F5), Color(0xFFFFFFFF), Color(0xFFF8F8FA), Color(0xFFEFEFF2),
-    Color(0xFF18181B), Color(0xFF52525B), Color(0xFF6B6B75), Color(0xFFE4E4E7), Color(0xFFD4D4D8),
-    Color(0xFF2563EB), Color(0xFF2563EB), Color(0xFFFFFFFF), Color(0xFF047857), Color(0xFFB45309), Color(0xFFDC2626),
-    Color(0xFFF4F4F5), Color(0xFF18181B),
-)
-
 private val barsOnDark = listOf(0xFF6CA8FF, 0xFF4FCB9C, 0xFFF0B24B, 0xFFF58A8A, 0xFFB79BFF, 0xFF4CC7DB, 0xFFF08FC4, 0xFFA5CC5A).map { Color(it) }
 private val barsOnLight = listOf(0xFF2563EB, 0xFF07805A, 0xFFB26A00, 0xFFCF3F3F, 0xFF7446D8, 0xFF0B7D94, 0xFFBD3480, 0xFF567D10).map { Color(it) }
 

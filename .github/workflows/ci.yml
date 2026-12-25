@@ -33,10 +33,29 @@ jobs:
       - name: Test the course covers
         run: node scripts/test-covers.mjs
 
+      - name: Test the themes and their codes
+        run: node scripts/test-themes.mjs
+
+      - name: Test the short names
+        run: node scripts/test-names.mjs
+
+      - name: Test the plugins
+        run: node scripts/test-plugins.mjs
+
+      - name: Test the notifications
+        run: node scripts/test-notices.mjs
+
+      - name: Test the search for a new version
+        run: node scripts/test-updates.mjs
+
+      - name: Test the languages
+        run: node scripts/test-i18n.mjs
+
       - name: Package Chrome and Firefox extensions
         run: |
           node scripts/package.mjs
           node scripts/package.mjs --target firefox
+          node scripts/package.mjs --target store
 
       - name: Test the video joiner
         run: |

@@ -43,6 +43,7 @@ import androidx.webkit.WebViewFeature
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Site
+import io.github.csps0.bettermoodle.core.tr
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 
@@ -82,7 +83,7 @@ fun WebScreen(url: String, title: String) {
     val site = app.session?.site ?: return
     // Checked here, so no way of reaching this screen can show another site as if it were Moodle.
     if (Site.pathOn(site, url) == null) return Screen(title.ifEmpty { "Moodle" }) {
-        Empty("Ez az oldal nem a Moodle-oldalad része", "A böngészőben megnyithatod.", "Megnyitás a böngészőben") { nav.external(url) }
+        Empty(tr("Ez az oldal nem a Moodle-oldalad része"), tr("A böngészőben megnyithatod."), tr("Megnyitás a böngészőben")) { nav.external(url) }
     }
     val dark = Bm.colors.dark
     val canvas = Bm.colors.canvas.toArgb()
@@ -209,7 +210,7 @@ fun WebScreen(url: String, title: String) {
                         val name = URLUtil.guessFileName(address, disposition, mime)
                         val cookie = CookieManager.getInstance().getCookie(address)
                         app.downloads.start(address, address, name, mime.orEmpty(), size, listOfNotNull(cookie?.let { "Cookie" to it }, "User-Agent" to agent).toMap())
-                        nav.message("Letöltés: $name")
+                        nav.message(tr("Letöltés: {1}", name))
                     }
                     loadUrl(url)
                     web = this
@@ -218,7 +219,7 @@ fun WebScreen(url: String, title: String) {
             if (progress in 1..99) LinearProgressIndicator({ progress / 100f }, Modifier.fillMaxWidth())
             failed?.let { address ->
                 Box(Modifier.fillMaxSize().background(Bm.colors.canvas)) {
-                    Empty("Az oldal nem tölthető be", "Ellenőrizd az internetkapcsolatot.", "Újra") { failed = null; web?.loadUrl(address) }
+                    Empty(tr("Az oldal nem tölthető be"), tr("Ellenőrizd az internetkapcsolatot."), tr("Újra")) { failed = null; web?.loadUrl(address) }
                 }
             }
         }
@@ -226,7 +227,7 @@ fun WebScreen(url: String, title: String) {
 
     Box(Modifier.fillMaxSize()) {
         Screen(title.ifEmpty { app.session?.siteName ?: "Moodle" }, actions = {
-            IconAction(Icons.External, "Megnyitás a böngészőben") { nav.external(web?.url ?: url) }
+            IconAction(Icons.External, tr("Megnyitás a böngészőben")) { nav.external(web?.url ?: url) }
         }) { pane() }
         fullView?.let { view ->
             BackHandler { (web?.webChromeClient)?.onHideCustomView() }

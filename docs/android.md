@@ -1,6 +1,6 @@
 # Android app
 
-`android/` is a native Android app (Kotlin, Jetpack Compose) for any Moodle site. It has its own screens and uses the Moodle mobile web service, the interface the official Moodle app uses. It shares no code with the extension; only the version number comes from `extension/manifest.json`.
+`android/` is a native Android app (Kotlin, Jetpack Compose) for any Moodle site. It has its own screens and uses the Moodle mobile web service, the interface the official Moodle app uses. It shares no code with the extension: the version number comes from `extension/manifest.json`, and `scripts/covers.mjs` writes the drawings, themes and icons that both have.
 
 The site must have its mobile service enabled (most do). No school domain is built in, and only HTTPS addresses are accepted.
 
@@ -8,11 +8,19 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 | Tab | What it has |
 | --- | --- |
-| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then what is overdue, due today, tomorrow and later, and a bell with the unread notifications |
+| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then what is overdue, due today, tomorrow and later, and a bell with the unread notifications, which can be deleted one by one or all at once |
 | Naptár | Month view, with the chosen day's events |
 | Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
 | Kurzusok | Courses with progress; inside a course its material and grades |
-| Profil | All grades, downloaded files, the Moodle website, theme, developer settings, sign-out |
+| Profil | All grades, downloaded files, the Moodle website, settings, developer settings, sign-out |
+
+**Beállítások** (`ui/screens/Settings.kt`) has the theme (one, or one for day and one for night), an editor for own themes, the drawing style and colours of the covers, a different cover for a course, which tab the app opens with, what **Kezdőlap** and the lists show, downloads only on Wi-Fi, the launcher icon, and codes. All of it is one value, `core/Settings.kt`, kept as JSON with the extension's names, so codes from the extension and the web app work here. Plugins, fonts, patterns and wallpapers are the extension's own; the app leaves them out of a code.
+
+- **Nevek** (`ui/screens/Names.kt`) gives courses, teachers and other texts a shorter name; the pencil on a course's page does the same for that one. The rules are in `core/Names.kt` ([architecture.md](architecture.md#shorter-names)). Every screen uses the `Text` of `ui/Components.kt`, which knows the names; only `Names.kt` has Material's own, as the long ones have to stay there. Where a course's number is known, use `app.names.course(id, name)`.
+- When two courses have the same picture, **Kezdőlap** says so and leads to them (`settings/same`); **Maradjon így** hides the message until another course gets that picture too.
+- `core/Aside.kt` is what an account has put aside: deleted notifications, and courses that may have the same picture. It is not in `Settings`, so a code never carries it, and signing out deletes it. Why notifications are only hidden: [architecture.md](architecture.md#notifications).
+- `core/Themes.kt` and `ui/CoverStyles.kt` do what `themes.js` and `covers-draw.js` do in the extension. `CoreTest` compares them with results that `scripts/covers.mjs` writes from the JavaScript.
+- Each launcher icon is an `activity-alias` in the manifest, and one of them is on. The real activity is `AppActivity`; the usual icon is still called `.MainActivity`, so it stays on home screens after an update. Android closes a task that was opened through an icon that is turned off, so `AppActivity.changeIcon()` first starts one that does not depend on any.
 
 **Fejlesztői beállítások** has one setting, **Kinézet**: **Tankönyv** (the default) or **Eredeti**, the look from before the textbooks. The original look is in `ui/Original.kt` and `ui/screens/Original.kt`; the screens ask `Bm.original` which one to draw.
 
@@ -21,6 +29,25 @@ The site must have its mobile service enabled (most do). No school domain is bui
 Assignments, videos (SuperVideo and video files), files, folders, pages and forums have native screens. Everything else (quizzes, workshops, messages) opens on the Moodle website inside the app, already signed in when the site allows it.
 
 Drive videos play in Google's embedded player. Google does not allow signing in to an account inside an app's web page, so a video shared only with school accounts does not play there; **Megnyitás a Google Drive-ban** opens it in the Drive app or the browser, where you are signed in.
+
+## Notifications on the phone
+
+There is no server that could push, so the phone asks. `data/Watch.kt` plans it, `core/News.kt` decides what is new, `data/Notices.kt` shows it, and `ui/screens/Notify.kt` has the settings. All off until the user turns it on.
+
+- **When:** a `JobService` about every 15 minutes with a network, kept over a restart of the phone. Android moves it to save battery and may skip it for apps that are rarely opened. The bell and the messages are asked for each time, deadlines and results every hour, new material every three hours (`core_course_get_updates_since`, at most 12 courses). Reminders before a deadline do not need the network: an alarm wakes the app for the next one.
+- **What is new:** `News` keeps, for one account, what it has already seen, as JSON in its own preferences. The first look only learns, so turning it on does not send twenty notifications. It never decides from an answer that failed or was cut short, and what was seen counts only after everything that needed Moodle has worked.
+- Looking does not count as a visit in Moodle and marks nothing as read. A notification that is opened is marked as read, like in the list.
+- **Signing in:** the watcher uses the saved token and never the password. When Moodle refuses the token, it says once that the user has to sign in again. Signing out stops it and removes what is on the phone's list.
+- Every kind is an Android notification channel, so its sound and vibration are set in the phone's settings. More than four of a kind become one.
+- The intents of the notifications carry a random key of this installation, so another app cannot make BetterMoodle open an address.
+
+## New versions
+
+`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** opens the page of the release; the app does not download or install anything by itself. While releases are signed with a throwaway key ([Install](#install)), the card says that the old app has to be removed first.
+
+## Languages
+
+`core/Lang.kt` has `tr("…")`; the Hungarian text is the key to `core/Words.kt`, where every text has its English and German. `|` separates the form for one from the form for more in a translation, and a key from its meaning where one Hungarian word stands for two (`"Téma|fórum"`). `Lang` holds the language as Compose state, so the screens change at once. It is the setting `language` (`auto`, `hu`, `en`, `de`), chosen under **Beállítások → Nyelv (Language)** or on the sign-in screen, and a code from someone else never changes it. Whoever used the app before it had languages keeps Hungarian. Error texts that Moodle sends are shown as they come, except for the common ones.
 
 ## Handing in an assignment
 
@@ -57,9 +84,9 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A deb
 .\gradlew.bat testDebugUnitTest
 ```
 
-The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, and `ScreensTest` walks through the real screens against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
+The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, `NewsTest` what counts as news and when the phone says so, `LangTest` checks that every text is translated, and `ScreensTest` walks through the real screens, also in English and German, against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
 
-They do not cover the WebView screens, video playback, the camera, the file picker, `DownloadManager` or the key store. Those need a phone.
+They do not cover when Android really runs the watcher, the WebView screens, video playback, the camera, the file picker, `DownloadManager` or the key store. Those need a phone.
 
 ## Install
 
