@@ -18,7 +18,7 @@
   const field = (title, control, desc) => h('label', { class: 'bms-field' }, h('b', null, title), desc ? h('span', null, desc) : null, control);
 
   // ---- Sharing -----------------------------------------------------------------------------------
-  async function copy(text) {
+  async function copy(text, said = tr('Kód a vágólapon')) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -28,7 +28,7 @@
       document.execCommand('copy');
       area.remove();
     }
-    win().toast(tr('Kód a vágólapon'), 'copy');
+    win().toast(said, 'copy');
   }
   function saveFile(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -805,6 +805,17 @@
     });
     return el;
   }
+  /** Which plugins are on belongs to it as well; those from elsewhere are only counted. */
+  function report() {
+    const s = state();
+    const on = BetterMoodlePlugins.all(s).filter((plugin) => BetterMoodlePlugins.isOn(s, plugin));
+    const others = on.filter((plugin) => !plugin.official).length;
+    const plugins = [...on.filter((plugin) => plugin.official).map((plugin) => plugin.id), ...(others ? [`+${others}`] : [])].join(', ');
+    return BetterMoodleReport.text({
+      where: tr('bővítmény'), version: chrome.runtime.getManifest().version, theme: themeNow(s).theme, original: s.look === 'eredeti',
+      more: plugins ? [tr('Kiegészítők: {1}', plugins)] : []
+    });
+  }
   pages.push({
     id: 'nevjegy', group: 'BetterMoodle', title: tr('Névjegy'), art: 'nevjegy', desc: tr('A BetterMoodle ingyenes és nyílt forráskódú.'),
     groups: () => {
@@ -818,9 +829,13 @@
         byHand && win() ? { node: newVersion } : null,
         { items: [
           ...(version ? [{ title: tr('Változat'), node: () => h('span', { class: 'bms-num' }, version) }] : []),
-          { title: tr('Forráskód'), desc: tr('Itt jelezhetsz hibát, vagy kérhetsz új funkciót is.'), node: () => link('GitHub', 'https://github.com/CsPS0/BetterMoodle', 'external-link') },
+          { title: tr('Forráskód'), desc: tr('A teljes kód a GitHubon van.'), node: () => link('GitHub', 'https://github.com/CsPS0/BetterMoodle', 'external-link') },
           { title: tr('Weboldal'), desc: tr('Letöltés, Android-alkalmazás és webalkalmazás.'), node: () => link(tr('Megnyitás'), 'https://csps0.github.io/BetterMoodle/', 'external-link') }
         ] },
+        version ? { title: tr('Hibabejelentés'), words: tr('hiba bug probléma visszajelzés ötlet'), note: tr('A BetterMoodle változata, a böngésződ, a nyelv, a téma és a bekapcsolt kiegészítők kerülnek bele. A neved, az iskolád címe és a kurzusaid nem.'), items: [
+          { title: tr('Hibát találtál?'), desc: tr('Félig kitöltött bejelentést nyit a GitHubon. Bárki láthatja, ezért neveket ne írj bele, és a képeken is takard ki őket.'), node: () => link(tr('Bejelentés'), BetterMoodleReport.address(report()), 'external-link') },
+          { type: 'button', title: tr('Nincs GitHub-fiókod?'), desc: tr('Másold ki ugyanezt, és küldd el annak, akitől a BetterMoodle-t kaptad.'), label: tr('Másolás'), run: () => copy(report(), tr('Bejelentés a vágólapon')) }
+        ] } : null,
         byHand ? { title: tr('Frissítés'), items: [
           { key: 'updateCheck', type: 'switch', title: tr('Új változat keresése'), desc: tr('Naponta egyszer megkérdezi a GitHubtól, van-e újabb. Rólad semmit nem küld el.'), words: tr('frissítés verzió') },
           { type: 'button', title: tr('Keresés most'), desc: tr('Megkérdezi, hogy van-e újabb változat.'), label: tr('Keresés'), run: lookForUpdate }

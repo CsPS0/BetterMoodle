@@ -612,7 +612,7 @@ fun IconScreen() = SettingsPage(tr("Alkalmazásikon")) {
 
 /** Gives a text to another app. */
 @Composable
-private fun rememberSender(): (String) -> Unit {
+internal fun rememberSender(): (String) -> Unit {
     val activity = LocalActivity.current
     return { text -> activity?.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
 }

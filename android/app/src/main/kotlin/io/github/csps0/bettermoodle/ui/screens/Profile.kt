@@ -153,6 +153,7 @@ fun ProfileScreen() {
     val nav = LocalNav.current
     val session = app.session ?: return
     var confirmOut by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
         TabTitle(session.fullName.ifEmpty { tr("Profil") }) {
@@ -166,10 +167,12 @@ fun ProfileScreen() {
         Spacer(Modifier.height(16.dp))
         CardRow(last = false) { ItemRow(tr("Beállítások"), subtitle = tr("Téma, borítók, értesítések és ikon"), icon = Icons.Theme, onClick = { nav.go("settings") }) { Chevron() } }
         CardRow(first = false, last = false) { ItemRow(tr("Fejlesztői beállítások"), icon = Icons.Sliders, onClick = { nav.go("developer") }) { Chevron() } }
+        CardRow(first = false, last = false) { ItemRow(tr("Hibabejelentés"), icon = Icons.Alert, onClick = { reporting = true }) }
         CardRow(first = false) { ItemRow(tr("Kijelentkezés"), icon = Icons.SignOut, onClick = { confirmOut = true }) }
         Text("BetterMoodle ${BuildConfig.VERSION_NAME}", Modifier.padding(20.dp), style = Bm.type.bodySmall, color = Bm.colors.muted)
     }
 
+    if (reporting) ReportDialog { reporting = false }
     if (confirmOut) AlertDialog(
         onDismissRequest = { confirmOut = false },
         title = { Text(tr("Kijelentkezel?"), style = Bm.type.titleMedium) },

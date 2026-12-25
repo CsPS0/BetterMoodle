@@ -291,7 +291,6 @@ BetterMoodleI18n.add({
   'Kikapcsolva a Moodle saját kinézete látszik': ['When this is off, you see Moodle’s own look', 'Ausgeschaltet siehst du das eigene Aussehen von Moodle'],
   'Gyorsbillentyűk és panelek': ['Shortcuts and panels', 'Tastenkürzel und Panels'],
   'Aktív videó vagy fájl letöltése': ['Download the video or file on the page', 'Video oder Datei der Seite herunterladen'],
-  'BetterMoodle a GitHubon': ['BetterMoodle on GitHub', 'BetterMoodle auf GitHub'],
   'Oldalsó panel megnyitása': ['Open side panel', 'Seitenpanel öffnen'],
   'Videók és fájlok': ['Videos and files', 'Videos und Dateien'],
   'Kurzusváltó': ['Course switcher', 'Kurswechsler'],
@@ -352,5 +351,6 @@ BetterMoodleI18n.add({
   'Levendula': ['Lavender', 'Lavendel'],
   'Cseresznyevirág': ['Cherry blossom', 'Kirschblüte'],
   'Barack': ['Peach', 'Pfirsich'],
-  'Nagy kontraszt': ['High contrast', 'Hoher Kontrast']
+  'Nagy kontraszt': ['High contrast', 'Hoher Kontrast'],
+  'Hibabejelentés': ['Report a problem', 'Fehler melden']
 });

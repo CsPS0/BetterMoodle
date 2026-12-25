@@ -7,7 +7,7 @@
 //   without bumping a cache version.
 'use strict';
 
-const CACHE = 'bettermoodle-shell-4';
+const CACHE = 'bettermoodle-shell-5';
 const SHELL = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const SHELL = [
   './js/cover-sets.js',
   './js/themes.js',
   './js/names.js',
+  './js/report.js',
   './js/look.js',
   './js/notices.js',
   './js/app.js',

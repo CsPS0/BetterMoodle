@@ -13,6 +13,7 @@ BetterMoodle/
 │   │   ├── i18n.js         # tr(): the texts in English and German, dates and numbers
 │   │   ├── words*.js       # The translations; the Hungarian text is the key
 │   │   ├── names.js        # The user's shorter names for courses, teachers and other texts
+│   │   ├── report.js       # The text of a bug report, and GitHub's address with it
 │   │   ├── ui.js           # Building elements, line icons, the BetterMoodle icons
 │   │   ├── settings*.js    # The settings window: frame, chapters, plugins, styles
 │   │   ├── plugin*.js      # Plugins: list and description, running them, drawing what they show

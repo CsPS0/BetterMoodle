@@ -8,7 +8,7 @@
   const { tr } = BetterMoodleI18n;
   const state = await BetterMoodleDress.read(BetterMoodleState.KEYS);
   // These put their texts together as they load, so the language has to be known first.
-  for (const file of ['content/covers.js', 'content/loader.js', 'core/cover-sets.js', 'core/plugins.js', 'core/settings-css.js', 'core/settings.js', 'core/settings-pages.js', 'core/settings-plugins.js']) {
+  for (const file of ['content/covers.js', 'content/loader.js', 'core/cover-sets.js', 'core/plugins.js', 'core/settings-css.js', 'core/settings.js', 'core/report.js', 'core/settings-pages.js', 'core/settings-plugins.js']) {
     await new Promise((resolve, reject) => { document.head.append(Object.assign(document.createElement('script'), { src: `../${file}`, onload: resolve, onerror: reject })); });
   }
   const toast = document.getElementById('toast');

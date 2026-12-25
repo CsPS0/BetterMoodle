@@ -380,7 +380,22 @@ BetterMoodleI18n.add({
   'Papírrepülő': ['Paper plane', 'Papierflieger'],
   'Iskolatáska': ['School bag', 'Schultasche'],
   'Könyvek': ['Books', 'Bücher'],
-  'Lámpa': ['Lamp', 'Lampe']
+  'Lámpa': ['Lamp', 'Lampe'],
+  'Hibabejelentés': ['Report a problem', 'Fehler melden'],
+  'webalkalmazás': ['web app', 'Web-App'],
+  'Bejelentés a GitHubon': ['Report on GitHub', 'Auf GitHub melden'],
+  'Küldés üzenetben': ['Send in a message', 'Als Nachricht senden'],
+  'Szöveg másolása': ['Copy the text', 'Text kopieren'],
+  'Bejelentés a vágólapon': ['Report copied', 'Meldung kopiert'],
+  'Nem sikerült. Írj inkább a GitHubon.': ['That did not work. Write on GitHub instead.', 'Das hat nicht geklappt. Schreib lieber auf GitHub.'],
+  'A GitHubon bárki láthatja, amit írsz, ezért neveket ne írj bele, és a képeken is takard ki őket. Ha nincs ott fiókod, küldd el annak, akitől a BetterMoodle-t kaptad.': ['On GitHub anyone can see what you write, so leave out names and cover them in pictures too. If you have no account there, send it to whoever gave you BetterMoodle.', 'Auf GitHub können alle sehen, was du schreibst, also lass Namen weg und verdecke sie auch auf Bildern. Wenn du dort kein Konto hast, schick es der Person, von der du BetterMoodle hast.'],
+  'A változat, a böngésződ, a nyelv és a téma kerül bele. A neved, az iskolád címe és a kurzusaid nem.': ['It has the version, your browser, the language and the theme. It does not have your name, your school’s address or your courses.', 'Darin stehen die Version, dein Browser, die Sprache und das Design. Dein Name, die Adresse deiner Schule und deine Kurse nicht.'],
+  'Mi történt?': ['What happened?', 'Was ist passiert?'],
+  'Mit csináltál előtte?': ['What did you do before that?', 'Was hast du davor gemacht?'],
+  'Nyelv: {1}': ['Language: {1}', 'Sprache: {1}'],
+  'Kinézet: {1}': ['Look: {1}', 'Aussehen: {1}'],
+  'saját téma': ['own theme', 'eigenes Design'],
+  'eredeti': ['original', 'Original']
 });
 
 {

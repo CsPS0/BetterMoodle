@@ -48,6 +48,9 @@ jobs:
       - name: Test the search for a new version
         run: node scripts/test-updates.mjs
 
+      - name: Test the bug reports
+        run: node scripts/test-report.mjs
+
       - name: Test the languages
         run: node scripts/test-i18n.mjs
 

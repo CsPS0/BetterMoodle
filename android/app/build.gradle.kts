@@ -6,7 +6,8 @@ plugins {
 }
 
 // Single source of truth: the extension manifest (the release workflow stamps it from the git tag).
-val manifest = JsonSlurper().parse(rootProject.file("../extension/manifest.json")) as Map<*, *>
+// Read through a provider: otherwise the configuration cache keeps the old version when the file changes.
+val manifest = JsonSlurper().parseText(providers.fileContents(rootProject.layout.projectDirectory.file("../extension/manifest.json")).asText.get()) as Map<*, *>
 val extVersion = manifest["version"] as String
 val (vMajor, vMinor, vPatch) = extVersion.split(".").map { it.toInt() }
 

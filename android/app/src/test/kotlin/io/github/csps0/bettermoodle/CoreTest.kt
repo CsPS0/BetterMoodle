@@ -25,6 +25,7 @@ import io.github.csps0.bettermoodle.core.Themes
 import io.github.csps0.bettermoodle.core.Upload
 import io.github.csps0.bettermoodle.core.Work
 import io.github.csps0.bettermoodle.core.WorkFile
+import io.github.csps0.bettermoodle.core.Report
 import io.github.csps0.bettermoodle.core.builtInThemes
 import io.github.csps0.bettermoodle.core.objects
 import io.github.csps0.bettermoodle.core.text
@@ -375,6 +376,15 @@ class CoreTest {
             assertEquals(listOf("Háló", null, "Kilences"), listOf(24L, 7L, 9L).map { courses.getValue(it).name })
             assertEquals(mapOf("Minta Anna" to "Anna", "Minta Béla" to "Béla"), names)
         }
+    }
+
+    @Test fun reportsTellNothingAboutTheUser() {
+        val midnight = builtInThemes.first { it.id == "midnight" }
+        val report = Report.text("9.8.7", "Android 14, Minta X1", midnight, original = true)
+        assertEquals("Mi történt?\n\n\nMit csináltál előtte?\n\n\nBetterMoodle 9.8.7 (Android)\nAndroid 14, Minta X1\nNyelv: hu-HU\nKinézet: Éjfél, eredeti", report)
+        assertEquals("Kinézet: saját téma", Report.text("1", "x", midnight.copy(id = "sajat-1", name = "Minta Anna témája"), original = false).lines().last())
+        val address = Report.address("a & b = 1 + 2 #3\nő")
+        assertEquals("https://github.com/CsPS0/BetterMoodle/issues/new?body=a%20%26%20b%20%3D%201%20%2B%202%20%233%0A%C5%91", address)
     }
 
     @Test fun everySetHasEveryPicture() {

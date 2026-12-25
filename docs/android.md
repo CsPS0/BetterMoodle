@@ -12,7 +12,7 @@ The site must have its mobile service enabled (most do). No school domain is bui
 | Naptár | Month view, with the chosen day's events |
 | Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
 | Kurzusok | Courses with progress; inside a course its material and grades |
-| Profil | All grades, downloaded files, the Moodle website, settings, developer settings, sign-out |
+| Profil | All grades, downloaded files, the Moodle website, settings, developer settings, reporting a problem (`core/Report.kt`, also on the sign-in page), sign-out |
 
 **Beállítások** (`ui/screens/Settings.kt`) has the theme (one, or one for day and one for night), an editor for own themes, the drawing style and colours of the covers, a different cover for a course, which tab the app opens with, what **Kezdőlap** and the lists show, downloads only on Wi-Fi, the launcher icon, and codes. All of it is one value, `core/Settings.kt`, kept as JSON with the extension's names, so codes from the extension and the web app work here. Plugins, fonts, patterns and wallpapers are the extension's own; the app leaves them out of a code.
 

@@ -317,6 +317,35 @@
     renderActions();
   }
 
+  // ---------------------------------------------------------------- reporting a problem
+  /** GitHub shows a report to everybody and needs an account, so it can also be sent to somebody. */
+  function openReportDialog() {
+    const report = BetterMoodleReport.text({ where: tr('webalkalmazás'), theme: BMLook.theme(), original: isOriginalLook() });
+    // Computers can share too, but there a copy is quicker to paste somewhere.
+    const canSend = Boolean(navigator.share) && platform() !== 'desktop';
+    async function pass() {
+      try {
+        if (canSend) await navigator.share({ text: report });
+        else {
+          await navigator.clipboard.writeText(report);
+          announce(tr('Bejelentés a vágólapon'), 'success');
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return; // the user chose nobody
+        announce(tr('Nem sikerült. Írj inkább a GitHubon.'), 'error');
+      }
+      dialog.close();
+    }
+    return openDialog(tr('Hibabejelentés'),
+      h('div', { class: 'dialog-stack' },
+        h('p', null, tr('A GitHubon bárki láthatja, amit írsz, ezért neveket ne írj bele, és a képeken is takard ki őket. Ha nincs ott fiókod, küldd el annak, akitől a BetterMoodle-t kaptad.')),
+        h('a', { class: 'btn btn-primary', href: BetterMoodleReport.address(report), target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(() => dialog.close()) }, icon('external'), tr('Bejelentés a GitHubon')),
+        h('button', { class: 'btn', type: 'button', onclick: pass }, icon(canSend ? 'forum' : 'page'), canSend ? tr('Küldés üzenetben') : tr('Szöveg másolása')),
+        h('p', { class: 'fine' }, tr('A változat, a böngésződ, a nyelv és a téma kerül bele. A neved, az iskolád címe és a kurzusaid nem.'))),
+      [['cancel', tr('Mégse')]]);
+  }
+  document.getElementById('report').addEventListener('click', openReportDialog);
+
   // ---------------------------------------------------------------- install help
   // A web app cannot be downloaded like an APK: the browser installs it from this page.
   // Chrome / Edge (Android and desktop) offer a one-tap prompt (beforeinstallprompt);

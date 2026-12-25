@@ -145,6 +145,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.close();
   });
 
+  document.getElementById('reportBtn').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#nevjegy') }));
+
   document.getElementById('openOptionsBtn').addEventListener('click', () => {
     if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.openOptionsPage === 'function') {
       chrome.runtime.openOptionsPage();

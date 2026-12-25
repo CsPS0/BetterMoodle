@@ -117,7 +117,7 @@ for (const [text, entry] of webWords) {
   else if (words.has(text) && JSON.stringify(words.get(text)[1]) !== JSON.stringify(entry)) problems.push(`webapp/js/words.js: "${text}" is translated in another way in ${words.get(text)[0]}`);
 }
 for (const text of Object.values(Covers.TITLES)) if (!webWords.has(text) && !SAME.has(text)) problems.push(`webapp/js/covers.js: no translation for "${text}"`);
-for (const file of ['js/app.js', 'js/look.js', 'js/api.js', 'js/site.js']) {
+for (const file of ['js/app.js', 'js/look.js', 'js/api.js', 'js/site.js', 'js/report.js']) {
   for (const [, literal] of readWeb(file).matchAll(/\btr\(\s*('(?:[^'\\\n]|\\.)*')/g)) if (!webWords.has(runInThisContext(literal))) problems.push(`webapp/${file}: no translation for ${literal}`);
 }
 
