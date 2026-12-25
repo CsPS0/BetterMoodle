@@ -4,14 +4,14 @@
 //
 // Checks:
 //   1. JavaScript syntax (`node --check`) for the extension, website and scripts
-//   2. manifest.json validity and that every file it references exists
+//   2. manifest.json validity, that every file it references exists, and that plugins stay shut in
 //   3. No school/branding leaks and no raw emoji in extension + website sources
 //   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too
 //   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
 //   8. The Android app (android/app/src) gets the same leak and emoji checks
-//   9. Every copy of the colour palette is the one in the app's Theme.kt, and in Original.kt for the original look, and the course covers are those in covers-art.mjs
+//   9. Every copy of the colour palette is the one in the app's Theme.kt, and the course covers are those in covers-art.mjs
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
@@ -43,7 +43,8 @@ const jsFiles = [
   ...walk(EXT).filter((p) => extname(p) === '.js'),
   ...walk(SITE).filter((p) => extname(p) === '.js'),
   ...webappFiles.filter((p) => extname(p) === '.js'),
-  ...walk(join(ROOT, 'scripts')).filter((p) => ['.js', '.mjs'].includes(extname(p)))
+  // covers-draw.js is the end of a file; the whole of it is extension/content/covers.js.
+  ...walk(join(ROOT, 'scripts')).filter((p) => ['.js', '.mjs'].includes(extname(p)) && !p.endsWith('covers-draw.js'))
 ];
 for (const file of jsFiles) {
   try {
@@ -75,8 +76,17 @@ if (manifest) {
     manifest.options_ui?.page,
     ...Object.values(manifest.icons || {}),
     ...Object.values(manifest.action?.default_icon || {}),
-    ...(manifest.content_scripts || []).flatMap((cs) => [...(cs.js || []), ...(cs.css || [])])
+    ...(manifest.content_scripts || []).flatMap((cs) => [...(cs.js || []), ...(cs.css || [])]),
+    ...(manifest.web_accessible_resources || []).flatMap((r) => r.resources),
+    ...(manifest.sandbox?.pages || []),
+    // What background.js loads when a page needs it
+    ...[...readFileSync(join(EXT, 'background.js'), 'utf8').matchAll(/'((?:core|content|plugins)\/[\w/-]+\.js)'/g)].map(([, file]) => file)
   ].filter(Boolean);
+  // Plugins from other people: the page they run in may load nothing, and nothing else may run there.
+  const sandbox = manifest.content_security_policy?.sandbox || '';
+  if (!/sandbox allow-scripts;/.test(sandbox) || !/default-src 'none'/.test(sandbox) || !/script-src 'self'(;|$)/.test(sandbox) || /https?:|\*|unsafe|allow-same-origin/.test(sandbox)) fail('the sandbox for plugins must not be able to load anything');
+  // With the window of that page, the Moodle page could take its place and be sent the plugins and their data.
+  if (/parent\.postMessage\(/.test(readFileSync(join(EXT, 'plugins/sandbox.js'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))) fail('the sandbox for plugins must not write to the page it stands in');
   for (const ref of referenced) {
     if (!existsSync(join(EXT, ref))) fail(`manifest references missing file: extension/${ref}`);
   }
@@ -138,7 +148,7 @@ function unscopedSelectors(css, scope) {
   return bad;
 }
 for (const [name, scope] of [
-  ['content.css', /^(:where\()?html\[data-mp-active="true"\]/],
+  ['content.css', /^((:where\()?html\[data-mp-active="true"\]|html\[data-mp-login\] )/], // both are set by BetterMoodle alone
   ['eredeti.css', /^(html\[data-mp-active="true"\]:where\(\[data-mp-look="eredeti"\]\)|:where\(html\[data-mp-active="true"\]\[data-mp-look="eredeti"\]\))/]
 ]) {
   const bad = unscopedSelectors(readFileSync(join(EXT, 'content', name), 'utf8'), scope);
@@ -150,8 +160,20 @@ const LATEST_ZIP = 'https://github.com/CsPS0/BetterMoodle/releases/latest/downlo
 const siteHtml = readFileSync(join(SITE, 'index.html'), 'utf8');
 const downloadLinks = siteHtml.split(LATEST_ZIP).length - 1;
 if (downloadLinks !== 1) fail(`website/index.html must link the latest release ZIP exactly once (found ${downloadLinks})`);
-for (const [, asset] of siteHtml.matchAll(/(?:src|srcset|href)="(assets\/[^"?]+)/g)) {
-  if (!existsSync(join(SITE, asset))) fail(`website/index.html uses ${asset}, which does not exist`);
+// Every file of the site that a page or the sitemap names has to be there; the web app stands beside it at /app/.
+const SITE_URL = 'https://csps0.github.io/BetterMoodle/';
+const onSite = (path) => /^app(\/|$)/.test(path) || existsSync(join(SITE, path, path === '' || path.endsWith('/') ? 'index.html' : ''));
+for (const name of ['index.html', 'privacy.html', '404.html', 'en/index.html', 'en/privacy.html', 'de/index.html', 'de/privacy.html']) {
+  const html = readFileSync(join(SITE, name), 'utf8');
+  const base = /<base href="([^"]+)"/.exec(html)?.[1] || `/BetterMoodle/${name}`;
+  for (const [, address] of html.matchAll(/(?:(?:src|srcset|href)="(?!#)|content="(?=https:))([^"\s]+)"/g)) {
+    const { origin, pathname } = new URL(address, new URL(base, SITE_URL));
+    if (origin !== new URL(SITE_URL).origin || !/^\/BetterMoodle\//.test(pathname)) continue;
+    if (!onSite(pathname.slice('/BetterMoodle/'.length))) fail(`website/${name} uses ${address}, which does not exist`);
+  }
+}
+for (const address of readFileSync(join(SITE, 'sitemap.txt'), 'utf8').trim().split('\n')) {
+  if (!address.startsWith(SITE_URL) || !onSite(address.slice(SITE_URL.length))) fail(`website/sitemap.txt names ${address}, which does not exist`);
 }
 if (/href="[^"]*downloads\//.test(siteHtml) || existsSync(join(SITE, 'downloads'))) {
   fail('website must not host extension builds (releases are built by CI)');
@@ -213,7 +235,7 @@ if (!themeFile) fail('Theme.kt is missing, so the colours cannot be compared');
 else {
   const kotlin = readFileSync(themeFile, 'utf8');
   const TOKENS = ['--bg-canvas', '--bg-surface', '--bg-elevated', '--bg-hover', '--text-primary', '--text-secondary', '--text-muted',
-    '--border-subtle', '--border-strong', '--accent', '--accent-fill', '--accent-fg', '--success', '--warning', '--danger', '--bg-shell', '--text-shell'];
+    '--border-subtle', '--border-strong', '--accent', '--accent-fill', '--accent-fg', '--success', '--warning', '--danger'];
   // #rrggbb or rgba() -> aarrggbb, as Kotlin writes it
   const argb = (css) => {
     const hex = /^#([0-9a-f]{6})$/i.exec(css);
@@ -225,18 +247,13 @@ else {
     [...block.matchAll(/Color\(0x([0-9A-F]{8})\)|Color\.(Black|White)/g)].map((m) => m[1] || (m[2] === 'Black' ? 'FF000000' : 'FFFFFFFF')));
   const palettes = palettesIn(kotlin);
   const [midnight, oled, catppuccin, light] = palettes;
-  const originals = palettesIn(readFileSync(themeFile.replace(/Theme\.kt$/, 'Original.kt'), 'utf8'));
-  const original = { midnight: originals[0], oled: originals[1], catppuccin: originals[2], light: originals[3] };
-  if ([palettes, originals].some((four) => four.length !== 4 || four.some((p) => p.length !== TOKENS.length))) fail('Theme.kt or Original.kt: the four palettes could not be read');
+  if (palettes.length !== 4 || palettes.some((p) => p.length !== TOKENS.length)) fail('Theme.kt: the four palettes could not be read');
   else {
     const compare = (where, text, palette, base = '') => {
       TOKENS.forEach((token, i) => {
         const names = token === '--accent-fill' ? '(?:--mp-accent-fill|--accent-fill)' : token;
         const read = (source) => new RegExp(`(?:^|[\\s'])${names}'?: '?([^;'\\n]+)`).exec(source)?.[1];
-        let value = read(text) ?? read(base);
-        // The original look has no band of its own: the shell has the page's colours.
-        if (/^var\(--(bg-canvas|text-primary)\)$/.test(value)) value = new RegExp(`--${value.slice(6, -1)}: ([^;]+);`).exec(text)?.[1];
-        if (value === 'var(--mp-accent)') value = read(text.replaceAll('--accent:', '--mp-accent-fill:').replace('--mp-accent-fill: var(--mp-accent)', ''));
+        const value = read(text) ?? read(base);
         if (!value) fail(`${where}: ${token} is missing`);
         else if (argb(value) !== palette[i]) fail(`${where}: ${token} is ${value}, but the app has ${palette[i]}`);
       });
@@ -251,13 +268,6 @@ else {
     for (const [name, palette] of Object.entries({ oled, catppuccin, light })) {
       compare(`content.css (${name})`, rule(page, `html[data-mp-active="true"][data-mp-theme="${name}"] {`), palette, base);
     }
-    const pageOriginal = readFileSync(join(EXT, 'content', 'eredeti.css'), 'utf8');
-    const themed = (name) => rule(pageOriginal, `html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme="${name}"] {`);
-    for (const [name, palette] of Object.entries(original)) compare(`content/eredeti.css (${name})`, themed(name), palette, themed('midnight'));
-    const ownPages = readFileSync(join(EXT, 'eredeti.css'), 'utf8');
-    compare('eredeti.css (dark)', rule(ownPages, ':root[data-look="eredeti"] {'), original.midnight);
-    compare('eredeti.css (light, system)', rule(ownPages, ':root[data-look="eredeti"]:not([data-ui-scheme="dark"]) {'), original.light);
-    compare('eredeti.css (light, chosen)', rule(ownPages, ':root[data-look="eredeti"][data-ui-scheme="light"] {'), original.light);
     const sheets = ['popup', 'sidepanel', 'options', 'download'].map((name) => [name, join(EXT, name, `${name}.css`)]);
     for (const [name, file] of [...sheets, ['website/styles', join(SITE, 'styles.css')]]) {
       const css = readFileSync(file, 'utf8');
@@ -269,40 +279,34 @@ else {
       const css = readFileSync(join(WEBAPP, 'app.css'), 'utf8');
       for (const [name, palette] of Object.entries({ midnight, oled, catppuccin, light })) compare(`app.css (${name})`, rule(css, `:root[data-theme="${name}"] {`), palette);
       compare('app.css (light, system)', rule(css, ':root:not([data-theme]) {'), light);
-      for (const [name, palette] of Object.entries(original)) compare(`app.css (original, ${name})`, rule(css, `:root[data-look="eredeti"][data-theme="${name}"] {`), palette);
-      compare('app.css (original, light, system)', rule(css, ':root[data-look="eredeti"]:not([data-theme]) {'), original.light);
     }
     const script = readFileSync(join(EXT, 'content', 'content.js'), 'utf8');
     const shadow = script.slice(script.indexOf('const SHADOW_PALETTES'));
     const accents = rule(shadow, 'const SHADOW_ACCENT_TOKENS');
     compare('content.js SHADOW_PALETTES.dark', rule(shadow, 'dark: {'), midnight, accents);
     // The accents there are only a fallback for midnight, so the light copy is read without them.
-    const lightAccents = "'--accent': '#0e4a44', '--mp-accent-fill': '#0e4a44', '--accent-fg': '#ffffff'";
+    const lightAccents = "'--accent': '#2563eb', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'";
     compare('content.js SHADOW_PALETTES.light', rule(shadow, 'light: {'), light, lightAccents);
-
-    const shadowOriginal = shadow.slice(shadow.indexOf('eredeti: {'));
-    compare('content.js SHADOW_PALETTES.eredeti.dark', rule(shadowOriginal, 'dark: {'), original.midnight, "'--accent': '#6ca8ff', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'");
-    compare('content.js SHADOW_PALETTES.eredeti.light', rule(shadowOriginal, 'light: {'), original.light, "'--accent': '#2563eb', '--mp-accent-fill': '#2563eb', '--accent-fg': '#ffffff'");
 
     // The course covers: scripts/covers-art.mjs is the original, node scripts/covers.mjs writes the copies.
     for (const file of outdated()) fail(`${file}: the course covers differ from scripts/covers-art.mjs, run node scripts/covers.mjs`);
 
-    // What the colour pickers show while nothing is chosen
-    const pickers = (file, constant, named, fields) => {
-      const source = readFileSync(join(EXT, ...file.split('/')), 'utf8');
-      const start = source.indexOf(`const ${constant} = {`);
-      const block = source.slice(start, source.indexOf('};', start));
-      for (const [name, palette] of Object.entries(named)) {
-        for (const [field, token] of Object.entries(fields)) {
-          const value = new RegExp(`${name}: \\{[^}]*${field}: '(#[0-9a-f]{6})'`).exec(block)?.[1];
-          const want = palette[TOKENS.indexOf(token)];
-          if (start < 0 || !value || argb(value) !== want) fail(`${file} ${constant}.${name}.${field} is ${value}, but the app has ${want}`);
-        }
-      }
-    };
-    const shown = { accent: '--accent', bg: '--bg-canvas', surface: '--bg-surface' };
-    pickers('options/options.js', 'THEME_COLOURS', { midnight, oled, catppuccin, light }, shown);
-    pickers('options/options.js', 'ORIGINAL_COLOURS', original, shown);
+  }
+}
+
+// 10. Settings ------------------------------------------------------------
+// A setting that nothing reads would be a switch that does nothing, and one without a control could not be changed.
+{
+  const read = (...file) => readFileSync(join(EXT, ...file), 'utf8');
+  const spec = read('core', 'state.js');
+  const keys = [...spec.slice(spec.indexOf('const SETTINGS = {'), spec.indexOf('const DATA = {')).matchAll(/^ {4}(\w+): \w+\(/gm)].map(([, key]) => key);
+  const controls = read('core', 'settings-pages.js');
+  const users = walk(EXT).filter((p) => extname(p) === '.js' && !/core[\\/](state|settings-pages)\.js$/.test(p)).map((p) => readFileSync(p, 'utf8')).join('\n');
+  if (keys.length < 40) fail('core/state.js: the settings could not be read');
+  for (const key of keys) {
+    if (key === 'motion') continue; // read through BetterMoodleState.motionOf()
+    if (!new RegExp(`(?:state|settings|s)\\.${key}\\b|[{,] ?${key}(?:[:,] ?\\w*)? ?[,}]`).test(users)) fail(`The setting "${key}" is read nowhere, so changing it does nothing`);
+    if (!new RegExp(`key: '${key}'|\\b${key}:`).test(controls)) fail(`The setting "${key}" has no control in core/settings-pages.js`);
   }
 }
 

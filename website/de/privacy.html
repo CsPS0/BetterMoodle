@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- Written by scripts/covers.mjs from website/privacy.html and scripts/site-words.mjs. Do not edit by hand. -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const scheme = localStorage.getItem("color-scheme");
+      if (scheme === "light" || scheme === "dark") document.documentElement.dataset.uiScheme = scheme;
+    } catch (_) {}
+  </script>
+  <title>BetterMoodle: Datenschutz</title>
+  <meta name="description" content="Was BetterMoodle speichert, wo, und womit es sich verbindet. Es hat keinen eigenen Server und sammelt keine Daten." />
+  <link rel="canonical" href="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  <!-- other languages: written by scripts/covers.mjs -->
+  <link rel="alternate" hreflang="hu" href="https://csps0.github.io/BetterMoodle/privacy.html" />
+  <link rel="alternate" hreflang="en" href="https://csps0.github.io/BetterMoodle/en/privacy.html" />
+  <link rel="alternate" hreflang="de" href="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  <link rel="alternate" hreflang="x-default" href="https://csps0.github.io/BetterMoodle/en/privacy.html" />
+  <!-- end of other languages -->
+
+  <!-- Open Graph (Discord, Facebook, Instagram, Messenger, WhatsApp, LinkedIn) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BetterMoodle" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:url" content="https://csps0.github.io/BetterMoodle/de/privacy.html" />
+  <meta property="og:title" content="BetterMoodle: Datenschutz" />
+  <meta property="og:description" content="Was BetterMoodle speichert, wo, und womit es sich verbindet. Es hat keinen eigenen Server und sammelt keine Daten." />
+  <meta property="og:image" content="https://csps0.github.io/BetterMoodle/assets/link-de.png?v=7" />
+  <meta property="og:image:secure_url" content="https://csps0.github.io/BetterMoodle/assets/link-de.png?v=7" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Bunte Schulbuch-Cover, darauf je eine Aufgabe und ihr Abgabetermin" />
+
+  <!-- Large preview card (X/Twitter; Discord also uses it to show the big image) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BetterMoodle: Datenschutz" />
+  <meta name="twitter:description" content="Was BetterMoodle speichert, wo, und womit es sich verbindet. Es hat keinen eigenen Server und sammelt keine Daten." />
+  <meta name="twitter:image" content="https://csps0.github.io/BetterMoodle/assets/link-de.png?v=7" />
+  <meta name="twitter:image:alt" content="Bunte Schulbuch-Cover, darauf je eine Aufgabe und ihr Abgabetermin" />
+
+  <!-- Mobile browser UI -->
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121215" media="(prefers-color-scheme: dark)" />
+
+  <link rel="icon" href="../favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png" />
+  <link rel="preload" href="../assets/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../styles.css" />
+
+  <!-- For search engines and AI agents -->
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+  <link rel="alternate" type="text/markdown" title="llms.txt" href="../llms.txt" />
+</head>
+<body>
+  <a class="skip" href="#tartalom">Zum Inhalt springen</a>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="./">
+        <picture>
+          <source data-theme-source srcset="../assets/logo-light.svg" media="(prefers-color-scheme: light)" />
+          <img src="../assets/logo.svg" alt="" width="28" height="28" />
+        </picture>
+        <span>BetterMoodle</span>
+      </a>
+      <!-- script.js shows it: without scripts it could not open anything -->
+      <button type="button" class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" hidden>
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16" /><path class="cross" d="M6 6l12 12M18 6L6 18" /></svg><span>Menü</span>
+      </button>
+      <div class="menu" id="menu">
+        <nav class="site-nav" aria-label="Teile der Seite">
+          <a href="./#alkalmazas">App</a>
+          <a href="./#bovitmeny">Erweiterung</a>
+          <a href="./#kinezet">Aussehen</a>
+          <a href="./#kiegeszitok">Plugins</a>
+          <a href="./#telepites">Installieren</a>
+        </nav>
+        <div class="header-tools">
+          <nav class="languages" aria-label="Sprache">
+            <!-- languages: written by scripts/covers.mjs -->
+            <a href="../privacy.html" lang="hu" hreflang="hu" title="Ungarisch" aria-label="Ungarisch">HU</a>
+            <a href="../en/privacy.html" lang="en" hreflang="en" title="English" aria-label="English">EN</a>
+            <a href="./privacy.html" lang="de" hreflang="de" title="Deutsch" aria-label="Deutsch" aria-current="page">DE</a>
+            <!-- end of languages -->
+          </nav>
+          <select id="schemeSelect" class="scheme-select" aria-label="Farbmodus">
+            <option value="auto">System</option>
+            <option value="dark">Dunkel</option>
+            <option value="light">Hell</option>
+          </select>
+          <a class="btn btn-icon" href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer" title="BetterMoodle auf GitHub" aria-label="BetterMoodle auf GitHub">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" /></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="tartalom" tabindex="-1">
+      <section class="section is-first" aria-labelledby="privacy-heading">
+        <h1 id="privacy-heading">Datenschutz</h1>
+        <p class="lead">Was BetterMoodle speichert, wo, und womit es sich verbindet. Das gilt für die Erweiterung, die Android-App, die Web-App und diese Website.</p>
+        <dl class="facts">
+        <div>
+          <dt>Gibt es einen eigenen Server?</dt>
+          <dd>Nein. BetterMoodle arbeitet auf deinem Gerät, und seine Macher erfahren nichts von dem, was du tust. Es enthält keine Statistik, keine Werbung und kein Tracking.</dd>
+        </div>
+        <div>
+          <dt>Womit verbindet es sich?</dt>
+          <dd>Mit dem Moodle deiner Schule, mit deiner Anmeldung. Bei Google-Drive-Videos mit Google, bei YouTube- und Vimeo-Videos mit diesen. Wenn du die Adresse eines Hintergrundbilds angibst, auch mit dieser.</dd>
+        </div>
+        <div>
+          <dt>Die Suche nach einer neuen Version</dt>
+          <dd>Einmal am Tag fragt es GitHub nach der Nummer der neuesten Version. GitHub sieht dabei deine IP-Adresse, aber nicht, wer du bist oder auf welche Schule du gehst. In den Einstellungen kannst du das ausschalten.</dd>
+        </div>
+        <div>
+          <dt>Was speichert die Erweiterung?</dt>
+          <dd>Deine Einstellungen, die Namen deiner Kurse und Lehrkräfte, deine nächsten Abgabetermine und was du in die Plugins schreibst, zum Beispiel deine Notizen. All das liegt in deinem Browser. Wenn du die Erweiterung entfernst, löscht er es.</dd>
+        </div>
+        <div>
+          <dt>Was speichert die App?</dt>
+          <dd>Die Adresse deiner Schule, deinen Benutzernamen, deine Anmeldung und was Moodle zuletzt geantwortet hat, damit du es auch ohne Internet siehst. Dein Passwort nur, wenn du das möchtest, und verschlüsselt. Beim Abmelden werden deine Anmeldung, dein Passwort und die gespeicherten Antworten gelöscht. Die Adresse der Schule, dein Benutzername und deine Einstellungen bleiben.</dd>
+        </div>
+        <div>
+          <dt>Was speichert die Web-App?</dt>
+          <dd>Deine Anmeldung und deine Einstellungen, in deinem Browser. Dein Passwort nicht. Beim Abmelden wird deine Anmeldung gelöscht.</dd>
+        </div>
+        <div>
+          <dt>Benachrichtigungen</dt>
+          <dd>Die App fragt das Moodle deiner Schule von deinem Handy aus, ob es etwas Neues gibt. Niemand sonst sieht, worüber sie dich informiert. Sie ist aus, bis du sie einschaltest.</dd>
+        </div>
+        <div>
+          <dt>Plugins von anderen</dt>
+          <dd>Bevor du ein Plugin einschaltest, siehst du, was es lesen darf. Es läuft abgeschottet und kann nichts ins Internet senden.</dd>
+        </div>
+        <div>
+          <dt>Wofür werden die Daten verwendet?</dt>
+          <dd>Nur dafür, sie dir zu zeigen. Niemand verkauft sie oder verwendet sie für etwas anderes. Die Erweiterung hält die Richtlinie zu Nutzerdaten des Chrome Web Store ein, auch die Anforderungen zur eingeschränkten Nutzung.</dd>
+        </div>
+        <div>
+          <dt>Diese Website</dt>
+          <dd>GitHub Pages liefert sie aus, und GitHub protokolliert die IP-Adressen der Besucher. Die Website verwendet keine Cookies. Der gewählte Farbmodus und die Sprache bleiben in deinem Browser.</dd>
+        </div>
+        <div>
+          <dt>Hast du Fragen?</dt>
+          <dd>Schreib auf <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. Wenn du eine Sicherheitslücke gefunden hast, <a href="https://github.com/CsPS0/BetterMoodle/security/advisories/new" target="_blank" rel="noopener noreferrer">melde sie hier</a>, dann sieht es sonst niemand.</dd>
+        </div>
+        </dl>
+        <p class="fine">Zuletzt geändert: 25. Dezember 2026</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>BetterMoodle, MIT-Lizenz</span>
+      <nav aria-label="Weitere Links">
+        <a href="https://github.com/CsPS0/BetterMoodle/releases" target="_blank" rel="noopener noreferrer">Versionen</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/tree/main/docs" target="_blank" rel="noopener noreferrer">Dokumentation</a>
+        <a href="https://github.com/CsPS0/BetterMoodle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">Fehler melden</a>
+        <a href="privacy.html">Datenschutz</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script src="../script.js"></script>
+</body>
+</html>

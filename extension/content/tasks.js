@@ -6,6 +6,8 @@
 globalThis.BetterMoodleTasks = (() => {
   'use strict';
 
+  const { tr } = BetterMoodleI18n;
+
   // Moodle gives the state as a sentence in the user's (or the course's) language. These are the names of
   // those sentences in Moodle's own language packs; the page asks Moodle for them and compares.
   const STATE_STRINGS = {
@@ -138,10 +140,10 @@ globalThis.BetterMoodleTasks = (() => {
   /** What still needs doing comes first, soonest first; what is over follows, newest first. */
   function parts(tasks, now) {
     return PARTS.map(([key, title]) => ({
-      key, title,
+      key, title: tr(title),
       tasks: tasks.filter((t) => partOf(t, now) === key).sort((a, b) => (
         (key === 'past' ? b.due - a.due : a.due - b.due)
-        || a.courseName.localeCompare(b.courseName, 'hu') || a.name.localeCompare(b.name, 'hu')
+        || BetterMoodleI18n.compare(a.courseName, b.courseName) || BetterMoodleI18n.compare(a.name, b.name)
       ))
     })).filter((p) => p.tasks.length > 0);
   }
@@ -151,10 +153,9 @@ globalThis.BetterMoodleTasks = (() => {
     const date = new Date(seconds * 1000);
     const today = new Date(now * 1000);
     const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const near = { '-1': 'Tegnap', 0: 'Ma', 1: 'Holnap' }[Math.round((midnight(date) - midnight(today)) / 86400000)];
+    const near = { '-1': tr('Tegnap'), 0: tr('Ma'), 1: tr('Holnap') }[Math.round((midnight(date) - midnight(today)) / 86400000)];
     if (near) return near;
-    const text = date.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
-    return date.getFullYear() === today.getFullYear() ? text[0].toUpperCase() + text.slice(1) : `${date.getFullYear()}. ${text}`;
+    return BetterMoodleI18n.upper(BetterMoodleI18n.date(date, { ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }), month: 'short', day: 'numeric' }));
   }
 
   /** "Még 1 nap 18 óra": the same words as Format.span() in the Android app. */
@@ -162,10 +163,10 @@ globalThis.BetterMoodleTasks = (() => {
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor((seconds % 86400) / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    if (days >= 7 || (days > 0 && hours === 0)) return `Még ${days} nap`;
-    if (days > 0) return `Még ${days} nap ${hours} óra`;
-    if (hours > 0) return minutes > 0 ? `Még ${hours} óra ${minutes} perc` : `Még ${hours} óra`;
-    return `Még ${minutes} perc`;
+    if (days >= 7 || (days > 0 && hours === 0)) return tr('Még {1} nap', days);
+    if (days > 0) return tr('Még {1} nap {2} óra', days, hours);
+    if (hours > 0) return minutes > 0 ? tr('Még {1} óra {2} perc', hours, minutes) : tr('Még {1} óra', hours);
+    return tr('Még {1} perc', minutes);
   }
 
   /**
@@ -177,15 +178,15 @@ globalThis.BetterMoodleTasks = (() => {
     const today = new Date(now * 1000);
     const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
     const days = Math.round((midnight(date) - midnight(today)) / 86400000);
-    const time = date.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+    const time = BetterMoodleI18n.time(date);
     if (due < now) {
       const sameYear = date.getFullYear() === today.getFullYear();
       return days >= -1
-        ? { main: days === 0 ? 'Ma lejárt' : 'Tegnap lejárt', small: time, tone: 'late' }
-        : { main: `${-days} napja lejárt`, small: date.toLocaleDateString('hu-HU', { ...(sameYear ? {} : { year: 'numeric' }), month: 'short', day: 'numeric' }), tone: 'late' };
+        ? { main: days === 0 ? tr('Ma lejárt') : tr('Tegnap lejárt'), small: time, tone: 'late' }
+        : { main: tr('{1} napja lejárt', -days), small: BetterMoodleI18n.date(date, { ...(sameYear ? {} : { year: 'numeric' }), month: 'short', day: 'numeric' }), tone: 'late' };
     }
-    const weekday = days > 1 && days < 7 && date.toLocaleDateString('hu-HU', { weekday: 'long' });
-    return { main: weekday ? weekday[0].toUpperCase() + weekday.slice(1) : dayOf(due, now), small: time, tone: due - now < 86400 ? 'soon' : '' };
+    const weekday = days > 1 && days < 7 && BetterMoodleI18n.upper(BetterMoodleI18n.date(date, { weekday: 'long' }));
+    return { main: weekday || dayOf(due, now), small: time, tone: due - now < 86400 ? 'soon' : '' };
   }
 
   /** A course as its textbook cover (covers.js). Without a course, it stays blank. */
@@ -201,21 +202,21 @@ globalThis.BetterMoodleTasks = (() => {
   }
 
   /** A deadline in the popup and the side panel. Built from nodes, because its words come from the school. */
-  function deadlineRow(d, courses, now) {
+  function deadlineRow(d, courses, now, styles = {}) {
     const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
     const url = d.actionUrl && d.actionUrl !== '#' ? d.actionUrl : d.url;
     const due = dueSide(d.timesort, now);
     const row = make('a', 'due-row', '');
     row.href = /^https?:/.test(url) ? url : '#';
-    row.title = `${d.name}, ${new Date(d.timesort * 1000).toLocaleString('hu-HU')}`;
+    row.title = `${d.name}, ${new Date(d.timesort * 1000).toLocaleString(BetterMoodleI18n.locale)}`;
     const main = make('span', 'due-main', '');
-    main.append(make('span', 'due-name', d.name || 'Feladat'), make('span', 'due-course', d.courseName || 'Határidő'));
     const side = make('span', 'due-side', '');
     const day = make('b', '', due.main);
     if (due.tone) day.dataset.tone = due.tone;
     side.append(day, make('span', '', due.small));
     // The course's own name decides its picture, so that it is the same in every list.
     const course = (courses || []).find((c) => (d.courseId ? String(c.id) === String(d.courseId) : c.title === d.courseName));
+    main.append(make('span', 'due-name', d.name || tr('Feladat')), make('span', 'due-course', styles[d.courseId || course?.id]?.name || d.courseName || tr('Határidő')));
     row.append(cover(d.courseId || course?.id, course?.title || d.courseName), main, side);
     return row;
   }

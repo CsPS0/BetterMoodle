@@ -11,22 +11,20 @@ html[data-mp-active="true"][data-mp-theme="midnight"] {
   --font-sans: "BM Gabarito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #0c2b29;
-  --bg-surface: #133b38;
-  --bg-elevated: #194440;
-  --bg-hover: #1f514c;
-  --text-primary: #edf6f4;
-  --text-secondary: #aac8c3;
-  --text-muted: #a3c2bd;
-  --border-subtle: #23524d;
-  --border-strong: #6b9a93;
-  --accent: #f6c445;
-  --accent-fg: #0f2a28;
-  --success: #7fe0ae;
-  --warning: #ffb86b;
-  --danger: #ffafa6;
-  --bg-shell: #082120;
-  --text-shell: #eaf5f2;
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #18181c;
+  --bg-hover: #222228;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #85858f;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #6ca8ff;
+  --accent-fg: #ffffff;
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
 
   --mp-bg: var(--bg-canvas);
   --mp-surface: var(--bg-surface);
@@ -40,14 +38,13 @@ html[data-mp-active="true"][data-mp-theme="midnight"] {
   --mp-success: var(--success);
   --mp-warning: var(--warning);
   --mp-danger: var(--danger);
-  --mp-accent-fill: #f6c445;
-  --mp-text-rgb: 237, 246, 244;
-  --mp-surface-rgb: 19, 59, 56;
+  --mp-accent-fill: #2563eb;
+  --mp-text-rgb: 244, 244, 245;
+  --mp-surface-rgb: 18, 18, 21;
   --mp-accent-tint: color-mix(in srgb, var(--mp-accent) 9%, transparent);
   --mp-success-tint: color-mix(in srgb, var(--mp-success) 10%, transparent);
   --mp-warning-tint: color-mix(in srgb, var(--mp-warning) 12%, transparent);
   --mp-danger-tint: color-mix(in srgb, var(--mp-danger) 12%, transparent);
-  --mp-wallpaper-scrim: rgba(12, 43, 41, 0.86);
   --mp-radius: 12px;
   --mp-radius-inner: 8px;
   --mp-radius-small: 4px;
@@ -57,69 +54,62 @@ html[data-mp-active="true"][data-mp-theme="midnight"] {
 
 html[data-mp-active="true"][data-mp-theme="oled"] {
   --bg-canvas: #000000;
-  --bg-surface: #0a1b19;
-  --bg-elevated: #122826;
-  --bg-hover: #1d3e3a;
-  --text-primary: #f4faf9;
-  --text-secondary: #a6c1bd;
-  --text-muted: #93b0ab;
-  --border-subtle: #1c3835;
-  --border-strong: #5f8a84;
-  --accent: #f6c445;
-  --accent-fg: #0f2a28;
-  --mp-accent-fill: #f6c445;
-  --mp-text-rgb: 244, 250, 249;
-  --mp-surface-rgb: 10, 27, 25;
-  --success: #7fe0ae;
-  --warning: #ffb86b;
-  --danger: #ffa79e;
-  --bg-shell: #051614;
-  --text-shell: #eaf5f2;
+  --bg-surface: #0a0a0c;
+  --bg-elevated: #131317;
+  --bg-hover: #1c1c22;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #7a889c;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #34c796;
+  --accent-fg: #03140d;
+  --mp-accent-fill: #10b981;
+  --mp-text-rgb: 248, 250, 252;
+  --mp-surface-rgb: 10, 10, 12;
+  --success: #34c796;
+  --warning: #f5ae3d;
+  --danger: #f87171;
 }
 
 html[data-mp-active="true"][data-mp-theme="catppuccin"] {
   --bg-canvas: #11111b;
-  --bg-surface: #1e1e2e;
-  --bg-elevated: #292a3c;
-  --bg-hover: #393b50;
+  --bg-surface: #181825;
+  --bg-elevated: #1e1e2e;
+  --bg-hover: #313244;
   --text-primary: #cdd6f4;
-  --text-secondary: #a9b0cb;
-  --text-muted: #a3aac6;
-  --border-subtle: #33354a;
-  --border-strong: #747a93;
+  --text-secondary: #a6adc8;
+  --text-muted: #8e94ae;
+  --border-subtle: #313244;
+  --border-strong: #45475a;
   --accent: #89b4fa;
   --accent-fg: #11111b;
   --success: #a6e3a1;
   --warning: #f9e2af;
   --danger: #f38ba8;
-  --bg-shell: #181825;
-  --text-shell: #cdd6f4;
   --mp-accent-fill: #89b4fa;
   --mp-text-rgb: 205, 214, 244;
-  --mp-surface-rgb: 30, 30, 46;
+  --mp-surface-rgb: 24, 24, 37;
 }
 
 html[data-mp-active="true"][data-mp-theme="light"] {
-  --bg-canvas: #f1f4f3;
+  --bg-canvas: #f4f4f5;
   --bg-surface: #ffffff;
-  --bg-elevated: #e8eeec;
-  --bg-hover: #cfe6df;
-  --text-primary: #0f2a28;
-  --text-secondary: #47625e;
-  --text-muted: #4e6a66;
-  --border-subtle: #d2ddda;
-  --border-strong: #748f8a;
-  --accent: #0e4a44;
+  --bg-elevated: #f8f8fa;
+  --bg-hover: #efeff2;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6b6b75;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #2563eb;
   --accent-fg: #ffffff;
-  --success: #0b7048;
-  --warning: #8a5300;
-  --danger: #b3261e;
-  --bg-shell: #0e4a44;
-  --text-shell: #eaf5f2;
-  --mp-accent-fill: #0e4a44;
-  --mp-text-rgb: 15, 42, 40;
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #c81e1e;
+  --mp-accent-fill: #2563eb;
+  --mp-text-rgb: 24, 24, 27;
   --mp-surface-rgb: 255, 255, 255;
-  --mp-wallpaper-scrim: rgba(241, 244, 243, 0.86);
 }
 
 /* Native controls, scrollbars and form widgets follow the active preset (overhaul only) */
@@ -148,11 +138,21 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
   overflow-x: hidden !important;
 }
 
-:where(html[data-mp-active="true"]) body.mp-overhaul-active.mp-has-wallpaper {
-  background-size: cover !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
+:where(html[data-mp-active="true"]) #mp-background,
+:where(html[data-mp-active="true"]) #mp-background > i {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: center / cover no-repeat;
+  pointer-events: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.mp-has-background {
+  background: transparent !important;
+}
+/* Repeated patterns set their own size and repeat. */
+:where(html[data-mp-active="true"]) #mp-background > i:last-child {
+  background-repeat: repeat;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active *:focus-visible {
@@ -192,7 +192,7 @@ html[data-mp-active="true"][data-mp-theme="light"]:has(> body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page.drawers,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page {
   margin-top: 0 !important;
-  margin-left: calc(250px * var(--mp-ui-scale, 1)) !important;
+  margin-left: calc(var(--mp-sidebar-width, 250px) * var(--mp-ui-scale, 1)) !important;
   padding: 26px 32px 64px 32px !important;
 }
 
@@ -448,8 +448,19 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="icons"] 
 
 /* Unclassified tabs (activity settings, reports, plugins) would all share one generic
    icon, so they keep their label even in icons-only mode */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="icons"] .secondary-navigation .nav-link[data-mp-nav-key="other"] .mp-cnav-icon {
+html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-course-nav="icons"], [data-mp-course-nav="auto"]) .secondary-navigation .nav-link[data-mp-nav-key="other"] .mp-cnav-icon {
   display: none !important;
+}
+
+/* As much as fits: on a phone only the tab that is open says what it is, the others are known by their icon */
+@media (max-width: 700px) {
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="auto"] .secondary-navigation .nav-link:not(.dropdown-toggle, .active, [aria-current="page"], [data-mp-nav-key="other"]) {
+    width: 42px !important;
+    padding: 0 !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="auto"] .secondary-navigation .nav-link:not(.dropdown-toggle, .active, [aria-current="page"], [data-mp-nav-key="other"]) .mp-cnav-text {
+    display: none !important;
+  }
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .secondary-navigation .nav-link .mp-cnav-icon {
@@ -841,6 +852,15 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input::place
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable > :first-child > tr:first-child > * {
   border-top-width: 0 !important;
 }
+/* "100,00 %" is one thing: the table scrolls on a phone, so a number need not break */
+html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active #region-main .user-grade td:is(.column-grade, .column-range, .column-percentage, .column-weight, .column-contributiontocoursetotal) {
+  white-space: nowrap;
+}
+/* The other tables of Moodle stand in a box that scrolls; the grades of a student do not, and were cut off on a phone */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main .user-report-container {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
 
 /* Tertiary selectors share the 30px control height of the button row */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .tertiary-navigation .custom-select,
@@ -1078,6 +1098,10 @@ html[data-mp-active="true"] body.mp-overhaul-active #region-main .folderbuttons 
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .foldertree > li {
   padding-left: 0 !important;
+}
+/* Moodle gives the card of a folder room only at the bottom */
+html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active .generalbox.foldertree {
+  padding: 8px 16px 14px !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .foldertree p {
   display: flex !important;
@@ -1342,22 +1366,11 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 /* --------------------------------------------------------------------------
    3. Persistent Sidebar & Topbar Navigation
    -------------------------------------------------------------------------- */
-/* The menu is a dark band in every theme, so everything on it is drawn with the colours of the band. */
-:where(html[data-mp-active="true"]) :is(#mp-sidebar, #mp-mobile-topbar) {
-  --mp-surface: var(--bg-shell);
-  --mp-text: var(--text-shell);
-  --mp-text-muted: color-mix(in srgb, var(--text-shell) 78%, var(--bg-shell));
-  --mp-surface-hover: color-mix(in srgb, var(--text-shell) 13%, var(--bg-shell));
-  --mp-border: color-mix(in srgb, var(--text-shell) 18%, var(--bg-shell));
-  --mp-border-strong: color-mix(in srgb, var(--text-shell) 50%, var(--bg-shell));
-  --mp-accent: var(--text-shell);
-}
-
 :where(html[data-mp-active="true"]) #mp-sidebar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 250px;
+  width: var(--mp-sidebar-width, 250px);
   height: calc(100vh / var(--mp-ui-scale, 1));
   zoom: var(--mp-ui-scale, 1);
   background: var(--mp-surface);
@@ -1370,6 +1383,39 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 
 :where(html[data-mp-active="true"]) body[data-mp-nav="topbar"] #mp-sidebar {
   display: none;
+}
+:where(html[data-mp-active="true"]) body[data-mp-nav="topbar"] #mp-sidebar.mp-sidebar-open {
+  display: flex;
+  z-index: 10005;
+}
+
+/* The page behind the open menu: a tap anywhere on it closes the menu */
+:where(html[data-mp-active="true"]) #mp-menu-veil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10004;
+  touch-action: none;
+}
+:where(html[data-mp-active="true"][data-mp-menu]) body.mp-overhaul-active #mp-menu-veil {
+  display: block;
+}
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) #mp-menu-veil {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+:where(html[data-mp-active="true"]) #mp-sb-close-mobile {
+  display: none;
+}
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sidebar-open #mp-sb-close-mobile {
+  display: inline-flex;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px -12px -6px 8px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
 }
 
 :where(html[data-mp-active="true"]) #mp-mobile-topbar {
@@ -1413,16 +1459,18 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   :where(html[data-mp-active="true"]) #mp-mobile-topbar {
     display: flex;
   }
+  /* Out of the way it is also out of the tab order */
   :where(html[data-mp-active="true"]) #mp-sidebar {
     transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 180ms ease-out, visibility 0s 180ms;
     z-index: 10005;
   }
   :where(html[data-mp-active="true"]) #mp-sidebar.mp-sidebar-open {
     display: flex;
     transform: translateX(0);
-  }
-  :where(html[data-mp-active="true"]) body[data-mp-nav="topbar"] #mp-sidebar.mp-sidebar-open {
-    display: flex;
+    visibility: visible;
+    transition: transform 180ms ease-out;
   }
 }
 
@@ -1434,6 +1482,9 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   }
   html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-mobile-topbar .mp-brand-title {
     font-size: 17px;
+  }
+  html[data-mp-active="true"] #mp-mobile-topbar.has-bell #mp-topbar-logout-btn {
+    display: none;
   }
   :where(html[data-mp-active="true"]) #mp-mobile-topbar #mp-topbar-logout-btn > span {
     position: absolute;
@@ -1520,8 +1571,8 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-nav-link.active {
-  background: var(--text-shell);
-  color: var(--bg-shell) !important;
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg) !important;
   font-weight: 600;
 }
 
@@ -1543,6 +1594,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) .mp-sidebar-courses {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0 16px 8px;
   display: flex;
   flex-direction: column;
@@ -1565,8 +1617,8 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 :where(html[data-mp-active="true"]) .mp-sb-course-item.active {
-  background: var(--text-shell);
-  color: var(--bg-shell);
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
@@ -1617,6 +1669,32 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   :where(html[data-mp-active="true"][data-mp-look="tankonyv"]) .mp-sb-pin {
     opacity: 0.6;
   }
+}
+
+:where(html[data-mp-active="true"]) .mp-nav-link[hidden] {
+  display: none;
+}
+
+:where(html[data-mp-active="true"]) .mp-nav-link > svg {
+  flex: none;
+}
+
+/* The German word is nearly as wide as the menu; the number still ends where the others do. */
+:where(html[data-mp-active="true"]) .mp-nav-link > span:has(+ .mp-sb-count) {
+  margin-right: -6px;
+}
+
+:where(html[data-mp-active="true"]) .mp-nav-link > .mp-sb-count {
+  margin-left: auto;
+}
+
+:where(html[data-mp-active="true"]) .mp-nav-link > .mp-sb-count:not(:empty) {
+  padding: 3px 7px;
+  border-radius: 11px;
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
+  font-size: 13px;
+  line-height: 1.1;
 }
 
 /* How many tasks of the course are still open; the pin takes its place under the pointer. */
@@ -1722,6 +1800,14 @@ html[data-mp-active="true"] .mp-search-wrapper {
 html[data-mp-active="true"] .mp-search-wrapper:focus-within {
   border-color: var(--mp-accent);
 }
+/* The field has no frame of its own, so the box shows where the keyboard is */
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-search-wrapper:has(input:focus-visible) {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+}
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-search-wrapper > input {
+  align-self: stretch;
+}
 
 html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input {
   flex: 1;
@@ -1807,6 +1893,10 @@ html[data-mp-active="true"] .mp-dash-layout {
 @media (max-width: 960px) {
   html[data-mp-active="true"] .mp-dash-layout {
     grid-template-columns: 1fr;
+  }
+  /* In one column the deadlines stand before the plugins and the calendar */
+  html[data-mp-active="true"] .mp-dashboard-hub > #mp-deadlines-panel {
+    margin-bottom: 24px;
   }
 }
 
@@ -2087,9 +2177,19 @@ html[data-mp-active="true"] .mp-cal-week-row + .mp-cal-week-row {
 @media (max-width: 600px) {
   html[data-mp-active="true"] .mp-cal-day-cell,
   html[data-mp-active="true"] body[data-mp-density="compact"] .mp-cal-day-cell {
+    position: relative;
     min-height: 48px;
     padding: 4px 2px;
     align-items: center;
+  }
+  /* The events are only dots here, so the whole day answers to a tap */
+  html[data-mp-active="true"] .mp-cal-day-num {
+    position: static;
+  }
+  html[data-mp-active="true"] .mp-cal-day-num::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
   html[data-mp-active="true"] .mp-cal-day-top {
     flex-direction: column;
@@ -2256,6 +2356,10 @@ html[data-mp-active="true"] .mp-tasks {
   container-type: inline-size;
 }
 
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks {
+  gap: 22px;
+}
+
 html[data-mp-active="true"] #mp-task-preview {
   display: none;
 }
@@ -2317,7 +2421,6 @@ html[data-mp-active="true"] .mp-preview-head > .mp-cover {
   width: auto;
   height: auto;
   border-radius: 0;
-  font-size: 17px;
 }
 
 html[data-mp-active="true"] .mp-preview-in {
@@ -2332,6 +2435,14 @@ html[data-mp-active="true"] #mp-overhaul-dashboard #mp-task-preview h2.mp-previe
   margin: 0 !important;
   font-size: 26px !important;
   line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+html[data-mp-active="true"] .mp-preview-course {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--mp-text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -2476,6 +2587,7 @@ html[data-mp-active="true"] .mp-tasks-heading {
 
 html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-top .mp-search-wrapper {
   flex: 1 1 170px;
+  min-width: 170px; /* narrower than the field would be by itself, or the buttons do not fit beside it on a laptop */
   max-width: 270px;
 }
 
@@ -2600,6 +2712,8 @@ html[data-mp-active="true"] .mp-cover::after {
 }
 
 html[data-mp-active="true"] .mp-cover-label {
+  /* An edge, for where the page is white too. */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   position: relative;
   display: block;
   padding: 0.75em 0.8em 0.6em 1em;
@@ -2612,17 +2726,16 @@ html[data-mp-active="true"] .mp-cover-label {
 
 /* The paper of the covers, for the days of the calendar. Text on it is always the same dark ink. */
 /* covers: written by scripts/covers.mjs, do not edit by hand */
-:where(html[data-mp-active="true"]) [data-colour="0"] { --course: #f26b3a; }
-:where(html[data-mp-active="true"]) [data-colour="1"] { --course: #f6c445; }
-:where(html[data-mp-active="true"]) [data-colour="2"] { --course: #f0a9c4; }
-:where(html[data-mp-active="true"]) [data-colour="3"] { --course: #7cc6e8; }
-:where(html[data-mp-active="true"]) [data-colour="4"] { --course: #b4d058; }
-:where(html[data-mp-active="true"]) [data-colour="5"] { --course: #f2e2c0; }
-:where(html[data-mp-active="true"]) [data-colour="6"] { --course: #4cc4b0; }
-:where(html[data-mp-active="true"]) [data-colour="7"] { --course: #bbabf2; }
+:where(html[data-mp-active="true"]) [data-colour="0"] { --course: var(--bm-ink-0, #f26b3a); --on-course: var(--bm-on-ink-0, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="1"] { --course: var(--bm-ink-1, #f6c445); --on-course: var(--bm-on-ink-1, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="2"] { --course: var(--bm-ink-2, #f0a9c4); --on-course: var(--bm-on-ink-2, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="3"] { --course: var(--bm-ink-3, #7cc6e8); --on-course: var(--bm-on-ink-3, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="4"] { --course: var(--bm-ink-4, #b4d058); --on-course: var(--bm-on-ink-4, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="5"] { --course: var(--bm-ink-5, #f2e2c0); --on-course: var(--bm-on-ink-5, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="6"] { --course: var(--bm-ink-6, #4cc4b0); --on-course: var(--bm-on-ink-6, #12201f); }
+:where(html[data-mp-active="true"]) [data-colour="7"] { --course: var(--bm-ink-7, #bbabf2); --on-course: var(--bm-on-ink-7, #12201f); }
 /* end of covers */
-html[data-mp-active="true"] [data-colour] { --on-course: #12201f; }
-html[data-mp-active="true"] [data-colour="none"] { --course: var(--mp-surface-hover); --on-course: var(--mp-text); }
+:where(html[data-mp-active="true"]) [data-colour="none"] { --course: var(--mp-surface-hover); --on-course: var(--mp-text); }
 
 html[data-mp-active="true"] .mp-task-main {
   flex: 1;
@@ -2676,6 +2789,31 @@ html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-task-side > b {
     max-width: none;
   }
 
+  /* An icon beside the filters. Its name stays for screen readers. */
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-tasks-refresh {
+    width: 44px;
+    padding: 0;
+    margin-left: auto;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-tasks-refresh > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-tasks-refresh > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  html[data-mp-active="true"][data-mp-motion="teljes"]:where([data-mp-look="tankonyv"]) #mp-tasks-refresh:disabled > svg {
+    animation: mp-turn 900ms linear infinite;
+  }
+
   html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-tasks-part a.mp-task-row {
     grid-template-columns: 36px minmax(0, 1fr);
   }
@@ -2696,6 +2834,10 @@ html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-task-side > b {
     gap: 0 6px;
     text-align: left;
   }
+}
+
+@keyframes mp-turn {
+  to { transform: rotate(1turn); }
 }
 
 html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(.mp-task-side > b, .mp-task-state)[data-tone="late"] { color: var(--mp-danger); }
@@ -2721,36 +2863,73 @@ html[data-mp-active="true"] #mp-module-header {
   gap: 12px;
 }
 
-/* The page of a course opens like the book itself: the cover, and beside it the name. */
+/* A course and what is in it open with their book, the same one that stands on the shelf; beside it the name. */
 html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
-  position: relative;
-  overflow: hidden;
-  min-height: 132px;
-  padding: 20px 24px 20px 154px;
+  column-gap: 24px;
+  padding: 18px 24px 0;
   border-radius: var(--mp-radius);
   background: var(--mp-surface);
 }
 
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top > :not(.mp-cover) {
+  margin-bottom: 18px;
+}
+
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-course-hero-name {
+  flex: 1;
+  min-width: 0;
+}
+
 html[data-mp-active="true"] .mp-course-hero-top > .mp-cover {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 130px;
-  height: auto;
-  border-radius: 0;
-  font-size: 14px;
+  align-self: flex-end;
+  width: 104px;
+  height: 137px;
+  border-radius: 3px 7px 0 3px;
 }
 
 @media (max-width: 600px) {
   html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top {
-    padding: 16px 16px 16px 92px;
+    column-gap: 16px;
+    padding: 16px 16px 0;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-top > :not(.mp-cover) {
+    margin-bottom: 16px;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero, #mp-module-header) .mp-course-hero-title {
+    font-size: 27px;
+  }
+
+  /* A long name goes on under the icon */
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-module-header .mp-mod-title-row {
+    display: block;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-module-header .mp-mod-title-row > .mp-act-icon-badge {
+    float: left;
+    height: 28px;
+    margin-right: 8px;
   }
 
   html[data-mp-active="true"] .mp-course-hero-top > .mp-cover {
-    width: 76px;
+    width: 88px;
+    height: 116px;
   }
 
-  html[data-mp-active="true"] .mp-course-hero-top > .mp-cover > .mp-cover-label {
-    display: none;
+  /* With buttons under it the book does not reach the edge of the card, so all its corners are round. */
+  html[data-mp-active="true"] .mp-course-hero-top:has(> .mp-course-hero-tools) > .mp-cover {
+    align-self: center;
+    border-radius: 2px 6px 6px 2px;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-course-hero-tools {
+    flex: 1 0 100%;
+  }
+
+  html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-course-hero-tools > .mp-btn {
+    flex: 1 1 0;
+    padding: 0 8px;
   }
 }
 
@@ -2786,6 +2965,12 @@ html[data-mp-active="true"] .mp-mod-date-pill {
   font-variant-numeric: tabular-nums;
 }
 
+/* Of two dates the second is the end: that is the one to notice */
+html[data-mp-active="true"][data-mp-look="tankonyv"] .mp-mod-date-pill + .mp-mod-date-pill {
+  font-weight: 600;
+  color: var(--mp-text);
+}
+
 html[data-mp-active="true"] .mp-back-link {
   display: inline-flex;
   align-items: center;
@@ -2809,6 +2994,67 @@ html[data-mp-active="true"] .mp-course-hero-title {
   line-height: 1.06;
   color: var(--mp-text);
   min-width: 0;
+}
+
+html[data-mp-active="true"] .mp-course-hero-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-mp-active="true"] .mp-rename {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mp-radius-inner);
+  background: transparent;
+  color: var(--mp-text-muted);
+  cursor: pointer;
+}
+
+html[data-mp-active="true"] .mp-rename:hover {
+  background: var(--mp-hover);
+  color: var(--mp-text);
+}
+
+html[data-mp-active="true"] :is(.mp-rename[hidden], .is-renaming > :not(form)) {
+  display: none;
+}
+
+html[data-mp-active="true"] .mp-rename-form {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 0;
+}
+
+html[data-mp-active="true"] .mp-rename-form > input {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 420px;
+  height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  font: inherit;
+  font-size: 17px;
+}
+
+html[data-mp-active="true"] .mp-rename-form > small {
+  flex-basis: 100%;
+  font-size: 14px;
+  color: var(--mp-text-muted);
 }
 
 html[data-mp-active="true"] .mp-course-controls {
@@ -2853,6 +3099,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.se
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
+}
+
+/* The name of a section starts where the names of its activities do */
+html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active[data-mp-page="course"] .course-section-header .btn.btn-icon.icons-collapse-expand {
+  margin-right: 8px !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section.collapsed .course-section-header,
@@ -3140,6 +3391,13 @@ html[data-mp-active="true"] body.mp-overhaul-active .gradingsummary tbody tr td.
   font-weight: 400 !important;
   background-color: transparent !important;
   padding-left: 0 !important;
+}
+
+/* On a phone the answers need the room more than their labels */
+@media (max-width: 600px) {
+  html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active :is(.submissionstatustable, .gradingsummary) tbody tr :is(th, td.c0) {
+    width: 42% !important;
+  }
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active .submissionstatustable tbody tr td:not(.c0),
@@ -3454,6 +3712,11 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   border: none !important;
 }
 
+/* With its border the player was two pixels wider than its room */
+html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active.path-mod-supervideo :is(#videoWrap, #supervideo_area_embed) {
+  box-sizing: border-box !important;
+}
+
 /* Phones: Google Drive's mobile player stacks two control bars under the picture, which a
    16:9 box cuts off. A square box gives them room (desktop and other players stay 16:9). */
 @media (max-width: 600px) {
@@ -3516,6 +3779,49 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 
 :where(html[data-mp-active="true"]) .mp-btn:active {
   transform: scale(0.97);
+}
+
+/* What changes under the pointer does so softly, Moodle's own lists and links too */
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) :where(.mp-back-link, .mp-btn-primary, .mp-task-row),
+:where(html[data-mp-active="true"][data-mp-look="tankonyv"]) :where(body.mp-overhaul-active) :where(.dropdown-item, .list-group-item-action, .table-hover tr, .page-link, .sectionname a, .btn-secondary, .btn-outline-secondary, .fp-thumbnail, .yui3-datatable-data td, .toggle-sensitive-btn, .nav-link) {
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, opacity 120ms ease-out;
+}
+
+/* Small things are easier to hit than they look: a little of the space around them belongs to them as well,
+   on a touch screen as much as makes them 44 px. */
+:where(html[data-mp-active="true"]) :where(.mp-btn, .mp-chip, .mp-view-btn, .mp-cal-nav-btn, .mp-cal-day-num, .mp-sb-pin, .mp-back-link, .mp-cal-ext-link, #mp-mobile-topbar .mp-brand-left),
+:where(html[data-mp-active="true"]) :where(body.mp-overhaul-active) :where(.sectionname a, .mp-file-pill, li.activity [data-action^="toggle-manual"]) {
+  position: relative;
+}
+:where(html[data-mp-active="true"]) :is(.mp-back-link, .mp-cal-ext-link, .mp-sb-pin)::after,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .sectionname a::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+@media (max-width: 700px), (pointer: coarse) {
+  :where(html[data-mp-active="true"]) :is(.mp-btn, .mp-chip, .mp-view-btn, .mp-cal-nav-btn, .mp-cal-day-num, #mp-mobile-topbar .mp-brand-left)::after,
+  :where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.mp-file-pill, li.activity [data-action^="toggle-manual"])::after {
+    content: "";
+    position: absolute;
+    inset: -4px -3px;
+  }
+  :where(html[data-mp-active="true"]) .mp-cal-day-num::after,
+  :where(html[data-mp-active="true"]) body.mp-overhaul-active li.activity [data-action^="toggle-manual"]::after {
+    inset: -8px;
+  }
+  :where(html[data-mp-active="true"]) :where(body.mp-overhaul-active) :where(.secondary-navigation .nav-link) {
+    position: relative;
+  }
+  :where(html[data-mp-active="true"]) body.mp-overhaul-active .secondary-navigation .nav-link:not(.dropdown-toggle)::before {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+  :where(html[data-mp-active="true"]) :is(.mp-back-link, .mp-cal-ext-link, .mp-sb-pin, #mp-mobile-topbar .mp-brand-left)::after,
+  :where(html[data-mp-active="true"]) body.mp-overhaul-active .sectionname a::after {
+    inset: -12px -6px;
+  }
 }
 
 :where(html[data-mp-active="true"]) .mp-btn:disabled {
@@ -3694,7 +4000,36 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
   font-weight: 500;
 }
 
-/* ---- Moodle 5+ split login: hero image panel + form column ---- */
+/* Four closed schoolbooks stand on the card with the form */
+html[data-mp-active="true"] #mp-login-shelf {
+  display: none;
+}
+html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active[data-mp-page="login"] :has(> #mp-login-shelf) {
+  position: relative;
+  margin-top: 66px !important;
+}
+html[data-mp-active="true"][data-mp-look="tankonyv"] #mp-login-shelf {
+  position: absolute;
+  bottom: 100%;
+  left: 22px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+html[data-mp-active="true"] #mp-login-shelf > .mp-cover {
+  width: 48px;
+  height: 63px;
+  border-radius: 2px 5px 0 2px;
+}
+
+/* ---- Moodle 5.2+ split login: only the form, without the stock picture beside it ---- */
+/* Until content.js has dressed the page (loader.js sets this where BetterMoodle is on) */
+html[data-mp-login] .login-layout-left {
+  display: none !important;
+}
+html[data-mp-login] .login-layout-right {
+  width: 100% !important;
+}
 :where(html[data-mp-active="true"]):has(> body.mp-overhaul-active) {
   background-color: var(--mp-bg);
 }
@@ -3705,30 +4040,46 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] #page-content {
   display: flex !important;
-  flex-wrap: nowrap !important;
+  flex-flow: column nowrap !important;
   align-items: stretch !important;
   justify-content: flex-start !important;
   min-height: 100vh !important;
   margin: 0 !important;
   padding: 0 !important;
 }
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] .login-layout-left:has(.login-layout-stats) {
+  display: none !important;
+}
+/* Without Moodle's numbers the text is the school's own, perhaps how to sign in: it stays, under the form. */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] .login-layout-left {
-  flex: 0 0 auto !important;
-  width: calc(50% - 32px) !important;
-  height: calc(100vh - 32px) !important;
-  margin: 16px !important;
-  top: 16px !important;
+  order: 1;
+  position: static !important;
+  width: 100% !important;
+  max-width: 448px !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  padding: 0 24px 32px !important;
+  background: none !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] .login-layout-left::after {
+  content: none !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] .login-layout-left-content {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 18px 28px !important;
   border-radius: var(--mp-radius) !important;
-  border: 1px solid var(--mp-border) !important;
-  overflow: hidden !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] #region-main.login-layout-right,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"][data-mp-login-layout="split"] .login-layout-right {
-  flex: 1 1 0 !important;
+  flex: 1 0 auto !important;
   width: auto !important;
   max-width: none !important;
   min-width: 0 !important;
-  min-height: 100vh !important;
+  min-height: 0 !important;
   margin: 0 !important;
   padding: 72px 24px 32px !important;
   display: flex !important;
@@ -3905,4 +4256,289 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 :where(html[data-mp-active="true"]) .mp-hidden,
 html[data-mp-active="true"] body.mp-overhaul-active li.mp-filtered-out {
   display: none !important;
+}
+
+/* ==========================================================================
+   What the settings switch on and off
+   ========================================================================== */
+:where(html[data-mp-active="true"]) .mp-brand-logo[data-icon] {
+  display: grid;
+}
+
+:where(html[data-mp-active="true"][data-mp-no-sidebar-covers]) .mp-sb-course-link > .mp-cover,
+html[data-mp-active="true"][data-mp-no-buttons] .mp-activity-actions,
+html[data-mp-active="true"][data-mp-no-preview] #mp-task-preview {
+  display: none !important;
+}
+
+html[data-mp-active="true"][data-mp-no-preview] .mp-tasks-columns {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-mp-active="true"] .mp-dash-layout[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-mp-active="true"][data-mp-width="szeles"] body.mp-overhaul-active #topofscroll {
+  max-width: 1180px !important;
+  margin-inline: auto !important;
+}
+
+html[data-mp-active="true"][data-mp-width="olvaso"] body.mp-overhaul-active #topofscroll {
+  max-width: 900px !important;
+  margin-inline: auto !important;
+}
+
+html[data-mp-active="true"][data-mp-spacing="laza"] body.mp-overhaul-active :is(.no-overflow, .activity-description, .post-content-container, .box.generalbox, .mp-preview-text) :is(p, li, td, dd) {
+  line-height: 1.85 !important;
+}
+
+html[data-mp-active="true"][data-mp-underline] body.mp-overhaul-active #region-main a:not(.btn, .mp-btn, .mp-shelf-book, .mp-cal-event-pill) :is(span, b):only-child,
+html[data-mp-active="true"][data-mp-underline] body.mp-overhaul-active #region-main a:not(.btn, .mp-btn, .mp-shelf-book, .mp-cal-event-pill, .mp-task-row) {
+  text-decoration: underline !important;
+  text-underline-offset: 0.15em;
+}
+
+html[data-mp-active="true"][data-mp-strong-focus] body.mp-overhaul-active *:focus-visible {
+  outline: 4px solid var(--mp-accent) !important;
+  outline-offset: 3px !important;
+}
+
+/* --------------------------------------------------------------------------
+   Bookshelf on the dashboard
+   -------------------------------------------------------------------------- */
+html[data-mp-active="true"] .mp-shelf {
+  position: relative;
+  margin: 0 0 28px;
+}
+
+/* The board the books stand on */
+html[data-mp-active="true"] .mp-shelf::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--mp-surface-hover);
+  box-shadow: 0 1px 0 var(--mp-border-strong);
+}
+
+html[data-mp-active="true"] .mp-shelf-row {
+  display: flex;
+  gap: 14px;
+  /* Room for the bookmarks above the books: the row scrolls, so what sticks out would be cut off. */
+  margin-top: -20px;
+  padding: 34px 14px 7px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+html[data-mp-active="true"] a.mp-shelf-book {
+  position: relative;
+  flex: none;
+  display: block;
+  transform-origin: bottom left;
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+html[data-mp-active="true"] a.mp-shelf-book:is(:hover, :focus-visible) {
+  text-decoration: none;
+  transform: translateY(-9px) rotate(-1.5deg);
+}
+
+/* The books are put on the shelf one after the other: each leans on the last and stands up. */
+@keyframes mp-book-arrives {
+  from { opacity: 0; transform: translateX(54px) rotate(11deg); }
+  60% { opacity: 1; }
+}
+
+html[data-mp-active="true"] .is-arriving a.mp-shelf-book {
+  transform-origin: bottom right;
+  animation: mp-book-arrives 440ms cubic-bezier(0.25, 0.8, 0.35, 1) calc(140ms + var(--i, 0) * 60ms) backwards;
+}
+
+/* A book opens under the pointer: the cover turns on its spine and shows the first page. */
+html[data-mp-active="true"][data-mp-motion="teljes"][data-mp-open-books] a.mp-shelf-book::before {
+  content: "";
+  position: absolute;
+  inset: 3px 3px 0 5px;
+  border-radius: 1px 5px 0 1px;
+  background:
+    linear-gradient(90deg, rgba(60, 40, 20, 0.28), transparent 22px),
+    linear-gradient(90deg, transparent 22px, rgba(222, 92, 92, 0.6) 22px 23px, transparent 23px),
+    linear-gradient(transparent 12px, rgba(70, 110, 170, 0.36) 12px 13px) 0 14px / 100% 13px,
+    #fffdf6;
+}
+
+html[data-mp-active="true"][data-mp-motion="teljes"][data-mp-open-books] a.mp-shelf-book > .mp-cover {
+  transform-origin: 0 100%;
+  transform: perspective(620px) rotateY(0deg);
+  transition: transform 340ms cubic-bezier(0.25, 0.9, 0.35, 1);
+}
+
+html[data-mp-active="true"][data-mp-motion="teljes"][data-mp-open-books] a.mp-shelf-book:is(:hover, :focus-visible) {
+  transform: none;
+}
+
+html[data-mp-active="true"][data-mp-motion="teljes"][data-mp-open-books] a.mp-shelf-book:is(:hover, :focus-visible) > .mp-cover {
+  transform: perspective(620px) rotateY(-46deg);
+}
+
+html[data-mp-active="true"] .mp-shelf-book > .mp-cover {
+  width: 104px;
+  height: 137px;
+  border-radius: 3px 7px 0 3px;
+}
+
+html[data-mp-active="true"] .mp-shelf-book .mp-cover-label {
+  display: -webkit-box;
+  max-height: 4.6em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+}
+
+/* Courses with the same picture, or a later version: said once under the shelf, until it is done or the user leaves it */
+html[data-mp-active="true"] .mp-same {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 0 0 24px;
+  padding: 12px 14px;
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
+}
+
+html[data-mp-active="true"] .mp-same-books {
+  display: flex;
+  flex: none;
+}
+
+html[data-mp-active="true"] .mp-same-books > .mp-cover {
+  width: 34px;
+  height: 45px;
+  box-shadow: 0 0 0 2px var(--mp-surface);
+}
+
+html[data-mp-active="true"] .mp-same-books > .mp-cover + .mp-cover {
+  margin-left: -9px;
+}
+
+html[data-mp-active="true"] .mp-same > p {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-mp-active="true"] .mp-same b {
+  font-weight: 600;
+}
+
+html[data-mp-active="true"] .mp-same-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-mp-active="true"] .mp-same .is-quiet {
+  border-color: transparent;
+}
+
+/* On a phone part of the next book shows, so that the row is seen to go on */
+@media (max-width: 600px) {
+  html[data-mp-active="true"] .mp-shelf-row {
+    gap: 12px;
+  }
+
+  html[data-mp-active="true"] .mp-shelf-book > .mp-cover {
+    width: 88px;
+    height: 116px;
+  }
+
+  html[data-mp-active="true"] .mp-shelf-book .mp-cover-label {
+    font-size: 12px;
+  }
+}
+
+/* A bookmark with the number of open tasks */
+html[data-mp-active="true"] .mp-shelf-mark {
+  position: absolute;
+  top: -19px;
+  right: 9px;
+  min-width: 22px;
+  padding: 4px 5px 9px;
+  background: var(--mp-accent-fill);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* It comes up from between the pages when the tasks arrive after the books. */
+@keyframes mp-mark-rises {
+  from { opacity: 0; transform: translateY(16px); }
+}
+html[data-mp-active="true"][data-mp-motion="teljes"] .mp-shelf-mark.is-new {
+  animation: mp-mark-rises 380ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   Answers to what the user did (content/moves.js, BetterMoodleThemes.reveal)
+   -------------------------------------------------------------------------- */
+/* A new theme spreads over the page; the browser's own cross-fade would only blur it. */
+html[data-mp-active="true"]::view-transition-old(root),
+html[data-mp-active="true"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* "Kész" comes down like a teacher's stamp */
+@keyframes mp-stamp {
+  from { opacity: 0; transform: scale(1.7) rotate(-9deg); }
+  55% { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+}
+
+html[data-mp-active="true"] .mp-just-done [data-toggletype="manual:undo"] {
+  animation: mp-stamp 380ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Less motion, when the settings or the system ask for it (BetterMoodleState.motionOf)
+   -------------------------------------------------------------------------- */
+html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *,
+html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *::before,
+html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html[data-mp-active="true"]:is([data-mp-motion="keves"], [data-mp-motion="nincs"]) a.mp-shelf-book:is(:hover, :focus-visible) {
+  transform: none;
+}
+
+/* ==========================================================================
+   Plugins: only where their cards stand; the cards are styled in core/plugin-host.js
+   ========================================================================== */
+html[data-mp-active="true"] .mp-plugins {
+  display: block;
+  margin: 0 0 24px;
+}
+
+html[data-mp-active="true"] .mp-plugins[hidden] {
+  display: none;
+}
+
+html[data-mp-active="true"] #mp-plugins-sidebar {
+  margin: 8px 12px;
+}
+
+html[data-mp-active="true"] #mp-plugins-menu {
+  margin: 0;
 }

@@ -38,7 +38,14 @@ data class Section(val id: Long, val name: String, val summary: String, val modu
 
 data class GradeItem(val name: String, val grade: String, val range: String, val percentage: String, val feedback: String, val isTotal: Boolean)
 
-data class Notification(val id: Long, val subject: String, val text: String, val time: Long, val read: Boolean, val url: String?)
+/** [type] is Moodle's name for the kind, such as "assign_due_soon". */
+data class Notification(val id: Long, val subject: String, val text: String, val time: Long, val read: Boolean, val url: String?, val type: String = "")
+
+/** A conversation in Moodle's messages, with the number and the text of its [last] message. */
+data class Talk(val id: Long, val name: String, val unread: Int, val muted: Boolean, val last: Long, val from: Long, val text: String, val time: Long)
+
+/** An activity that was changed. The [key] is another one after every change. */
+data class Change(val cmid: Long, val key: String)
 
 data class Discussion(
     val id: Long, val name: String, val author: String, val message: String, val modified: Long,
@@ -76,6 +83,11 @@ object Parse {
             endDate = it.optLong("enddate"), lastAccess = it.optLong("lastaccess"), favourite = it.flag("isfavourite"),
         )
     }.sortedWith(compareByDescending<Course> { it.favourite }.thenByDescending { it.lastAccess })
+
+    /** The teachers by name, each with the numbers of their courses. */
+    fun people(data: Any): Map<String, List<Long>> = data.obj().optJSONArray("courses").objects()
+        .flatMap { course -> course.optJSONArray("contacts").objects().map { it.plain("fullname") to course.optLong("id") } }
+        .filter { it.first.isNotEmpty() }.groupBy({ it.first }, { it.second })
 
     private fun event(e: JSONObject): Event {
         val course = e.optJSONObject("course")
@@ -139,7 +151,7 @@ object Parse {
             val type = it.optString("itemtype")
             val total = type == "course" || type == "category"
             GradeItem(
-                name = it.plain("itemname").ifEmpty { if (type == "course") "Kurzus összesen" else "Kategória összesen" },
+                name = it.plain("itemname").ifEmpty { if (type == "course") tr("Kurzus összesen") else tr("Kategória összesen") },
                 grade = it.plain("gradeformatted"), range = it.plain("rangeformatted"),
                 percentage = it.plain("percentageformatted"), feedback = it.plain("feedback"), isTotal = total,
             )
@@ -149,9 +161,20 @@ object Parse {
         Notification(
             id = it.optLong("id"), subject = it.plain("subject"),
             text = Html.toText(it.text("fullmessagehtml") ?: it.text("text") ?: it.text("smallmessage")),
-            time = it.optLong("timecreated"), read = it.flag("read"), url = it.text("contexturl"),
+            time = it.optLong("timecreated"), read = it.flag("read"), url = it.text("contexturl"), type = it.text("eventtype").orEmpty(),
         )
     }
+
+    fun talks(data: Any): List<Talk> = data.obj().optJSONArray("conversations").objects().mapNotNull { c ->
+        val last = c.optJSONArray("messages").objects().maxByOrNull { it.optLong("id") } ?: return@mapNotNull null
+        Talk(
+            id = c.optLong("id"), name = c.plain("name").ifEmpty { Html.toText(c.optJSONArray("members").objects().firstOrNull()?.text("fullname")) },
+            unread = c.optInt("unreadcount"), muted = c.flag("ismuted"), last = last.optLong("id"), from = last.optLong("useridfrom"), text = last.plain("text"), time = last.optLong("timecreated"),
+        )
+    }
+
+    fun changes(data: Any): List<Change> = data.obj().optJSONArray("instances").objects().filter { it.optString("contextlevel") == "module" }
+        .map { Change(it.optLong("id"), "${it.optLong("id")} ${it.opt("updates").toString().hashCode()}") }
 
     fun discussions(data: Any): List<Discussion> = data.obj().optJSONArray("discussions").objects().map {
         Discussion(

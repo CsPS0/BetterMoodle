@@ -6,17 +6,89 @@ Each release's section below is also used as its GitHub release notes (`release.
 
 ### What's new
 
+**BetterMoodle speaks English and German too.** The extension, the web app, the Android app and the website, all in Hungarian, English and German.
+
+- At first it follows the language of your browser or phone. If yours is another one, you get English.
+- You can choose it yourself under **Nyelv (Language)**: in the extension's settings window, under **Megjelenés** in the web app, and under **Profil → Beállítások** or on the sign-in screen in the app.
+- If you already use BetterMoodle, it stays Hungarian until you change it.
+- What Moodle and your teachers write is not translated. Moodle has its own language setting; the extension links to it.
+
+**Shorter names.** Courses, teachers and anything else with a long name can have a short one: "Matematika 11.B 2025/2026 (1. félév)" becomes "Matek". In the extension, the web app and the Android app.
+
+- Press the pencil beside the title on a course's page, or open **Nevek** in the settings. There you find all your courses, and your teachers as Moodle lists them. Under **Bármi más** you can shorten any other text.
+- The short name is shown everywhere: in the menu, on the books on the shelf, in the calendar, in **Feladatok**, in forums and in notifications. The search finds both names.
+- Only you see it. In Moodle nothing changes, the picture on the cover stays, and downloaded files keep their names. Leave the field empty and the original is back.
+- The names stay in that browser or on that phone. A shared look never has them in it. A full backup from the extension does, and the web app and the Android app read that too.
+
+**A welcome page for new users.** It opens when the extension is installed. It asks for your language, the address of your school's Moodle, a theme and pictures for the covers, and then shows where everything is and what it does. You can open it again under **Nyelv (Language) → Bemutató**.
+
+**Moodle's notifications, and you can delete them.** In the extension they had gone missing: BetterMoodle hid Moodle's own bell.
+
+- Extension: a bell beside **Testreszabás**, with the number of unread ones. It is also in the menu, in the popup, in the side panel and in the quick search. Web app: a bell at the top. Android app: the bell on **Kezdőlap**, as before.
+- You can delete one or all of them, and undo it. Moodle has no way for an app to delete a notification, so BetterMoodle marks it as read in Moodle and takes it off your list in that browser or on that phone. Moodle clears old ones away itself.
+
+**Your phone tells you.** The Android app can send notifications, also while it is closed: before a deadline, about new and moved deadlines, results, new course material, messages, everything that Moodle shows behind its bell, and new versions of the app.
+
+- It is off at first. The app offers it once on **Kezdőlap**; later you find it under **Profil → Beállítások → Értesítések**. Each kind has its own switch, and you choose how long before a deadline you hear about it.
+- Tapping one opens the task, the course or the message. What you have handed in is not mentioned, and what you have seen in the app disappears from the phone's list.
+- Your phone asks your school's Moodle about every 15 minutes, straight from the phone. Android decides the exact moment to save battery, so a notification can be late. There is no BetterMoodle server that would see them.
+
+**BetterMoodle says when there is a new version.** The app and the extension ask GitHub once a day for the number of the latest one, and send nothing about you. You see it on the first page, with **Most nem** if you do not want it now. In the extension **Névjegy** leads you through the update and starts the new version with one button, so your settings stay. You can switch the question off.
+
 **A new look: every course is a school textbook.** The same in the app, the extension, the web app and on the website.
 
-- Every course has its own illustrated cover. The picture follows the subject: a set square for maths, a quill for literature, a router for networks. You see the same cover on **Kezdőlap**, in the calendar, in **Feladatok**, on the course's page and in the popup.
+- Every course has its own illustrated cover. The picture follows the subject: a set square for maths, a quill for literature, a router for networks. There are 54 subjects, among them frontend, backend, containers, databases, Python, Java, cybersecurity, robotics, cooking, law, fashion and farming. You see the same cover on **Kezdőlap**, in the calendar, in **Feladatok**, on the course's page and in the popup.
 - In the app and the web app the courses stand on a shelf at the top of **Kezdőlap**, each with the number of its open deadlines.
+- In the extension the covers are in the menu, each with the number of open tasks in that course (on Moodle 5.1 or newer; on older versions after you open **Feladatok**). If you also want them on a shelf above the calendar on **Irányítópult**, switch on **Könyvespolc** under **Elrendezés**.
 - Deadlines are plain rows: what and which course on the left, the day and the time on the right. Overdue ones say how many days ago they were due.
-- The side menu and the top of the screens are dark green, in every theme but **Catppuccin**, which keeps its own colours. Buttons are yellow on the dark themes and green on **Világos**.
+- The colours are the ones BetterMoodle started with: black or white with blue buttons, black with green on **Fekete (OLED)**, and **Catppuccin**. The covers are what stands out.
 - New typeface: Gabarito, bundled, so nothing is loaded from another server.
-- The look BetterMoodle started with is still there: choose **Eredeti** under **Fejlesztői beállítások**. In the app that is under **Profil**, in the extension on the settings page, in the web app under **Megjelenés**.
+- The look BetterMoodle started with is still there: choose **Eredeti** under **Fejlesztői beállítások**. In the app that is under **Profil**, in the extension in **Testreszabás**, in the web app under **Megjelenés**.
 - The timetable look of 1.3.0 is gone.
 
-**Fixed:** on a page with a video or a file, the popup and the side panel stayed half empty. The names there, and the names of saved videos, no longer end in an extra "Fájl".
+**New settings.** **Testreszabás** opens a window in the middle of the page, with chapters on the left and a search box. Nearly every part of BetterMoodle can be switched on or off there, changes show at once, and the eye button hides the window while you look at the page.
+
+- **18 themes** instead of four, among them **Iskolai tábla**, **Tinta**, **Neon**, **Papír**, **Menta** and **Nagy kontraszt**. You can use one by day and another at night.
+- **Make your own theme.** Pick five colours; BetterMoodle works out the rest and tells you if a text would be hard to read.
+- **Other pictures on the covers:** besides the school subjects there are animals, space, and plain shapes. Each can be drawn in 11 styles, from comic to blackboard, blueprint, neon and pixels, in ten colour sets.
+- A single course can have another picture, colour or name, or be hidden.
+- **Two courses with the same picture?** BetterMoodle tells you above your deadlines, and **Lecserélem** lets you choose another one; pictures that are already on a course of yours are pale there. **Maradjon így** hides the message for good. It only comes back when another course gets that picture too.
+- **Backgrounds:** squared or lined paper, dots, confetti, or your own picture.
+- **15 icons** for the browser's toolbar and for the app on your phone. The one you choose is also on the browser tab of your Moodle, in place of the school's icon; you can switch that off under **Ikonok**.
+- Font, size, spacing, corner rounding, larger contrast, your own shortcuts, and a backup in one file.
+
+**Share how it looks.** A theme, a cover pack or your whole look becomes a code. Whoever pastes it into the extension, the web app or the Android app sees the same. You can also try the themes and covers on the website and copy the code from there.
+
+**Plugins (Kiegészítők): things Moodle cannot do.** Fourteen come with the extension. All are off at first except **Gyorskereső**, which opens with Ctrl + K and takes you to any course, task or single setting.
+
+- **Saját teendők**, **Heti óráim**, **Fókuszidő**, **Háttérzaj**, **Kurzusjegyzetek**, **Tanulókártyák**, **Átlagszámító**, **Visszaszámláló** and **Tanulási sorozat** for studying.
+- **Határidő-emlékeztető** warns you before a deadline, **Naptárba küldés** takes your deadlines to your phone's calendar, **Kurzusletöltő** saves every file of a course into folders, and **Olvasómód** makes long pages easy to read, also aloud.
+- Anyone can write a plugin and send it as a code. You see what it may look at before you switch it on, and it cannot reach anything else.
+- What you write in a plugin stays in your browser, and plugins only run on your own Moodle: any other site has to be allowed first.
+
+**No more stock picture on the sign-in page.** Since version 5.2 Moodle fills half of that page with a picture and its own user numbers. With BetterMoodle only the form is there, in the middle. If your school wrote something there itself, you find it under the form.
+
+**The old Moodle no longer flashes up while a page loads.** You see a small animation with a loading bar instead; there are five to choose from. BetterMoodle also moves more: a new theme spreads from where you clicked, a finished item gets a stamp, and a paper plane flies off when you hand something in. If your computer is set to show fewer animations, BetterMoodle follows it; **Testreszabás → Mozgás → Mind** turns them on anyway.
+
+**Easier on a phone and with the keyboard.**
+
+- The menu on Moodle pages closes with its new X, with Esc, or with a tap beside it. The grades table can be scrolled sideways.
+- On a narrow screen the deadlines come first on **Irányítópult**, before the calendar, and plugins with a panel are listed in the menu instead of covering the edge of the page.
+- The tabs of a course say what they are, not only show an icon; on a phone the open one does. You can still choose icons only under **Elrendezés**.
+- Course, assignment and grades pages show the whole book at the top, without the name on it, because the title stands beside it. Only the books on the shelf have their names on them.
+- On a computer **Feladatok** opens with the task that is due next, so the preview is not empty. Moodle counts that task as viewed; if you do not want this, switch off **Előnézet a lista mellett** under **Tananyagok és feladatok**.
+- On a phone the refresh button of **Feladatok** is an icon beside the filters.
+- When a video cannot be downloaded, the window tells you what to do and has an **Újra** button. Before, some errors could only be closed.
+- In the web app overdue tasks have their own group, **Lejárt**.
+- Small buttons, links and calendar days are easier to hit. The search fields show clearly when you are typing in them.
+- The red of overdue tasks is darker on the light theme, so it is easier to read.
+- In light mode the website and the web app have a white logo instead of the black one.
+- The website has a privacy page, a page for wrong addresses, and a picture and description when you send its link to somebody. Search engines and AI assistants find a list of its pages and a plain text version.
+- The website has a menu on phones. Both the website and the web app have a link for the keyboard that jumps straight to the content.
+
+**In the Android app,** all this is under **Profil → Beállítások**, except the plugins, the fonts and the backgrounds. You can also choose which page the app opens with, what **Kezdőlap** shows, and to download only on Wi-Fi. Here too the books arrive on the shelf when the app opens, and a new theme spreads from your finger.
+
+**Fixed:** on a page with a video or a file, the popup and the side panel stayed half empty. The names there, and the names of saved videos, no longer end in an extra "Fájl". Covers in the pixel style no longer have thin lines across them. In the Android app a task's page now counts the days since the deadline the same way as the list.
 
 ## 1.3.0
 
@@ -65,7 +137,7 @@ Each release's section below is also used as its GitHub release notes (`release.
 
 - **The extension's new look** was checked on a simulated Moodle, not on every page of a real one.
 - **Feladatok lists assignments only**, not quizzes or other activities.
-- **Feladatok in the browser** was tested on one school's Moodle (5.1 or later) and against a simulated 5.1 and 4.5; the preview only against a simulated one so far. Looking at a preview counts as viewing the assignment in Moodle. On older versions it reads Moodle's own list of each course, which Moodle counts as a visit to that course.
+- **Feladatok in the browser** was tested on one school's Moodle (5.1 or later) and against a simulated 5.1 and 4.5; the preview only against a simulated one so far. Showing a preview counts as viewing the assignment in Moodle, also for the task that opens by itself. On older versions it reads Moodle's own list of each course, which Moodle counts as a visit to that course.
 - **Android app testing so far:** one phone (Samsung Galaxy A52s, Android 14) against one school's Moodle. Handing in an assignment has only been tested against a simulated Moodle.
 - **Drive download testing so far:** one real video with downloading turned off, saved in Brave at 720p with sound. Joining separate picture and sound has only been tested against a simulated Drive. The download may stop working when Google changes its player.
 - **Updating the Android app still needs an uninstall**, which also deletes the remembered sign-in: each APK is signed with a different, temporary key.

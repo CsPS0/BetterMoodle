@@ -30,7 +30,12 @@
     "storage",
     "downloads",
     "sidePanel",
-    "activeTab"
+    "activeTab",
+    "scripting",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "*://*/*"
@@ -40,13 +45,29 @@
       "matches": [
         "*://*/*"
       ],
+      "js": [
+        "content/loader.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*/*"
+      ],
       "css": [
         "content/content.css",
         "content/eredeti.css"
       ],
       "js": [
+        "core/i18n.js",
+        "core/words.js",
+        "core/state.js",
+        "core/ui.js",
+        "core/themes.js",
+        "core/names.js",
         "content/covers.js",
         "content/tasks.js",
+        "content/moves.js",
         "content/content.js"
       ],
       "run_at": "document_end"
@@ -81,7 +102,23 @@
       "matches": [
         "*://*/*"
       ]
+    },
+    {
+      "resources": [
+        "plugins/sandbox.html"
+      ],
+      "matches": [
+        "*://*/*"
+      ]
     }
   ],
+  "sandbox": {
+    "pages": [
+      "plugins/sandbox.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self'; worker-src blob:"
+  },
   "minimum_chrome_version": "114"
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/covers.mjs from extension/core/ui.js. Do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:translateX="20.72"
+        android:translateY="20.72">
+        <path android:pathData="M25 34h11v11h-11zM25 45h11v11h-11zM25 56h11v11h-11zM25 67h11v11h-11zM25 78h11v11h-11zM36 45h11v11h-11zM47 56h11v11h-11zM58 45h11v11h-11zM69 34h11v11h-11zM69 45h11v11h-11zM69 56h11v11h-11zM69 67h11v11h-11zM69 78h11v11h-11z" android:fillColor="#5ad1a4" />
+        <path android:pathData="M86 34h11v11h-11zM97 34h11v11h-11zM108 34h11v11h-11zM97 23h11v11h-11zM97 45h11v11h-11z" android:fillColor="#ffd84d" />
+        <path android:pathData="M25 100h11v11h-11zM36 100h11v11h-11zM47 100h11v11h-11zM58 100h11v11h-11zM69 100h11v11h-11zM80 100h11v11h-11zM91 100h11v11h-11z" android:fillColor="#ff6f91" />
+    </group>
+</vector>

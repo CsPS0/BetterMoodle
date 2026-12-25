@@ -4,6 +4,7 @@
 //   node scripts/package.mjs                    -> dist/BetterMoodle.zip (+ versioned copy)
 //   node scripts/package.mjs --version 1.2.3    -> stamps 1.2.3 into the packaged manifest.json
 //   node scripts/package.mjs --target firefox   -> dist/BetterMoodle-firefox.zip (+ versioned copy)
+//   node scripts/package.mjs --target store     -> dist/BetterMoodle-store.zip (+ versioned copy)
 //
 // The release workflow passes the git tag (v1.2.3 -> 1.2.3), so the tag is the single
 // source of the release version; the manifest in the repo is only the local default.
@@ -12,8 +13,14 @@
 //
 // Firefox build: the repo manifest is the Chrome one. For Firefox the packager rewrites it:
 // background.service_worker -> background.scripts (Firefox has no extension service workers),
-// side_panel -> sidebar_action, no "sidePanel" permission, plus a Gecko add-on id. Files sit
+// side_panel -> sidebar_action, no "sidePanel" permission, no sandboxed page (Firefox has none, so
+// plugins from other people do not run there), plus a Gecko add-on id. Files sit
 // at the ZIP root (no folder), which is the layout Firefox and addons.mozilla.org expect.
+//
+// Store build: for the Chrome Web Store (docs/store.md). The same files as for Chrome, at the ZIP root,
+// without the README, which is about installing by hand, and without "activeTab": the access to every site
+// already covers it, and the store turns down permissions that are not needed. It has the description in
+// every language, because the store lets a listing be written only in the languages that the package has.
 
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -28,10 +35,12 @@ const DIST = join(ROOT, 'dist');
 const manifest = JSON.parse(readFileSync(join(EXT, 'manifest.json'), 'utf8'));
 const targetArg = process.argv.indexOf('--target');
 const target = targetArg > -1 ? process.argv[targetArg + 1] : 'chrome';
-if (!['chrome', 'firefox'].includes(target)) {
-  console.error(`Invalid target "${target}" (expected chrome or firefox)`);
+if (!['chrome', 'firefox', 'store'].includes(target)) {
+  console.error(`Invalid target "${target}" (expected chrome, firefox or store)`);
   process.exit(1);
 }
+// What background.js loads with importScripts() in Chrome
+const IMPORTED = [...readFileSync(join(EXT, manifest.background.service_worker), 'utf8').match(/importScripts\(([^)]*)\)/)[1].matchAll(/'([^']+)'/g)].map(([, file]) => file);
 const GECKO_ID = 'bettermoodle@csps0.github.io';
 const versionArg = process.argv.indexOf('--version');
 const version = String(versionArg > -1 ? process.argv[versionArg + 1] || '' : manifest.version).replace(/^v/, '');
@@ -40,14 +49,22 @@ if (!/^\d+(\.\d+){0,3}$/.test(version)) {
   process.exit(1);
 }
 
+const ABOUT = {
+  en: manifest.description,
+  hu: 'Minden kurzusod feladatai egy listában, új kinézet, videó- és fájlletöltés bármelyik Moodle-oldalon.',
+  de: 'Die Aufgaben aller Kurse in einer Liste, ein neues Aussehen und Downloads von Videos und Dateien für jedes Moodle.'
+};
+
 function packagedManifest() {
   if (target === 'chrome') return { ...manifest, version };
-  const { side_panel: sidePanel, background, minimum_chrome_version: _chrome, ...rest } = manifest;
+  if (target === 'store') return { ...manifest, version, description: '__MSG_about__', default_locale: 'en', permissions: manifest.permissions.filter((p) => p !== 'activeTab') };
+  const { side_panel: sidePanel, background, minimum_chrome_version: _chrome, sandbox, content_security_policy: _csp, ...rest } = manifest;
   return {
     ...rest,
     version,
     permissions: (manifest.permissions || []).filter((p) => p !== 'sidePanel'),
-    background: { scripts: [background.service_worker] },
+    web_accessible_resources: manifest.web_accessible_resources.filter((r) => !r.resources.some((file) => sandbox.pages.includes(file))),
+    background: { scripts: [...IMPORTED, background.service_worker] },
     sidebar_action: {
       default_panel: sidePanel.default_path,
       default_title: manifest.name,
@@ -60,7 +77,7 @@ function packagedManifest() {
   };
 }
 
-const PREFIX = target === 'firefox' ? '' : 'BetterMoodle/';
+const PREFIX = target === 'chrome' ? 'BetterMoodle/' : '';
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -72,9 +89,12 @@ function walk(dir) {
 const entries = [
   ...walk(EXT).map((p) => ({ src: p, name: `${PREFIX}${relative(EXT, p).replace(/\\/g, '/')}` })),
   { src: join(ROOT, 'LICENSE'), name: `${PREFIX}LICENSE` },
-  { src: join(ROOT, 'README.md'), name: `${PREFIX}README.md` }
+  ...(target === 'store'
+    ? Object.entries(ABOUT).map(([language, message]) => ({ text: JSON.stringify({ about: { message } }, null, 2), name: `_locales/${language}/messages.json` }))
+    : [{ src: join(ROOT, 'README.md'), name: `${PREFIX}README.md` }])
 ]
   .filter((e) => !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(e.name))
+  .filter((e) => target !== 'firefox' || !/^plugins\/sandbox\./.test(e.name))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 // --- minimal ZIP writer (deflate, fixed timestamp => byte-identical builds) ---
@@ -94,11 +114,11 @@ const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1; // 2026-01-01
 const locals = [];
 const centrals = [];
 let offset = 0;
-for (const { src, name } of entries) {
+for (const { src, name, text } of entries) {
   const data = name === `${PREFIX}manifest.json`
     ? Buffer.from(`${JSON.stringify(packagedManifest(), null, 2)}
 `, 'utf8')
-    : readFileSync(src);
+    : text ? Buffer.from(text, 'utf8') : readFileSync(src);
   const deflated = deflateRawSync(data, { level: 9 });
   const useDeflate = deflated.length < data.length;
   const body = useDeflate ? deflated : data;
@@ -147,7 +167,7 @@ const zip = Buffer.concat([...locals, centralBuf, end]);
 
 mkdirSync(DIST, { recursive: true });
 const sha = createHash('sha256').update(zip).digest('hex');
-const base = target === 'firefox' ? 'BetterMoodle-firefox' : 'BetterMoodle';
+const base = target === 'chrome' ? 'BetterMoodle' : `BetterMoodle-${target}`;
 const outputs = [`${base}.zip`, `${base}-v${version}.zip`];
 for (const name of outputs) {
   writeFileSync(join(DIST, name), zip);

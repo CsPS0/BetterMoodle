@@ -20,7 +20,6 @@ CCNA 1 (2026/27)	halozat
 Programozási nyelvek	informatika
 Digitális kultúra	informatika
 IT alapok	informatika
-Adatbázis-kezelés	informatika
 Asztali alkalmazások fejlesztése	informatika
 Vizuális programozás	informatika
 Physical Education	testneveles
@@ -28,7 +27,7 @@ Physics	fizika
 Fizika labor	fizika
 Kémia	kemia
 Természettudomány	biologia
-Mezőgazdasági ismeretek	biologia
+Mezőgazdasági ismeretek	mezogazd
 Elektrotechnika	elektro
 Gépészet	muszaki
 Épületgépészet	muszaki
@@ -38,7 +37,83 @@ Vállalkozási ismeretek	gazdasag
 Munkavállalói ismeretek	gazdasag
 Osztályfőnöki 11.B	osztaly
 Szakmai gyakorlat	-
-Etika	-
 Kovács Tamás konzultáció	-
 Itthoni munka	-
 	-
+# Computers
+Frontend programozás és tesztelés	frontend
+Front-end fejlesztés	frontend
+Webprogramozás	frontend
+JavaScript alapok	frontend
+Web Development	frontend
+Webentwicklung	frontend
+Backend programozás és tesztelés	backend
+Back-end fejlesztés	backend
+PHP és Laravel	backend
+Node.js	backend
+Docker és konténerek	kontener
+Kubernetes alapok	kontener
+Containervirtualisierung mit Docker	kontener
+Szerverek és felhőszolgáltatások	felho
+Cloud Computing	felho
+Kiberbiztonság	biztonsag
+IT-Sicherheit	biztonsag
+Cyber Security	biztonsag
+Adatbázis-kezelés	adatbazis
+Datenbanken	adatbazis
+SQL haladóknak	adatbazis
+Asztali és mobil alkalmazások fejlesztése és tesztelése	mobil
+Android fejlesztés	mobil
+Mesterséges intelligencia	mesterint
+Künstliche Intelligenz	mesterint
+Python programozás	python
+Java programozás	java
+Verziókezelés (Git)	verzio
+Szoftvertesztelés	tesztel
+Algoritmusok és adatszerkezetek	algoritmus
+Linux rendszergazda	rendszer
+Operációs rendszerek	rendszer
+Virtualizáció	rendszer
+Adatelemzés	adat
+Statistik	adat
+Robotika szakkör	robotika
+Hálózat programozása és IoT	halozat
+Netzwerktechnik	halozat
+Irodai szoftverek	iroda
+Webdesign	frontend
+Digital Design	dizajn
+UX/UI	dizajn
+3D modellezés	haromd
+Játékfejlesztés Unityben	jatekfejl
+Computer Science	informatika
+IKT projektmunka	informatika
+Projektmunka	projekt
+# Other subjects
+Etika	filozofia
+Hittan	hittan
+Religion 7b	hittan
+Pszichológia	pszicho
+Csillagászat	csillag
+KRESZ	kozleked
+Vendéglátás	konyha
+Egészségtan	egeszseg
+Jogi ismeretek	jog
+Jóga	-
+Gymnasium 9a	-
+Back to school	-
+Dráma és tánc	szinhaz
+Építészet	epites
+Logisztikai ismeretek	logiszt
+Szabó Anna órája	-
+Fizika projekt	fizika
+Geschichte	tortenelem
+Erdkunde	foldrajz
+Physik	fizika
+Chemie	kemia
+Chemistry	kemia
+Biologie	biologia
+Rechtschreibung	magyar
+Kunst	muveszet
+Musik	zene
+Wirtschaft	gazdasag
+Sport	testneveles

@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,8 +36,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -53,7 +54,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -67,11 +68,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.AppState
@@ -82,6 +86,7 @@ import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.RemoteFile
 import io.github.csps0.bettermoodle.core.Task
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Query
@@ -105,6 +110,8 @@ interface Nav {
     fun link(url: String)
     fun external(url: String)
     fun message(text: String)
+    /** With a button, for instance to undo what the message is about. */
+    fun message(text: String, action: String, onAction: () -> Unit)
     fun openDownload(item: Downloads.Item)
 }
 
@@ -214,7 +221,7 @@ fun LoadedList(
         Column {
             // Above the list, not in it: a list keeps its place when something is added at the top, out of sight.
             if (main.data != null && error != null) {
-                val notice = @Composable { Notice(if (error.network) "Nincs kapcsolat. A legutóbb mentett adatokat látod." else error.message.orEmpty()) }
+                val notice = @Composable { Notice(if (error.network) tr("Nincs kapcsolat. A legutóbb mentett adatokat látod.") else error.message.orEmpty()) }
                 if (band) OnShell { Box(Modifier.background(Bm.colors.canvas)) { notice() } } else notice()
             }
             // Room below the last item, so a message at the bottom of the screen never hides a button there.
@@ -222,7 +229,7 @@ fun LoadedList(
                 when {
                     main.data != null -> content()
                     error != null -> item(key = "failed") {
-                        Empty(if (error.network) "Nem érem el a Moodle-t" else "Ezt nem sikerült betölteni", error.message.orEmpty(), "Újra") {
+                        Empty(if (error.network) tr("Nem érem el a Moodle-t") else tr("Ezt nem sikerült betölteni"), error.message.orEmpty(), tr("Újra")) {
                             sources.forEach { it.refresh() }
                         }
                     }
@@ -234,7 +241,7 @@ fun LoadedList(
 }
 
 @Composable
-private fun Skeleton() = Column(Modifier.padding(vertical = 12.dp).semantics { contentDescription = "Betöltés" }) {
+private fun Skeleton() = Column(Modifier.padding(vertical = 12.dp).semantics { contentDescription = tr("Betöltés|folyamatban") }) {
     val bar = RoundedCornerShape(4.dp)
     repeat(6) { i ->
         CardRow(i == 0, i == 5) {
@@ -275,13 +282,13 @@ fun TitleBar(title: String, cover: Boolean = true, actions: @Composable RowScope
                 Text(title, style = if (Bm.original) Bm.type.titleMedium else Bm.type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
-        navigationIcon = { IconAction(Icons.Back, "Vissza") { nav.back() } },
+        navigationIcon = { IconAction(Icons.Back, tr("Vissza")) { nav.back() } },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Bm.colors.canvas, scrolledContainerColor = Bm.colors.canvas, titleContentColor = Bm.colors.text),
     )
 }
 
-/** The large title that opens each main tab, on the dark band. [below] stands on the band too. */
+/** The large title that opens each main tab, on the band. [below] stands on the band too. */
 @Composable
 fun TabTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}, below: @Composable ColumnScope.() -> Unit = {}) = OnShell {
     Column(Modifier.fillMaxWidth().background(Bm.colors.canvas).padding(top = 14.dp, bottom = if (Bm.original) 10.dp else 18.dp)) {
@@ -356,7 +363,7 @@ fun RowScope.Chevron() = Icon(Icons.Right, null, Modifier.size(18.dp), tint = Bm
 
 @Composable
 fun IconAction(icon: ImageVector, label: String, tint: Color = Bm.colors.secondary, enabled: Boolean = true, onClick: () -> Unit) =
-    IconButton(onClick, enabled = enabled) { Icon(icon, label, Modifier.size(22.dp), tint = if (enabled) tint else Bm.colors.muted) }
+    IconButton(onClick, enabled = enabled) { Icon(icon, LocalApp.current.names.say(label), Modifier.size(22.dp), tint = if (enabled) tint else Bm.colors.muted) }
 
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) =
@@ -399,6 +406,17 @@ fun Empty(title: String, text: String, action: String? = null, onAction: () -> U
     if (action != null) SideButton(action, Modifier.padding(top = 8.dp), onClick = onAction)
 }
 
+/** Material's text, with the shorter names that the user gave to what stands in it. */
+@Composable
+fun Text(
+    text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, autoSize: TextAutoSize? = null, fontSize: TextUnit = TextUnit.Unspecified, fontWeight: FontWeight? = null,
+    fontFamily: FontFamily? = null, letterSpacing: TextUnit = TextUnit.Unspecified, textDecoration: TextDecoration? = null, textAlign: TextAlign? = null, lineHeight: TextUnit = TextUnit.Unspecified,
+    overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE, minLines: Int = 1, style: TextStyle = LocalTextStyle.current,
+) = androidx.compose.material3.Text(
+    LocalApp.current.names.say(text), modifier, color, autoSize = autoSize, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+    textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, maxLines = maxLines, minLines = minLines, style = style,
+)
+
 private val coverShape = RoundedCornerShape(2.dp, 5.dp, 5.dp, 2.dp)
 
 /** Text on a cover's label is dark in every theme, as the label is always white. */
@@ -410,21 +428,39 @@ val coverInk = Color(0xFF12201F)
  */
 @Composable
 fun CourseCover(courseId: Long, modifier: Modifier = Modifier, name: String = "", labelled: Boolean = false) {
-    val known = LocalApp.current.courseNames[courseId] ?: name
-    val cover = remember(courseId, known) { if (courseId > 0) Cover.of(courseId, known) else null }
-    val blank = Bm.colors.hover
-    Column(
-        modifier.clip(coverShape).drawWithContent {
-            if (cover == null) drawRect(blank) else with(cover) { draw(labelled) }
-            drawContent()
-            drawRect(Color.Black.copy(alpha = 0.16f), size = Size(minOf(5.dp.toPx(), size.width / 7), size.height))
-        },
-    ) {
-        if (labelled) Text(
-            known, Modifier.fillMaxWidth().background(Color.White).padding(start = 14.dp, end = 8.dp, top = 11.dp, bottom = 9.dp),
-            style = Bm.type.labelLarge, fontSize = 14.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = coverInk, maxLines = 3, overflow = TextOverflow.Ellipsis,
+    val app = LocalApp.current
+    val known = app.courseNames[courseId] ?: name
+    val cover = remember(courseId, known, app.settings) { if (courseId > 0) Cover.of(courseId, known, app.settings) else null }
+    val named = labelled && app.settings.coverNames
+    BookCover(cover, modifier, named) {
+        val (plate, letters) = cover?.plate ?: (Color.White to coverInk)
+        // The edge is for where the page is white too.
+        if (named) Text(
+            app.names.course(courseId, known), Modifier.fillMaxWidth().background(plate).border(1.dp, Color.Black.copy(alpha = 0.12f)).padding(start = 14.dp, end = 8.dp, top = 11.dp, bottom = 9.dp),
+            style = Bm.type.labelLarge, fontSize = 14.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = letters, maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** A book from the front, with a darker spine. Without a [cover] it is an empty place. */
+@Composable
+fun BookCover(cover: Cover?, modifier: Modifier = Modifier, labelled: Boolean = false, content: @Composable ColumnScope.() -> Unit = {}) {
+    val blank = Bm.colors.hover
+    Column(
+        modifier.clip(coverShape).drawWithCache {
+            val picture = cover?.takeIf { !it.plain && size.width >= 1 && size.height >= 1 }?.picture(size.width.toInt(), size.height.toInt(), labelled, this)
+            onDrawWithContent {
+                when {
+                    cover == null -> drawRect(blank)
+                    picture != null -> drawImage(picture)
+                    else -> with(cover) { draw(labelled) }
+                }
+                drawContent()
+                drawRect(Color.Black.copy(alpha = 0.16f), size = Size(minOf(5.dp.toPx(), size.width / 7), size.height))
+            }
+        },
+        content = content,
+    )
 }
 
 /** A row that begins with a course's cover; [name] is the course's. In the original look it begins with a bar. */
@@ -444,7 +480,7 @@ fun CoverRow(courseId: Long, name: String, title: String, subtitle: String, onCl
 /** One deadline: what and where on the left, when on the right. */
 @Composable
 fun DeadlineRow(courseId: Long, title: String, course: String, main: String, small: String, tone: Color = Bm.colors.text, onClick: () -> Unit) =
-    CoverRow(courseId, course, title, course, onClick) {
+    CoverRow(courseId, course, title, LocalApp.current.names.course(courseId, course), onClick) {
         Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
             if (main.isNotEmpty()) Text(main, style = Bm.type.labelLarge, color = tone, textAlign = TextAlign.End)
             if (small.isNotEmpty()) Text(small, style = Bm.type.bodySmall, color = Bm.colors.muted, textAlign = TextAlign.End)
@@ -480,17 +516,18 @@ fun RichText(html: String, title: String, modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val link = Bm.colors.accent
     val linked = remember(html) { Html.framesToLinks(html) }
-    val text = remember(linked, link) {
+    val names = app.names
+    val text = remember(linked, link, names) {
         AnnotatedString.fromHtml(
-            linked.replace(Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE), ""),
+            names.inHtml(linked).replace(Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE), ""),
             TextLinkStyles(SpanStyle(color = link, textDecoration = TextDecoration.Underline)),
         ) { a -> (a as? LinkAnnotation.Url)?.let { nav.link(it.url) } }.trimmed()
     }
     Column(modifier) {
-        if (text.isNotEmpty()) Text(text, style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+        if (text.isNotEmpty()) androidx.compose.material3.Text(text, style = Bm.type.bodyMedium, color = Bm.colors.secondary)
         if (Html.hasMedia(linked)) {
             Text(
-                "Megnyitás képekkel és táblázatokkal",
+                tr("Megnyitás képekkel és táblázatokkal"),
                 Modifier.clickable { nav.go("html/${app.keepPage(title, html)}") }.padding(vertical = 10.dp),
                 style = Bm.type.bodySmall, color = link, textDecoration = TextDecoration.Underline,
             )
@@ -512,15 +549,15 @@ fun FileRow(file: RemoteFile, subtitle: String? = null, icon: ImageVector = Icon
     val item = app.downloads.items[app.downloadKey(file)]
     val allowed = app.session?.canDownload == true
     val status = when (item?.state) {
-        Downloads.State.Running -> item.progress?.let { "Letöltés, ${(it * 100).toInt()}%" } ?: "Letöltés"
-        Downloads.State.Failed -> "A letöltés nem sikerült. Koppints az újrapróbáláshoz."
+        Downloads.State.Running -> if (item.waiting) tr("Wifire vár") else item.progress?.let { tr("Letöltés, {1}%", (it * 100).toInt()) } ?: tr("Letöltés|folyamatban")
+        Downloads.State.Failed -> tr("A letöltés nem sikerült. Koppints az újrapróbáláshoz.")
         else -> listOfNotNull(subtitle, Format.size(file.size).ifEmpty { null }).joinToString(", ")
     }
     fun act() {
         when {
             item?.state == Downloads.State.Done -> nav.openDownload(item)
-            item?.state == Downloads.State.Running -> Unit
-            !allowed || !app.download(file) -> nav.message("Ez a Moodle-oldal nem engedi a letöltést az alkalmazásokból.")
+            item?.state == Downloads.State.Running -> if (item.waiting) nav.message(tr("Wifire vár. A Kezdőlap és menü beállításainál kikapcsolhatod."))
+            !allowed || !app.download(file) -> nav.message(tr("Ez a Moodle-oldal nem engedi a letöltést az alkalmazásokból."))
         }
     }
     ItemRow(title, subtitle = status, icon = icon, onClick = ::act) {
@@ -528,12 +565,12 @@ fun FileRow(file: RemoteFile, subtitle: String? = null, icon: ImageVector = Icon
         when (item?.state) {
             Downloads.State.Running -> {
                 val p = item.progress
-                Box(Modifier.size(48.dp), Alignment.Center) {
+                if (!item.waiting) Box(Modifier.size(48.dp), Alignment.Center) {
                     if (p != null) CircularProgressIndicator({ p }, Modifier.size(20.dp), strokeWidth = 2.dp) else CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
             }
-            Downloads.State.Done -> IconAction(Icons.Check, "Megnyitás: ${file.name}", Bm.colors.success, onClick = ::act)
-            else -> if (allowed) IconAction(Icons.Download, "Letöltés: ${file.name}", onClick = ::act)
+            Downloads.State.Done -> IconAction(Icons.Check, tr("Megnyitás: {1}", file.name), Bm.colors.success, onClick = ::act)
+            else -> if (allowed) IconAction(Icons.Download, tr("Letöltés: {1}", file.name), onClick = ::act)
         }
     }
 }

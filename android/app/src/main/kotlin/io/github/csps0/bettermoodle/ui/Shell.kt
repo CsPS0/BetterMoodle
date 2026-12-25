@@ -21,9 +21,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -54,21 +56,36 @@ import androidx.navigation.navArgument
 import io.github.csps0.bettermoodle.AppState
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.Site
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Queries
+import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.ui.screens.ActivityScreen
 import io.github.csps0.bettermoodle.ui.screens.AllGradesScreen
 import io.github.csps0.bettermoodle.ui.screens.CalendarScreen
+import io.github.csps0.bettermoodle.ui.screens.CourseCoverScreen
+import io.github.csps0.bettermoodle.ui.screens.CourseCoversScreen
 import io.github.csps0.bettermoodle.ui.screens.CourseScreen
 import io.github.csps0.bettermoodle.ui.screens.CoursesScreen
+import io.github.csps0.bettermoodle.ui.screens.CoversScreen
 import io.github.csps0.bettermoodle.ui.screens.DeveloperScreen
 import io.github.csps0.bettermoodle.ui.screens.DiscussionScreen
 import io.github.csps0.bettermoodle.ui.screens.DownloadsScreen
 import io.github.csps0.bettermoodle.ui.screens.HomeScreen
+import io.github.csps0.bettermoodle.ui.screens.HomeSettingsScreen
+import io.github.csps0.bettermoodle.ui.screens.IconScreen
+import io.github.csps0.bettermoodle.ui.screens.LanguageScreen
 import io.github.csps0.bettermoodle.ui.screens.NotificationsScreen
+import io.github.csps0.bettermoodle.ui.screens.NamesScreen
+import io.github.csps0.bettermoodle.ui.screens.NotifySettingsScreen
 import io.github.csps0.bettermoodle.ui.screens.ProfileScreen
+import io.github.csps0.bettermoodle.ui.screens.SameCoversScreen
+import io.github.csps0.bettermoodle.ui.screens.SettingsScreen
+import io.github.csps0.bettermoodle.ui.screens.ShareScreen
 import io.github.csps0.bettermoodle.ui.screens.SignInScreen
 import io.github.csps0.bettermoodle.ui.screens.TasksScreen
+import io.github.csps0.bettermoodle.ui.screens.ThemeEditScreen
+import io.github.csps0.bettermoodle.ui.screens.ThemeScreen
 import io.github.csps0.bettermoodle.ui.screens.webRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -81,7 +98,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun BetterMoodleUi(app: AppState) = BmTheme(app.theme, app.look) {
+fun BetterMoodleUi(app: AppState) = BmTheme(app.settings, app.look) {
     SystemBars(app)
     CompositionLocalProvider(LocalApp provides app) {
         val session = app.session
@@ -94,12 +111,10 @@ fun BetterMoodleUi(app: AppState) = BmTheme(app.theme, app.look) {
 private fun SystemBars(app: AppState) {
     val activity = LocalActivity.current ?: return
     val dark = Bm.colors.dark
-    // Every screen but the sign-in opens with the dark band, in the light theme too. The original look has no band.
-    val onCanvas = (app.session == null || Bm.original) && !dark
     val full = app.fullscreen
-    LaunchedEffect(dark, onCanvas, full) {
+    LaunchedEffect(dark, full) {
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        bars.isAppearanceLightStatusBars = onCanvas
+        bars.isAppearanceLightStatusBars = !dark
         bars.isAppearanceLightNavigationBars = !dark
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (full) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
@@ -117,15 +132,36 @@ private fun Shell(app: AppState) {
     val entry by controller.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val session = app.session ?: return
+    // Another choice counts from the next start: changing it now would throw away the open screens.
+    // Saved with the open screens, which begin from it.
+    val start = rememberSaveable { app.settings.start }
 
     CompositionLocalProvider(LocalNav provides nav) {
+        LaunchedEffect(Unit) {
+            // The activity began again for another icon: back to where it was chosen.
+            if (app.nextIcon != null) listOf("settings", "settings/icon").forEach(nav::go)
+            app.nextIcon = null
+        }
         // The names from the last time, so that the covers are right before Moodle answers.
         LaunchedEffect(Unit) { app.repo.saved(Queries.courses(session))?.let { app.learnNames(Parse.courses(it.data)) } }
         // Loaded here so the bell on the first tab can show how many are unread.
         val notifications = if (session.has("message_popup_get_popup_notifications")) {
-            rememberLoaded(remember(session.userId) { Queries.notifications(session) }, Parse::notifications)
+            rememberLoaded(remember(session.userId) { Queries.notifications(session, app.aside.gone.size) }, Parse::notifications)
         } else null
-        val unread = notifications?.data.orEmpty().count { !it.read }
+        LaunchedEffect(app.going) {
+            val (to, read) = app.going ?: return@LaunchedEffect
+            app.going = null
+            when {
+                to == "update" -> nav.external(Updates.PAGE)
+                to.startsWith("http") -> nav.link(to)
+                to.isNotEmpty() && route != to -> nav.go(to)
+            }
+            scope.launch {
+                if (read > 0 && session.has("core_message_mark_notification_read")) attempt(app, nav) { app.api.call("core_message_mark_notification_read", mapOf("notificationid" to read)) }
+                notifications?.refresh()
+            }
+        }
+        val unread = notifications?.data.orEmpty().count { !it.read && !app.aside.isGone(it.id) }
 
         val line = Bm.colors.line
         Scaffold(
@@ -147,8 +183,9 @@ private fun Shell(app: AppState) {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(tab.icon, null, Modifier.size(if (Bm.original) 23.dp else 24.dp)) },
-                        label = { Text(tab.label, style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        icon = { Icon(tab.icon, tr(tab.label).takeIf { !app.settings.tabNames }, Modifier.size(if (Bm.original) 23.dp else 24.dp)) },
+                        alwaysShowLabel = app.settings.tabNames,
+                        label = if (!app.settings.tabNames) null else ({ Text(tr(tab.label), style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) }),
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Bm.colors.accent, selectedTextColor = if (Bm.original) Bm.colors.text else Bm.colors.accent, indicatorColor = Color.Transparent,
                             unselectedIconColor = Bm.colors.muted, unselectedTextColor = Bm.colors.muted,
@@ -158,13 +195,13 @@ private fun Shell(app: AppState) {
             },
         ) { padding ->
             val tab = @Composable { content: @Composable () -> Unit ->
-                // The dark band goes on behind the phone's own status bar.
-                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(Bm.colors.shell).statusBarsPadding().background(Bm.colors.canvas)) { content() }
+                // The band goes on behind the phone's own status bar.
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(if (Bm.original) Bm.colors.canvas else Bm.colors.surface).statusBarsPadding().background(Bm.colors.canvas)) { content() }
             }
             val page = @Composable { content: @Composable () -> Unit ->
                 Box(Modifier.fillMaxSize().background(Bm.colors.canvas).then(if (app.fullscreen) Modifier else Modifier.navigationBarsPadding().imePadding())) { content() }
             }
-            NavHost(controller, "home", Modifier.fillMaxSize()) {
+            NavHost(controller, start, Modifier.fillMaxSize()) {
                 composable("home") { tab { HomeScreen(unread.takeIf { notifications != null }) } }
                 composable("calendar") { tab { CalendarScreen() } }
                 composable("tasks") { tab { TasksScreen() } }
@@ -190,6 +227,19 @@ private fun Shell(app: AppState) {
                 composable("grades") { page { AllGradesScreen() } }
                 composable("downloads") { page { DownloadsScreen() } }
                 composable("developer") { page { DeveloperScreen() } }
+                composable("settings") { page { SettingsScreen() } }
+                composable("settings/theme") { page { ThemeScreen() } }
+                composable("settings/theme/{id}") { page { ThemeEditScreen(it.arguments?.getString("id").orEmpty()) } }
+                composable("settings/covers") { page { CoversScreen() } }
+                composable("settings/courses") { page { CourseCoversScreen() } }
+                composable("settings/same") { page { SameCoversScreen() } }
+                composable("settings/course/{id}", listOf(long("id"))) { page { CourseCoverScreen(it.arguments!!.getLong("id")) } }
+                composable("settings/names") { page { NamesScreen() } }
+                composable("settings/notify") { page { NotifySettingsScreen() } }
+                composable("settings/home") { page { HomeSettingsScreen() } }
+                composable("settings/language") { page { LanguageScreen() } }
+                composable("settings/icon") { page { IconScreen() } }
+                composable("settings/share") { page { ShareScreen() } }
             }
         }
     }
@@ -224,15 +274,15 @@ private class AppNav(
     override fun external(url: String) {
         val uri = Uri.parse(url)
         // Page content decides these addresses, so only kinds that cannot reach into other apps.
-        if (uri.scheme?.lowercase() !in setOf("https", "http", "mailto", "tel")) return message("Ezt a hivatkozást nem lehet megnyitni.")
-        start(Intent(Intent.ACTION_VIEW, uri), "Nincs alkalmazás a hivatkozás megnyitásához.")
+        if (uri.scheme?.lowercase() !in setOf("https", "http", "mailto", "tel")) return message(tr("Ezt a hivatkozást nem lehet megnyitni."))
+        start(Intent(Intent.ACTION_VIEW, uri), tr("Nincs alkalmazás a hivatkozás megnyitásához."))
     }
 
     override fun openDownload(item: Downloads.Item) {
-        val uri = app.downloads.uri(item) ?: return message("A fájl már nincs a telefonon. Töltsd le újra.").also { app.downloads.remove(item.key) }
+        val uri = app.downloads.uri(item) ?: return message(tr("A fájl már nincs a telefonon. Töltsd le újra.")).also { app.downloads.remove(item.key) }
         start(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, app.downloads.mime(item)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-            "Nincs alkalmazás ehhez a fájltípushoz. A fájl a Letöltések mappában van.",
+            tr("Nincs alkalmazás ehhez a fájltípushoz. A fájl a Letöltések mappában van."),
         )
     }
 
@@ -240,6 +290,13 @@ private class AppNav(
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(text)
+        }
+    }
+
+    override fun message(text: String, action: String, onAction: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(text, action, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onAction()
         }
     }
 

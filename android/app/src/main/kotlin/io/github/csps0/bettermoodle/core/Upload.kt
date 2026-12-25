@@ -24,25 +24,25 @@ object Upload {
     /** The reason these files cannot be handed in, or null. Moodle's upload does not check most of this itself. */
     fun problem(a: Assignment, files: List<WorkFile>, text: String): String? {
         val kept = kept(files)
-        if (kept.isEmpty() && text.isBlank()) return if (a.fileEnabled) "Adj hozzá legalább egy fájlt." else "Írd be a megoldásod."
-        if (a.maxFiles > 0 && kept.size > a.maxFiles) return "Legfeljebb ${a.maxFiles} fájlt adhatsz be."
-        kept.groupBy { it.name }.values.firstOrNull { it.size > 1 }?.let { return "Két fájlnak ugyanaz a neve: ${it.first().name}" }
+        if (kept.isEmpty() && text.isBlank()) return if (a.fileEnabled) tr("Adj hozzá legalább egy fájlt.") else tr("Írd be a megoldásod.")
+        if (a.maxFiles > 0 && kept.size > a.maxFiles) return tr("Legfeljebb {1} fájlt adhatsz be.", a.maxFiles)
+        kept.groupBy { it.name }.values.firstOrNull { it.size > 1 }?.let { return tr("Két fájlnak ugyanaz a neve: {1}", it.first().name) }
         val added = kept.filterIsInstance<WorkFile.Added>()
         added.firstOrNull { a.maxBytes > 0 && it.size > a.maxBytes }?.let {
-            return "Túl nagy fájl: ${it.name} (legfeljebb ${Format.size(a.maxBytes)})"
+            return tr("Túl nagy fájl: {1} (legfeljebb {2})", it.name, Format.size(a.maxBytes))
         }
         // Only plain extensions can be checked here; Moodle's type groups ("document") are left to the server.
         if (a.types.isNotEmpty() && a.types.all { it.startsWith(".") }) {
             added.firstOrNull { f -> a.types.none { f.name.endsWith(it, ignoreCase = true) } }?.let {
-                return "Nem megengedett fájltípus: ${it.name} (megengedett: ${a.types.joinToString(", ")})"
+                return tr("Nem megengedett fájltípus: {1} (megengedett: {2})", it.name, a.types.joinToString(", "))
             }
         }
         return null
     }
 
     fun limits(a: Assignment): String = listOfNotNull(
-        if (a.maxFiles > 0) "legfeljebb ${a.maxFiles} fájl" else null,
-        if (a.maxBytes > 0) "fájlonként ${Format.size(a.maxBytes)}" else null,
+        if (a.maxFiles > 0) tr("legfeljebb {1} fájl", a.maxFiles) else null,
+        if (a.maxBytes > 0) tr("fájlonként {1}", Format.size(a.maxBytes)) else null,
         if (a.types.isNotEmpty()) a.types.joinToString(", ") else null,
     ).joinToString(", ").replaceFirstChar { it.uppercase() }
 }

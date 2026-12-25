@@ -7,22 +7,14 @@
 (function () {
   const { normaliseSite } = globalThis.BMSite;
   const { login, createClient, MoodleError } = globalThis.BMApi;
+  const { tr } = BetterMoodleI18n;
+
+  BetterMoodleI18n.page();
 
   const SESSION_KEY = 'bm.session';
   const LAST_SITE_KEY = 'bm.lastSite';
-  const THEME_KEY = 'bm.theme';
-  const LOOK_KEY = 'bm.look';
-  const THEMES = [
-    ['auto', 'Automatikus'],
-    ['midnight', 'Midnight Pro'],
-    ['oled', 'OLED Black'],
-    ['catppuccin', 'Catppuccin'],
-    ['light', 'Clean Light']
-  ];
-  const LOOKS = [
-    ['tankonyv', 'Tankönyv'],
-    ['eredeti', 'Eredeti']
-  ];
+  const GONE_KEY = 'bm.noticesGone'; // notifications off the list, by Moodle and user (notices.js)
+  const SAME_KEY = 'bm.sameCovers'; // groups of courses that may have the same picture: [[id, …], …]
 
   // ---------------------------------------------------------------- storage
   const store = {
@@ -85,6 +77,9 @@
     back: ['M15 18l-6-6 6-6'],
     chevron: ['M9 6l6 6-6 6'],
     logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
+    bell: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.7 21a2 2 0 0 1-3.4 0'],
+    trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v5', 'M14 11v5'],
+    undo: ['M4 5v6h6', 'M5 11a8 8 0 1 1 1 6'],
     theme: ['M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z'],
     refresh: ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v6h-6'],
     file: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5'],
@@ -105,6 +100,7 @@
     check: ['M5 12l5 5L20 7'],
     x: ['M6 6l12 12', 'M18 6L6 18'],
     plus: ['M12 5v14', 'M5 12h14'],
+    pencil: ['M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z', 'M14.5 6.5l3 3'],
     external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
     book: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z', 'M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'],
     calendar: ['M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M4 10h16', 'M8 2v4', 'M16 2v4'],
@@ -151,18 +147,18 @@
     }
   }
 
-  const dateFmt = new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' });
-  const timeFmt = new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' });
-  const fullFmt = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const dateFmt = new Intl.DateTimeFormat(BetterMoodleI18n.locale, { month: 'short', day: 'numeric', weekday: 'short' });
+  const timeFmt = new Intl.DateTimeFormat(BetterMoodleI18n.locale, { hour: '2-digit', minute: '2-digit' });
+  const fullFmt = new Intl.DateTimeFormat(BetterMoodleI18n.locale, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   function dayLabel(ts) {
     const d = new Date(ts * 1000);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 86400000);
-    if (diff === 0) return 'Ma';
-    if (diff === 1) return 'Holnap';
-    if (diff === -1) return 'Tegnap';
+    if (diff === 0) return tr('Ma');
+    if (diff === 1) return tr('Holnap');
+    if (diff === -1) return tr('Tegnap');
     return dateFmt.format(d);
   }
 
@@ -172,8 +168,8 @@
     const days = Math.floor(abs / 86400);
     const hours = Math.floor((abs % 86400) / 3600);
     const mins = Math.floor((abs % 3600) / 60);
-    const span = days ? `${days} nap ${hours} óra` : hours ? `${hours} óra ${mins} perc` : `${mins} perc`;
-    return secs >= 0 ? `${span} van hátra` : `${span} késésben`;
+    const span = days ? tr('{1} nap {2} óra', days, hours) : hours ? tr('{1} óra {2} perc', hours, mins) : tr('{1} perc', mins);
+    return secs >= 0 ? tr('{1} van hátra', span) : tr('{1} késésben', span);
   }
 
   function fileSize(bytes) {
@@ -186,29 +182,37 @@
 
   // ---------------------------------------------------------------- shell
   const view = document.getElementById('view');
+  BetterMoodleNames.watch(document.body);
   const titleEl = document.getElementById('bar-title');
   const backBtn = document.getElementById('bar-back');
   const actions = document.getElementById('bar-actions');
   const statusEl = document.getElementById('status');
   let installEvent = null;
+  const NOTICES_FN = 'message_popup_get_popup_notifications';
+  let unread = 0; // notifications, on the bell
 
   function setBar({ title, back }) {
     titleEl.textContent = title || 'BetterMoodle';
     titleEl.title = title || 'BetterMoodle';
     backBtn.hidden = !back;
     backBtn.onclick = back ? () => (location.hash = back) : null;
-    document.title = title ? `${title} | BetterMoodle` : 'BetterMoodle';
+    document.title = title ? `${BetterMoodleNames.say(title)} | BetterMoodle` : 'BetterMoodle';
     renderActions();
   }
 
   function renderActions() {
-    fill(actions, 
-      !isStandalone()
-        ? h('button', { class: 'icon-btn', type: 'button', title: 'Telepítés', 'aria-label': 'Alkalmazás telepítése', onclick: () => (installEvent ? install() : openInstallDialog()) }, icon('install'))
+    const label = unread ? tr('Értesítések, {1} olvasatlan', unread) : tr('Értesítések');
+    fill(actions,
+      session && hasFn(NOTICES_FN)
+        ? h('a', { class: 'icon-btn', href: '#/notifications', title: label, 'aria-label': label, 'aria-current': location.hash === '#/notifications' ? 'page' : null },
+          icon('bell'), unread ? h('b', { class: 'bell-count num', 'aria-hidden': 'true' }, unread > 99 ? '99+' : String(unread)) : null)
         : null,
-      h('button', { class: 'icon-btn', type: 'button', title: 'Megjelenés', 'aria-label': 'Megjelenés', onclick: openThemeDialog }, icon('theme')),
+      !isStandalone()
+        ? h('button', { class: 'icon-btn', type: 'button', title: tr('Telepítés'), 'aria-label': tr('Alkalmazás telepítése'), onclick: () => (installEvent ? install() : openInstallDialog()) }, icon('install'))
+        : null,
+      h('button', { class: 'icon-btn', type: 'button', title: tr('Megjelenés'), 'aria-label': tr('Megjelenés'), onclick: openLookDialog }, icon('theme')),
       session
-        ? h('button', { class: 'icon-btn', type: 'button', title: 'Kijelentkezés', 'aria-label': 'Kijelentkezés', onclick: confirmSignOut }, icon('logout'))
+        ? h('button', { class: 'icon-btn', type: 'button', title: tr('Kijelentkezés'), 'aria-label': tr('Kijelentkezés'), onclick: confirmSignOut }, icon('logout'))
         : null
     );
   }
@@ -222,7 +226,7 @@
     if (text) statusTimer = setTimeout(() => (statusEl.hidden = true), 5000);
   }
 
-  function loading(text = 'Betöltés…') {
+  function loading(text = tr('Betöltés…')) {
     fill(view, h('div', { class: 'state', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), text));
   }
 
@@ -230,8 +234,8 @@
     fill(view, 
       h('div', { class: 'state state-error', role: 'alert' },
         icon('alert', 'icon icon-lg'),
-        h('p', null, err.message || 'Hiba történt.'),
-        retry ? h('button', { class: 'btn', type: 'button', onclick: retry }, icon('refresh'), 'Újra') : null)
+        h('p', null, err.message || tr('Hiba történt.')),
+        retry ? h('button', { class: 'btn', type: 'button', onclick: retry }, icon('refresh'), tr('Újra')) : null)
     );
   }
 
@@ -263,7 +267,7 @@
 
   // ---------------------------------------------------------------- dialogs
   const dialog = document.getElementById('dialog');
-  function openDialog(title, body, buttons) {
+  function openDialog(title, body, buttons, kind = '') {
     return new Promise((resolve) => {
       const form = h('form', { method: 'dialog', class: 'dialog-body' },
         h('h2', null, title),
@@ -271,6 +275,7 @@
         h('div', { class: 'dialog-actions' }, buttons.map(([value, label, cls]) =>
           h('button', { class: `btn ${cls || ''}`, value, type: 'submit' }, label))));
       fill(dialog, form);
+      dialog.className = `dialog ${kind}`.trim();
       dialog.onclose = () => resolve(dialog.returnValue || 'cancel');
       dialog.returnValue = '';
       dialog.showModal();
@@ -278,9 +283,9 @@
   }
 
   async function confirmSignOut() {
-    const answer = await openDialog('Kijelentkezés',
-      h('p', null, 'A bejelentkezési token törlődik erről az eszközről. Legközelebb újra meg kell adnod a jelszavad.'),
-      [['cancel', 'Mégse'], ['ok', 'Kijelentkezés', 'btn-danger']]);
+    const answer = await openDialog(tr('Kijelentkezés'),
+      h('p', null, tr('A bejelentkezési token törlődik erről az eszközről. Legközelebb újra meg kell adnod a jelszavad.')),
+      [['cancel', tr('Mégse')], ['ok', tr('Kijelentkezés'), 'btn-danger']]);
     if (answer === 'ok') signOut();
   }
 
@@ -288,47 +293,20 @@
     session = null;
     client = null;
     memo = new Map();
+    unread = 0;
     store.remove(SESSION_KEY);
     if (location.hash && location.hash !== '#/') history.replaceState(null, '', location.pathname + location.search);
     showLogin(message);
   }
 
   /** The look from before the textbooks is a choice in the developer settings. */
-  const isOriginalLook = () => store.get(LOOK_KEY) === 'eredeti';
+  const isOriginalLook = BMLook.isOriginal;
 
-  function applyTheme(theme) {
-    if (isOriginalLook()) document.documentElement.dataset.look = 'eredeti';
-    else delete document.documentElement.dataset.look;
-    if (theme && theme !== 'auto') document.documentElement.dataset.theme = theme;
-    else delete document.documentElement.dataset.theme;
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-shell').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg || '#082120'));
-  }
-
-  async function openThemeDialog() {
-    const current = store.get(THEME_KEY) || 'auto';
-    const list = h('div', { class: 'theme-list', role: 'radiogroup', 'aria-label': 'Téma' },
-      THEMES.map(([value, label]) =>
-        h('label', { class: 'theme-option' },
-          h('input', { type: 'radio', name: 'theme', value, checked: value === current, onchange: () => {
-            store.set(THEME_KEY, value);
-            applyTheme(value);
-          } }),
-          h('span', { class: `swatch swatch-${value}`, 'aria-hidden': 'true' }),
-          label)));
-    const look = isOriginalLook() ? 'eredeti' : 'tankonyv';
-    const looks = h('div', { class: 'theme-list', role: 'radiogroup', 'aria-labelledby': 'look-title' },
-      LOOKS.map(([value, label]) =>
-        h('label', { class: 'theme-option' },
-          h('input', { type: 'radio', name: 'look', value, checked: value === look, onchange: () => {
-            store.set(LOOK_KEY, value);
-            applyTheme(store.get(THEME_KEY) || 'auto');
-            if (session) route(); // the two looks are not built from the same parts
-          } }),
-          label)));
-    const body = h('div', { class: 'dialog-stack' }, list,
-      h('h3', { class: 'dialog-heading', id: 'look-title' }, 'Fejlesztői beállítások: kinézet'), looks);
-    await openDialog('Megjelenés', body, [['ok', 'Kész', 'btn-primary']]);
+  function openLookDialog() {
+    // The page behind is built again: the covers are drawn anew, and the two looks are not made of the same parts.
+    const answer = openDialog(tr('Megjelenés'), BMLook.build(h, () => { if (session) route(); }, shownCourses, session && shownCourses.length && hasFn(PEOPLE_FN) ? findPeople : null), [['ok', tr('Kész'), 'btn-primary']], 'dialog-wide');
+    dialog.querySelector('input:checked')?.focus({ preventScroll: true });
+    return answer;
   }
 
   async function install() {
@@ -356,34 +334,34 @@
 
   const INSTALL_STEPS = {
     android: [
-      'Nyisd meg a Chrome menüjét (⋮) a jobb felső sarokban.',
-      'Válaszd az „Alkalmazás telepítése” vagy a „Hozzáadás a kezdőképernyőhöz” lehetőséget.',
-      'Erősítsd meg a Telepítés gombbal. Az ikon megjelenik a kezdőképernyőn.'
+      tr('Nyisd meg a Chrome menüjét (⋮) a jobb felső sarokban.'),
+      tr('Válaszd az „Alkalmazás telepítése” vagy a „Hozzáadás a kezdőképernyőhöz” lehetőséget.'),
+      tr('Erősítsd meg a Telepítés gombbal. Az ikon megjelenik a kezdőképernyőn.')
     ],
     ios: [
-      'Nyisd meg ezt az oldalt Safariban.',
-      'Koppints a Megosztás gombra (négyzet felfelé mutató nyíllal).',
-      'Válaszd a „Főképernyőhöz adás” lehetőséget, majd a Hozzáadás gombot.'
+      tr('Nyisd meg ezt az oldalt Safariban.'),
+      tr('Koppints a Megosztás gombra (négyzet felfelé mutató nyíllal).'),
+      tr('Válaszd a „Főképernyőhöz adás” lehetőséget, majd a Hozzáadás gombot.')
     ],
     desktop: [
-      'Chrome-ban vagy Edge-ben kattints a címsor jobb szélén a telepítés ikonra.',
-      'Vagy a böngésző menüjében válaszd az „Alkalmazás telepítése” lehetőséget.'
+      tr('Chrome-ban vagy Edge-ben kattints a címsor jobb szélén a telepítés ikonra.'),
+      tr('Vagy a böngésző menüjében válaszd az „Alkalmazás telepítése” lehetőséget.')
     ]
   };
 
   async function openInstallDialog() {
     if (isStandalone()) {
-      await openDialog('Telepítés', h('p', null, 'A BetterMoodle már telepítve van, és alkalmazásként fut.'), [['ok', 'Rendben', 'btn-primary']]);
+      await openDialog(tr('Telepítés'), h('p', null, tr('A BetterMoodle már telepítve van, és alkalmazásként fut.')), [['ok', tr('Rendben'), 'btn-primary']]);
       return;
     }
-    const lead = h('p', null, 'Telepítve a BetterMoodle saját ikonnal, külön ablakban indul, mint egy telefonos alkalmazás. Nem kell semmit letölteni.');
+    const lead = h('p', null, tr('Telepítve a BetterMoodle saját ikonnal, külön ablakban indul, mint egy telefonos alkalmazás. Nem kell semmit letölteni.'));
     if (installEvent) {
-      const answer = await openDialog('Telepítés', lead, [['cancel', 'Később'], ['install', 'Telepítés', 'btn-primary']]);
+      const answer = await openDialog(tr('Telepítés'), lead, [['cancel', tr('Később')], ['install', tr('Telepítés'), 'btn-primary']]);
       if (answer === 'install') install();
       return;
     }
     const steps = h('ol', { class: 'steps' }, INSTALL_STEPS[platform()].map((s) => h('li', null, s)));
-    await openDialog('Telepítés', h('div', { class: 'dialog-stack' }, lead, steps), [['ok', 'Rendben', 'btn-primary']]);
+    await openDialog(tr('Telepítés'), h('div', { class: 'dialog-stack' }, lead, steps), [['ok', tr('Rendben'), 'btn-primary']]);
   }
 
   // Chrome fires beforeinstallprompt shortly after load; give it a moment before falling back to steps.
@@ -402,27 +380,27 @@
   // ---------------------------------------------------------------- login
   function showLogin(message) {
     renderTicket++;
-    setBar({ title: 'Bejelentkezés' });
+    setBar({ title: tr('Bejelentkezés') });
     const lastSite = store.get(LAST_SITE_KEY) || '';
     const err = h('p', { class: 'form-error', role: 'alert', hidden: !message }, message || '');
     const siteInput = h('input', { id: 'site', name: 'site', type: 'text', inputmode: 'url', autocomplete: 'url', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://moodle.iskola.hu', required: true, value: lastSite });
     const userInput = h('input', { id: 'username', name: 'username', type: 'text', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', required: true });
     const passInput = h('input', { id: 'password', name: 'password', type: 'password', autocomplete: 'current-password', required: true });
-    const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Bejelentkezés');
+    const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, tr('Bejelentkezés'));
 
     async function onSubmit(event) {
       event.preventDefault();
       err.hidden = true;
       const site = normaliseSite(siteInput.value);
       if (!site) {
-        err.textContent = 'Érvénytelen cím. Írd be a teljes HTTPS-címet, például https://moodle.iskola.hu';
+        err.textContent = tr('Érvénytelen cím. Írd be a teljes HTTPS-címet, például https://moodle.iskola.hu');
         err.hidden = false;
         siteInput.focus();
         return;
       }
       siteInput.value = site;
       submit.disabled = true;
-      submit.textContent = 'Bejelentkezés…';
+      submit.textContent = tr('Bejelentkezés…');
       try {
         const token = await login(site, userInput.value.trim(), passInput.value);
         passInput.value = '';
@@ -448,31 +426,36 @@
         location.hash = '#/';
         route();
       } catch (e) {
-        let text = e.message || 'A bejelentkezés nem sikerült.';
+        let text = e.message || tr('A bejelentkezés nem sikerült.');
         if (e.errorcode === 'http404' || e.errorcode === 'invalidresponse') {
-          text = 'Ezen a címen nem található Moodle, vagy nem érhető el a mobilos bejelentkezés. Ellenőrizd a címet.';
+          text = tr('Ezen a címen nem található Moodle, vagy nem érhető el a mobilos bejelentkezés. Ellenőrizd a címet.');
         }
         err.textContent = text;
         err.hidden = false;
         submit.disabled = false;
-        submit.textContent = 'Bejelentkezés';
+        submit.textContent = tr('Bejelentkezés');
       }
     }
 
     fill(view, 
       h('section', { class: 'login' },
-        h('img', { class: 'login-logo', src: 'icons/logo.svg', alt: '', width: 56, height: 56 }),
+        h('img', { class: 'login-logo', src: BMLook.logo(), alt: '', width: 56, height: 56 }),
         h('h1', null, 'BetterMoodle'),
-        h('p', { class: 'muted' }, 'Jelentkezz be a saját iskolád Moodle-oldalára.'),
+        h('p', { class: 'muted' }, tr('Jelentkezz be a saját iskolád Moodle-oldalára.')),
+        // A few closed schoolbooks stand on the card with the form.
+        isOriginalLook() ? null : h('div', { class: 'login-shelf', 'aria-hidden': 'true' }, ['matek', 'magyar', 'nyelv', 'biologia'].map((subject, i) => {
+          const inks = BetterMoodleCovers.inksOf();
+          return h('span', { class: 'cover' }, BetterMoodleCovers.picture(subject, inks[(i + 1) % inks.length]));
+        })),
         h('form', { class: 'card form', onsubmit: onSubmit, novalidate: true },
-          h('label', { for: 'site' }, 'Moodle címe'), siteInput,
-          h('label', { for: 'username' }, 'Felhasználónév'), userInput,
-          h('label', { for: 'password' }, 'Jelszó'), passInput,
+          h('label', { for: 'site' }, tr('Moodle címe')), siteInput,
+          h('label', { for: 'username' }, tr('Felhasználónév')), userInput,
+          h('label', { for: 'password' }, tr('Jelszó')), passInput,
           err,
           submit),
         h('p', { class: 'fine' },
-          'A jelszavad csak a Moodle-oldalhoz kerül; az alkalmazás csak a kapott tokent tárolja ezen az eszközön. ',
-          'Ha az iskolád csak külső (például Microsoft vagy Google) bejelentkezést használ, ez a mód nem működik.'))
+          tr('A jelszavad csak a Moodle-oldalhoz kerül; az alkalmazás csak a kapott belépési kulcsot tárolja ezen az eszközön. '),
+          tr('Ha az iskolád csak külső (például Microsoft vagy Google) bejelentkezést használ, ez a mód nem működik.')))
     );
     (lastSite ? userInput : siteInput).focus();
   }
@@ -485,15 +468,21 @@
   const courseNames = new Map();
   const cover = (courseId, name, labelled) => {
     const known = courseNames.get(courseId) || name || '';
-    return h('span', { class: 'cover', 'aria-hidden': 'true' },
-      courseId ? BetterMoodleCovers.draw(courseId, known, labelled) : null,
-      labelled ? h('span', { class: 'cover-label' }, known) : null);
+    const label = labelled ? h('span', { class: 'cover-label' }, BMLook.courseName(courseId, known)) : null;
+    const [plate, ink] = (label && courseId && BetterMoodleCovers.labelColours(courseId)) || [];
+    if (plate) Object.assign(label.style, { background: plate, color: ink });
+    return h('span', { class: 'cover', 'aria-hidden': 'true' }, courseId ? BetterMoodleCovers.draw(courseId, known, labelled) : null, label);
   };
+  /** The course's name as the user wants to see it. */
+  const nameOf = (course) => (course ? BMLook.courseName(course.id, toText(course.fullname)) : '');
+  /** Small facts after each other in one line, told apart by the room between them. */
+  const metaParts = (parts) => parts.filter(Boolean).flatMap((text, i) => [i ? ' ' : null, h('span', { class: 'meta-part num' }, text)]);
   /** The head of a page inside a course: its cover, and beside it what the page is about. */
-  const courseHead = (courseId, title, sub) =>
+  const courseHead = (courseId, title, sub, rename) =>
     isOriginalLook() ? h('section', { class: 'course-head' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null)
       : h('section', { class: 'course-head' }, cover(courseId),
-      h('div', { class: 'course-head-in' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null));
+      h('div', { class: 'course-head-in' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null),
+      rename ? h('button', { class: 'icon-btn', type: 'button', title: tr('Átnevezés'), 'aria-label': tr('Átnevezés'), onclick: rename }, icon('pencil')) : null);
 
   function getCourses(force) {
     if (force) memo.delete('courses');
@@ -503,8 +492,28 @@
         : { userid: session.userid });
       courseNames.clear();
       for (const c of Array.isArray(courses) ? courses : []) courseNames.set(c.id, toText(c.fullname));
+      BMLook.know([...courseNames].map(([id, title]) => ({ id, title })));
       return courses;
     });
+  }
+
+  const PEOPLE_FN = 'core_course_get_courses_by_field';
+  /** The teachers of the courses on the shelf: name → ids of their courses. */
+  const findPeople = () => cached('people', async () => {
+    const people = {};
+    const { courses } = await client.call(PEOPLE_FN, { field: 'ids', value: shownCourses.map(({ id }) => id).join(',') });
+    for (const { id, contacts } of courses) for (const { fullname } of contacts || []) (people[toText(fullname)] ??= []).push(id);
+    return people;
+  });
+
+  /** A shorter name for a course, from its own page. */
+  async function renameCourse(id, title) {
+    const now = BMLook.courseName(id, title);
+    const input = h('input', { type: 'text', maxlength: BetterMoodleNames.SHORT, value: now === title ? '' : now, placeholder: title, 'aria-label': tr('A kurzus rövid neve'),
+      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); dialog.close('ok'); } } });
+    const answer = openDialog(tr('A kurzus rövid neve'), h('div', { class: 'rename' }, input, h('p', { class: 'muted' }, tr('Csak te látod. Üresen az eredeti név marad.'))), [['cancel', tr('Mégse')], ['ok', tr('Mentés'), 'btn-primary']]);
+    input.focus();
+    if (await answer === 'ok') BMLook.renameCourse(id, title, input.value, route);
   }
 
   function getEvents(force) {
@@ -514,7 +523,156 @@
       client.call('core_calendar_get_action_events_by_timesort', { timesortfrom: from, limitnum: 50 }));
   }
 
+  // ---------------------------------------------------------------- notifications
+  /** The number on the bell. When Moodle does not say it, the bell stays without one. */
+  async function countNotices() {
+    if (!hasFn('message_popup_get_unread_popup_notification_count')) return;
+    const asked = client;
+    const count = await client.call('message_popup_get_unread_popup_notification_count', { useridto: session.userid }).catch(() => null);
+    if (asked !== client || !Number.isFinite(Number(count ?? NaN))) return;
+    unread = Number(count);
+    renderActions();
+  }
+
+  function showNotices() {
+    const ticket = ++renderTicket;
+    setBar({ title: tr('Értesítések'), back: '#/' });
+    announce('');
+    loading();
+    const whose = `${session.site} ${session.userid}`;
+    const notices = new BetterMoodleNotices({
+      root: session.site, user: session.userid, gone: store.get(GONE_KEY)?.[whose],
+      ask: (name, args) => client.call(name, args),
+      keep: (gone) => store.set(GONE_KEY, { ...store.get(GONE_KEY), [whose]: gone })
+    });
+    const list = h('div', { class: 'notices' });
+    const heading = h('h1', { tabindex: '-1' }, tr('Értesítések'));
+    const said = h('div', { class: 'notices-said', role: 'status', hidden: true });
+    let opened = null; // the one without a page of its own whose text is shown
+
+    /** Does what the user asked, and says so when Moodle did not let it. */
+    async function work(button, task) {
+      button.disabled = true;
+      said.hidden = true;
+      try {
+        await task();
+      } catch (err) {
+        if (ticket !== renderTicket) return;
+        if (err.auth) return signOut(err.message);
+        fill(said, h('span', null, tr('Ez most nem sikerült. Próbáld újra.')));
+        said.hidden = false;
+      }
+      button.disabled = false;
+      if (ticket === renderTicket) draw();
+    }
+    function sayGone(text) {
+      fill(said, h('span', null, text), h('button', { class: 'btn', type: 'button', onclick: () => { notices.undo(); said.hidden = true; draw(); heading.focus(); } }, icon('undo'), tr('Visszavonás')));
+      said.hidden = false;
+    }
+    const seen = (notice) => notices.markRead(notice).then(() => { if (ticket === renderTicket) draw(); }, () => {});
+
+    /** An assignment opens here when Moodle says which course it is in, everything else in Moodle. */
+    async function openAssign(event, notice) {
+      const cmid = notice.type === 'assign' && Number(new URL(notice.url).searchParams.get('id'));
+      if (!cmid || !hasFn('core_course_get_course_module') || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      const answer = await client.call('core_course_get_course_module', { cmid }).catch(() => null);
+      if (ticket !== renderTicket) return;
+      if (answer?.cm?.course) location.hash = `#/assign/${answer.cm.course}/${cmid}`;
+      else window.open(notice.url, '_blank', 'noopener');
+    }
+
+    function row(notice) {
+      const whole = notice === opened;
+      const time = timeFmt.format(new Date(notice.time * 1000));
+      const parts = [
+        h('span', { class: 'notice-kind', 'aria-hidden': 'true' }, icon(MOD_ICONS[notice.type] || 'bell')),
+        h('span', { class: 'notice-words' },
+          h('b', null, notice.subject),
+          whole && notice.text ? h('span', { class: 'text' }, notice.text) : notice.small ? h('span', { class: 'notice-small' }, notice.small) : null,
+          h('small', { class: 'num' }, notice.read ? time : tr('{1}, olvasatlan', time)))
+      ];
+      const main = notice.url
+        ? h('a', { class: 'notice-main', href: notice.url, target: '_blank', rel: 'noopener', onclick: (e) => { seen(notice); openAssign(e, notice); } }, parts)
+        : h('button', { class: 'notice-main', type: 'button', 'aria-expanded': String(whole), onclick: () => {
+          opened = whole ? null : notice;
+          draw();
+          list.querySelector(`[data-id="${notice.id}"] .notice-main`)?.focus({ preventScroll: true });
+          seen(notice);
+        } }, parts);
+      const read = notice.read ? null : h('button', { class: 'icon-btn', type: 'button', title: tr('Olvasott'), 'aria-label': tr('Olvasott: {1}', notice.subject), onclick: () => work(read, () => notices.markRead(notice)) }, icon('check'));
+      const gone = h('button', { class: 'icon-btn is-gone', type: 'button', title: tr('Törlés'), 'aria-label': tr('Törlés: {1}', notice.subject), onclick: async () => {
+        const at = [...list.querySelectorAll('.is-gone')].indexOf(gone);
+        await work(gone, async () => {
+          await notices.remove(notice);
+          sayGone(tr('Törölve a listából.'));
+        });
+        const rest = list.querySelectorAll('.is-gone');
+        (rest[Math.min(at, rest.length - 1)] || heading).focus({ preventScroll: true });
+      } }, icon('trash'));
+      return h('div', { class: `notice${notice.read ? '' : ' is-new'}`, role: 'listitem', 'data-id': notice.id }, main, read, gone);
+    }
+
+    const readAll = h('button', { class: 'btn', type: 'button', onclick: () => work(readAll, () => notices.markAllRead()) }, icon('check'), tr('Mind olvasott'));
+    const clear = h('button', { class: 'btn', type: 'button', onclick: () => work(clear, async () => {
+      await notices.clear();
+      sayGone(tr('A lista üres.'));
+    }) }, icon('trash'), tr('Összes törlése'));
+    const older = h('button', { class: 'btn', type: 'button', onclick: () => work(older, () => notices.older()) }, tr('Régebbiek'));
+
+    function draw() {
+      const held = list.contains(document.activeElement) ? document.activeElement.closest('[data-id]')?.dataset.id : null;
+      const days = new Map();
+      for (const notice of notices.list) days.set(dayLabel(notice.time), [...(days.get(dayLabel(notice.time)) || []), notice]);
+      fill(list, [...days].map(([day, some]) => h('section', { class: 'block' }, h('h2', null, day), h('div', { class: 'list', role: 'list' }, some.map(row)))),
+        notices.list.length ? null : h('div', { class: 'state' }, isOriginalLook() ? icon('bell', 'icon icon-lg') : h('span', { class: 'cover', 'aria-hidden': 'true' }, BetterMoodleCovers.picture('repulo', BetterMoodleCovers.inksOf()[1])), h('p', null, tr('Nincs értesítésed'))));
+      if (held) list.querySelector(`[data-id="${held}"] .notice-main`)?.focus({ preventScroll: true });
+      readAll.hidden = !notices.unread && notices.list.every((n) => n.read);
+      clear.hidden = !notices.list.length;
+      older.hidden = !notices.more;
+      unread = notices.unread;
+      renderActions();
+    }
+
+    guard(ticket, async () => {
+      await notices.load();
+      if (ticket !== renderTicket) return;
+      draw();
+      fill(view, h('div', { class: 'hello-top' }, heading), h('div', { class: 'actions' }, readAll, clear), said, list, older,
+        h('p', { class: 'fine' }, tr('Amit itt törölsz, ezen az eszközön nem látszik többé. A Moodle maga törli a régieket.'), ' ',
+          h('a', { class: 'link', href: `${session.site}/message/output/popup/notifications.php`, target: '_blank', rel: 'noopener' }, tr('Mind a Moodle-ban'))));
+    }, showNotices);
+  }
+
   // ---------------------------------------------------------------- dashboard
+  let shownCourses = []; // { id, title }, the ones on the shelf
+
+  /** Says once that some courses have the same picture. Another one can be chosen, or they stay so. */
+  function sameCovers() {
+    if (isOriginalLook()) return null;
+    const accepted = store.get(SAME_KEY);
+    const groups = BetterMoodleCovers.twins(shownCourses, Array.isArray(accepted) ? accepted : []);
+    if (!groups.length) return null;
+    const all = groups.flat();
+    const [before, and, after] = tr('{1} és {2} borítóján ugyanaz a rajz van.', '\n', '\n').split('\n');
+    const text = all.length === 2 ? [before, h('b', null, all[0].title), and, h('b', null, all[1].title), after]
+      : groups.length === 1 ? tr('{1} kurzusod borítóján ugyanaz a rajz van.', all.length) : tr('{1} kurzusod borítóján olyan rajz van, ami egy másikon is.', all.length);
+    const box = h('section', { class: 'same', 'aria-label': tr('Egyforma borítók') },
+      h('span', { class: 'same-books', 'aria-hidden': 'true' }, all.slice(0, 4).map(({ id, title }) => cover(id, title))),
+      h('p', null, text),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          openDialog(tr('Egyforma borítók'), BMLook.courses(h, all, shownCourses, () => route()), [['ok', tr('Kész'), 'btn-primary']], 'dialog-wide');
+        } }, tr('Lecserélem')),
+        h('button', { class: 'btn is-quiet', type: 'button', onclick: () => {
+          store.set(SAME_KEY, [...(Array.isArray(accepted) ? accepted : []), ...groups.map((group) => group.map(({ id }) => String(id)))].slice(-100));
+          box.remove();
+          view.focus({ preventScroll: true });
+          announce(tr('Rendben, maradnak. A Megjelenésben később is átállíthatod őket.'));
+        } }, tr('Maradjon így'))));
+    return box;
+  }
+
   function showDashboard(force = false) {
     const ticket = ++renderTicket;
     setBar({ title: session.sitename || 'BetterMoodle' });
@@ -532,52 +690,53 @@
       const past = (c) => c.enddate && c.enddate < now;
       const current = list.filter((c) => !past(c));
       const old = list.filter(past);
+      shownCourses = current.map((c) => ({ id: c.id, title: toText(c.fullname) }));
 
       const courseRow = (c) =>
         h('a', { class: 'row', href: `#/course/${c.id}` },
           isOriginalLook() ? h('span', { class: 'row-icon' }, icon('book')) : cover(c.id),
           h('span', { class: 'row-main' },
-            h('span', { class: 'row-title', title: toText(c.fullname) }, toText(c.fullname)),
+            h('span', { class: 'row-title', title: toText(c.fullname) }, nameOf(c)),
             h('span', { class: 'row-meta' },
-              toText(c.shortname),
-              typeof c.progress === 'number' ? h('span', { class: 'num' }, ` · ${Math.round(c.progress)}%`) : null)),
+              metaParts([toText(c.shortname), typeof c.progress === 'number' ? `${Math.round(c.progress)}%` : '']))),
           typeof c.progress === 'number'
-            ? h('span', { class: 'progress', 'aria-label': `Haladás: ${Math.round(c.progress)}%` }, h('span', { class: 'progress-bar', style: null, 'data-p': Math.round(c.progress) }))
+            ? h('span', { class: 'progress', 'aria-label': tr('Haladás: {1}%', Math.round(c.progress)) }, h('span', { class: 'progress-bar', style: null, 'data-p': Math.round(c.progress) }))
             : null,
           icon('chevron', 'icon icon-dim'));
 
       const openIn = (c) => ((events && events.events) || []).filter((ev) => ev.course && ev.course.id === c.id).length;
       const book = (c) => {
         const open = openIn(c);
-        const name = toText(c.fullname);
-        return h('a', { class: 'book', href: `#/course/${c.id}`, title: name, 'aria-label': open ? `${name}, ${open} teendő` : name },
-          cover(c.id, name, true),
-          open ? h('span', { class: 'book-count', 'aria-hidden': 'true' }, `${open} teendő`) : null);
+        const name = nameOf(c);
+        return h('a', { class: 'book', href: `#/course/${c.id}`, title: toText(c.fullname), 'aria-label': open ? tr('{1}, {2} teendő', name, open) : name },
+          cover(c.id, toText(c.fullname), true),
+          open ? h('span', { class: 'book-count', 'aria-hidden': 'true' }, tr('{1} teendő', open)) : null);
       };
 
-      const search = h('input', { class: 'search', type: 'search', placeholder: 'Kurzus keresése', 'aria-label': 'Kurzus keresése', autocomplete: 'off' });
+      const search = h('input', { class: 'search', type: 'search', placeholder: tr('Kurzus keresése'), 'aria-label': tr('Kurzus keresése'), autocomplete: 'off' });
       const courseList = h('div', { class: 'list' }, current.map(courseRow));
       search.addEventListener('input', () => {
         const q = search.value.trim().toLowerCase();
         // An empty query shows the current courses again; a search also finds past ones.
-        const shown = q ? list.filter((c) => `${toText(c.fullname)} ${toText(c.shortname)}`.toLowerCase().includes(q)) : current;
+        const shown = q ? list.filter((c) => `${toText(c.fullname)} ${toText(c.shortname)} ${nameOf(c)}`.toLowerCase().includes(q)) : current;
         fill(courseList, ...shown.map(courseRow));
       });
 
       fill(view, 
         h('section', { class: 'hello' },
           h('div', { class: 'hello-top' },
-            h('h1', null, session.firstname ? `Szia, ${session.firstname}!` : 'Szia!'),
-            h('button', { class: 'icon-btn', type: 'button', title: 'Frissítés', 'aria-label': 'Frissítés', onclick: () => showDashboard(true) }, icon('refresh'))),
+            h('h1', null, session.firstname ? tr('Szia, {1}!', session.firstname) : tr('Szia!')),
+            h('button', { class: 'icon-btn', type: 'button', title: tr('Frissítés'), 'aria-label': tr('Frissítés'), onclick: () => showDashboard(true) }, icon('refresh'))),
           current.length && !isOriginalLook() ? h('div', { class: 'shelf' }, current.map(book)) : null),
+        sameCovers(),
         wantEvents ? deadlines(events, now) : null,
         h('section', { class: 'block' },
-          h('div', { class: 'block-head' }, h('h2', null, 'Kurzusaim'), h('span', { class: 'count num' }, String(current.length))),
+          h('div', { class: 'block-head' }, h('h2', null, tr('Kurzusaim')), h('span', { class: 'count num' }, String(current.length))),
           list.length > 6 ? search : null,
-          list.length ? courseList : h('p', { class: 'empty' }, 'Nem vagy beiratkozva egy kurzusra sem.'),
+          list.length ? courseList : h('p', { class: 'empty' }, tr('Nem vagy beiratkozva egy kurzusra sem.')),
           old.length
             ? h('details', { class: 'older' },
-              h('summary', null, `Korábbi kurzusok (${old.length})`),
+              h('summary', null, tr('Korábbi kurzusok ({1})', old.length)),
               h('div', { class: 'list' }, old.map(courseRow)))
             : null)
       );
@@ -595,8 +754,9 @@
 
   function deadlines(data, now) {
     const events = (data && Array.isArray(data.events) ? data.events : []).slice().sort((a, b) => a.timesort - b.timesort);
-    const rows = events.map((ev) => {
-      const overdue = ev.overdue || ev.timesort < now;
+    const isLate = (ev) => ev.overdue || ev.timesort < now;
+    const row = (ev) => {
+      const overdue = isLate(ev);
       const cmid = eventCmid(ev);
       const inApp = ev.modulename === 'assign' && cmid && ev.course && ev.course.id;
       const href = inApp ? `#/assign/${ev.course.id}/${cmid}` : safeHref(ev.url);
@@ -605,8 +765,8 @@
       const daysLate = Math.round((new Date(now * 1000).setHours(0, 0, 0, 0) - new Date(ev.timesort * 1000).setHours(0, 0, 0, 0)) / 86400000);
       const time = timeFmt.format(new Date(ev.timesort * 1000));
       const [main, small] = !overdue ? [day, time]
-        : daysLate > 1 ? [`${daysLate} napja lejárt`, day]
-          : [daysLate === 1 ? 'Tegnap lejárt' : 'Ma lejárt', time];
+        : daysLate > 1 ? [tr('{1} napja lejárt', daysLate), day]
+          : [daysLate === 1 ? tr('Tegnap lejárt') : tr('Ma lejárt'), time];
       if (isOriginalLook()) {
         return h('a', { class: `row deadline${overdue ? ' is-overdue' : ''}`, href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener' },
           h('span', { class: 'when' },
@@ -614,23 +774,30 @@
             h('span', { class: 'when-time num' }, time)),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title', title: name }, name),
-            h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, ev.course ? toText(ev.course.fullname) : '')),
-          overdue ? h('span', { class: 'badge badge-danger' }, 'Lejárt') : null,
+            h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, nameOf(ev.course))),
+          overdue ? h('span', { class: 'badge badge-danger' }, tr('Lejárt')) : null,
           icon(inApp ? 'chevron' : 'external', 'icon icon-dim'));
       }
       return h('a', { class: 'row deadline', href, target: inApp ? null : '_blank', rel: inApp ? null : 'noopener' },
         cover(ev.course && ev.course.id, ev.course && toText(ev.course.fullname)),
         h('span', { class: 'row-main' },
-          h('span', { class: 'row-title', title: name }, name),
-          h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, ev.course ? toText(ev.course.fullname) : '')),
+          // Beside the name, not after the date: the dates stay in one column.
+          h('span', { class: 'row-title', title: name }, name, inApp ? null : icon('external', 'icon icon-dim')),
+          h('span', { class: 'row-meta', title: ev.course ? toText(ev.course.fullname) : '' }, nameOf(ev.course))),
         h('span', { class: 'when' },
           h('b', { class: overdue ? 'is-late' : null }, main),
-          h('span', { class: 'num' }, small)),
-        inApp ? null : icon('external', 'icon icon-dim'));
-    });
-    return h('section', { class: 'block' },
-      h('div', { class: 'block-head' }, h('h2', null, 'Közelgő határidők'), h('span', { class: 'count num' }, String(events.length))),
-      rows.length ? h('div', { class: 'list' }, rows) : h('p', { class: 'empty' }, 'Nincs közelgő határidő.'));
+          h('span', { class: 'num' }, small)));
+    };
+    const part = (title, list, { late = false, empty = '' } = {}) => h('section', { class: 'block' },
+      h('div', { class: 'block-head' }, h('h2', { class: late ? 'is-late' : null }, title), h('span', { class: 'count num' }, String(list.length))),
+      list.length ? h('div', { class: 'list' }, list.map(row)) : h('p', { class: 'empty' }, empty));
+    if (isOriginalLook()) return part(tr('Közelgő határidők'), events, { empty: tr('Nincs közelgő határidő.') });
+    // What is over comes first and by itself, as in the Android app.
+    const late = events.filter(isLate);
+    return [
+      late.length ? part(tr('Lejárt'), late, { late: true }) : null,
+      part(tr('Közelgő határidők'), events.filter((ev) => !isLate(ev)), { empty: late.length ? tr('Más határidőd nincs.') : tr('Nincs közelgő határidő.') })
+    ];
   }
 
   // ---------------------------------------------------------------- downloads
@@ -645,18 +812,18 @@
 
   function downloadButton(file, label) {
     if (!session.downloadfiles) return null;
-    const btn = h('button', { class: label ? 'btn' : 'icon-btn', type: 'button', title: `Letöltés: ${file.filename}`, 'aria-label': `Letöltés: ${file.filename}` }, icon('download'));
+    const btn = h('button', { class: label ? 'btn' : 'icon-btn', type: 'button', title: tr('Letöltés: {1}', file.filename), 'aria-label': tr('Letöltés: {1}', file.filename) }, icon('download'));
     btn.addEventListener('click', async (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (btn.disabled) return;
       btn.disabled = true;
       btn.classList.add('is-busy');
-      announce(`Letöltés: ${file.filename}…`);
+      announce(tr('Letöltés: {1}…', file.filename));
       try {
         const blob = await client.fetchFile(file.fileurl);
         saveBlob(blob, file.filename);
-        announce(`Letöltve: ${file.filename}`, 'success');
+        announce(tr('Letöltve: {1}', file.filename), 'success');
       } catch (err) {
         if (err.auth) return signOut(err.message);
         announce(err.message, 'error');
@@ -680,7 +847,7 @@
   // ---------------------------------------------------------------- course
   function showCourse(courseid) {
     const ticket = ++renderTicket;
-    setBar({ title: 'Kurzus', back: '#/' });
+    setBar({ title: tr('Kurzus'), back: '#/' });
     loading();
     guard(ticket, async () => {
       const [courses, sections] = await Promise.all([
@@ -689,15 +856,15 @@
       ]);
       if (ticket !== renderTicket) return;
       const course = (courses || []).find((c) => c.id === courseid);
-      const title = course ? toText(course.fullname) : 'Kurzus';
+      const title = course ? nameOf(course) : tr('Kurzus');
       setBar({ title, back: '#/' });
 
       const visible = (sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
       fill(view, 
-        courseHead(courseid, title, course && course.shortname ? toText(course.shortname) : ''),
+        courseHead(courseid, title, course && course.shortname ? toText(course.shortname) : '', course && (() => renameCourse(courseid, toText(course.fullname)))),
         visible.length
           ? visible.map((s, i) => sectionBlock(courseid, s, i < 2))
-          : h('p', { class: 'empty' }, 'Ez a kurzus üres.')
+          : h('p', { class: 'empty' }, tr('Ez a kurzus üres.'))
       );
     }, () => {
       memo.delete(`course:${courseid}`);
@@ -710,7 +877,7 @@
     const summary = toText(section.summary);
     return h('details', { class: 'section', open },
       h('summary', null,
-        h('span', { class: 'section-name', title: toText(section.name) }, toText(section.name) || 'Szakasz'),
+        h('span', { class: 'section-name', title: toText(section.name) }, toText(section.name) || tr('Szakasz')),
         h('span', { class: 'count num' }, String(mods.filter((m) => m.modname !== 'label').length))),
       summary ? h('p', { class: 'section-summary text' }, summary) : null,
       h('div', { class: 'list' }, mods.map((m) => moduleRow(courseid, m))));
@@ -729,15 +896,15 @@
     if (Array.isArray(m.dates)) {
       for (const d of m.dates) meta.push(`${toText(d.label)} ${fullFmt.format(new Date(d.timestamp * 1000))}`);
     }
-    if (locked) meta.push('Jelenleg nem elérhető');
+    if (locked) meta.push(tr('Jelenleg nem elérhető'));
     if (m.modname === 'resource' && files[0]) meta.push(fileSize(files[0].filesize));
 
     const head = [
       h('span', { class: 'row-icon' }, icon(MOD_ICONS[m.modname] || 'box')),
       h('span', { class: 'row-main' },
         h('span', { class: 'row-title', title: name }, name),
-        meta.length ? h('span', { class: 'row-meta num' }, meta.join(' · ')) : null),
-      done ? h('span', { class: 'done', title: 'Teljesítve', 'aria-label': 'Teljesítve' }, icon('check')) : null
+        meta.length ? h('span', { class: 'row-meta num' }, metaParts(meta)) : null),
+      done ? h('span', { class: 'done', title: tr('Teljesítve'), 'aria-label': tr('Teljesítve') }, icon('check')) : null
     ];
 
     if (locked) return h('div', { class: 'row is-locked' }, head);
@@ -765,7 +932,7 @@
     }
     const href = safeHref(m.url);
     return href
-      ? h('a', { class: 'row', href, target: '_blank', rel: 'noopener', title: 'Megnyitás a Moodle weboldalán' }, head, icon('external', 'icon icon-dim'))
+      ? h('a', { class: 'row', href, target: '_blank', rel: 'noopener', title: tr('Megnyitás a Moodle weboldalán') }, head, icon('external', 'icon icon-dim'))
       : h('div', { class: 'row' }, head);
   }
 
@@ -806,7 +973,7 @@
   function showVideo(courseid, cmid) {
     const ticket = ++renderTicket;
     const back = `#/course/${courseid}`;
-    setBar({ title: 'Videó', back });
+    setBar({ title: tr('Videó'), back });
     loading();
     guard(ticket, async () => {
       const [sections] = await Promise.all([
@@ -814,7 +981,7 @@
         getCourses().catch(() => []) // for the cover, when this page is opened directly
       ]);
       const m = findModule(sections, cmid);
-      if (!m) throw new MoodleError('notfound', 'A videó nem található, vagy nincs hozzá hozzáférésed.');
+      if (!m) throw new MoodleError('notfound', tr('A videó nem található, vagy nincs hozzá hozzáférésed.'));
       let content;
       if (m.modname === 'supervideo') {
         const data = await client.call('mod_supervideo_get_playback_data', { cmid });
@@ -824,7 +991,7 @@
         }
       } else {
         const file = (m.contents || []).find((c) => c.type === 'file');
-        if (!file) throw new MoodleError('notfound', 'Ebben az anyagban nincs fájl.');
+        if (!file) throw new MoodleError('notfound', tr('Ebben az anyagban nincs fájl.'));
         content = { type: 'file', fileurl: file.fileurl, filename: file.filename, mimetype: file.mimetype, isaudio: /^audio\//.test(file.mimetype || ''), filesize: file.filesize };
         if (hasFn('mod_resource_view_resource') && m.instance) {
           client.call('mod_resource_view_resource', { resourceid: m.instance }).catch(() => {});
@@ -858,28 +1025,28 @@
         });
       }
       if (type === 'drive' && providerId) {
-        actions.push(linkBtn(`https://drive.usercontent.google.com/download?id=${encodeURIComponent(providerId)}&export=download`, 'Letöltés', 'download'));
-        actions.push(linkBtn(`https://drive.google.com/file/d/${encodeURIComponent(providerId)}/view`, 'Megnyitás a Drive-ban', 'external'));
+        actions.push(linkBtn(`https://drive.usercontent.google.com/download?id=${encodeURIComponent(providerId)}&export=download`, tr('Letöltés'), 'download'));
+        actions.push(linkBtn(`https://drive.google.com/file/d/${encodeURIComponent(providerId)}/view`, tr('Megnyitás a Drive-ban'), 'external'));
       } else if (type === 'youtube' && providerId) {
-        actions.push(linkBtn(`https://www.youtube.com/watch?v=${encodeURIComponent(providerId)}`, 'Megnyitás a YouTube-on', 'external'));
+        actions.push(linkBtn(`https://www.youtube.com/watch?v=${encodeURIComponent(providerId)}`, tr('Megnyitás a YouTube-on'), 'external'));
       } else if (type === 'vimeo' && providerId) {
-        actions.push(linkBtn(`https://vimeo.com/${encodeURIComponent(providerId)}`, 'Megnyitás a Vimeón', 'external'));
+        actions.push(linkBtn(`https://vimeo.com/${encodeURIComponent(providerId)}`, tr('Megnyitás a Vimeón'), 'external'));
       }
     } else if (type === 'file') {
       const src = client.fileUrl(c.fileurl);
       if (src) {
         player = h(c.isaudio ? 'audio' : 'video', { class: c.isaudio ? 'player-audio' : 'player-video', src, controls: true, playsinline: true, preload: 'metadata' });
-        actions.push(downloadButton({ filename: c.filename || 'video', fileurl: c.fileurl, filesize: c.filesize }, 'Letöltés'));
+        actions.push(downloadButton({ filename: c.filename || 'video', fileurl: c.fileurl, filesize: c.filesize }, tr('Letöltés')));
       }
     } else if (type === 'link' && !c.ishls) {
       const src = safeHref(c.fileurl);
       if (src && (c.isaudio || MEDIA_EXT.test(new URL(src).pathname))) {
         player = h(c.isaudio ? 'audio' : 'video', { class: c.isaudio ? 'player-audio' : 'player-video', src, controls: true, playsinline: true, preload: 'metadata' });
       }
-      actions.push(linkBtn(src, 'Megnyitás új lapon', 'external'));
+      actions.push(linkBtn(src, tr('Megnyitás új lapon'), 'external'));
     }
 
-    actions.push(linkBtn(safeHref(m.url), 'Megnyitás a Moodle-ben', 'external'));
+    actions.push(linkBtn(safeHref(m.url), tr('Megnyitás a Moodle-ben'), 'external'));
     const wrap = player
       ? h('div', { class: c.isaudio ? 'player player-is-audio' : type === 'drive' ? 'player player-drive' : 'player' }, player)
       : null;
@@ -887,7 +1054,7 @@
     // restyle. Full screen in landscape gives those controls the room they are laid out for.
     if (wrap && EMBED_ORIGINS[type] && typeof wrap.requestFullscreen === 'function') {
       wrap.append(h('button', {
-        class: 'player-exit', type: 'button', title: 'Kilépés a teljes képernyőből', 'aria-label': 'Kilépés a teljes képernyőből',
+        class: 'player-exit', type: 'button', title: tr('Kilépés a teljes képernyőből'), 'aria-label': tr('Kilépés a teljes képernyőből'),
         onclick: () => document.exitFullscreen().catch(() => {})
       }, icon('x')));
       actions.unshift(h('button', {
@@ -897,43 +1064,43 @@
             await wrap.requestFullscreen({ navigationUI: 'hide' });
             if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
           } catch {
-            announce('A teljes képernyő itt nem érhető el.', 'error');
+            announce(tr('A teljes képernyő itt nem érhető el.'), 'error');
           }
         }
-      }, icon('maximize'), 'Teljes képernyő'));
+      }, icon('maximize'), tr('Teljes képernyő')));
     }
     fill(view,
-      courseHead(courseid, name),
-      wrap || h('p', { class: 'note' }, 'Ez a videótípus az alkalmazásban nem játszható le. Nyisd meg a Moodle weboldalán.'),
+      courseHead(courseid, name, BMLook.courseName(courseid, courseNames.get(courseid))),
+      wrap || h('p', { class: 'note' }, tr('Ez a videótípus az alkalmazásban nem játszható le. Nyisd meg a Moodle weboldalán.')),
       type === 'drive'
-        ? h('p', { class: 'fine' }, 'A Google Drive-videók csak akkor indulnak, ha a böngészőben be vagy jelentkezve egy olyan Google-fiókkal, amely hozzáfér a fájlhoz.')
+        ? h('p', { class: 'fine' }, tr('A Google Drive-videók csak akkor indulnak, ha a böngészőben be vagy jelentkezve egy olyan Google-fiókkal, amely hozzáfér a fájlhoz.'))
         : null,
       h('div', { class: 'actions' }, actions));
   }
 
   // ---------------------------------------------------------------- assignment
   const SUBMISSION_STATUS = {
-    new: 'Nincs beadva',
-    draft: 'Piszkozat (még nincs beadva értékelésre)',
-    submitted: 'Beadva értékelésre',
-    reopened: 'Újranyitva',
-    marked: 'Értékelve'
+    new: tr('Nincs beadva'),
+    draft: tr('Piszkozat (még nincs beadva értékelésre)'),
+    submitted: tr('Beadva értékelésre'),
+    reopened: tr('Újranyitva'),
+    marked: tr('Értékelve')
   };
   const GRADING_STATUS = {
-    graded: 'Értékelve',
-    notgraded: 'Nincs értékelve',
-    notmarked: 'Nincs értékelve',
-    inmarking: 'Értékelés alatt',
-    readyforreview: 'Ellenőrzésre kész',
-    inreview: 'Ellenőrzés alatt',
-    readyforrelease: 'Közzétételre kész',
-    released: 'Közzétéve'
+    graded: tr('Értékelve'),
+    notgraded: tr('Nincs értékelve'),
+    notmarked: tr('Nincs értékelve'),
+    inmarking: tr('Értékelés alatt'),
+    readyforreview: tr('Ellenőrzésre kész'),
+    inreview: tr('Ellenőrzés alatt'),
+    readyforrelease: tr('Közzétételre kész'),
+    released: tr('Közzétéve')
   };
 
   function showAssign(courseid, cmid) {
     const ticket = ++renderTicket;
     const back = `#/course/${courseid}`;
-    setBar({ title: 'Feladat', back });
+    setBar({ title: tr('Feladat'), back });
     loading();
     guard(ticket, async () => {
       const [res] = await Promise.all([
@@ -942,7 +1109,7 @@
       ]);
       const course = (res.courses || []).find((c) => c.id === courseid);
       const a = course && (course.assignments || []).find((x) => x.cmid === cmid);
-      if (!a) throw new MoodleError('notfound', 'A feladat nem található, vagy nincs hozzá hozzáférésed.');
+      if (!a) throw new MoodleError('notfound', tr('A feladat nem található, vagy nincs hozzá hozzáférésed.'));
       const status = await client.call('mod_assign_get_submission_status', { assignid: a.id });
       if (ticket !== renderTicket) return;
       const name = toText(a.name);
@@ -974,14 +1141,14 @@
     const existingText = textPlugin && textPlugin.editorfields && textPlugin.editorfields[0] ? textPlugin.editorfields[0].text : '';
 
     const meta = h('dl', { class: 'facts' },
-      fact('Kurzus', toText(course.fullname)),
-      a.allowsubmissionsfromdate ? fact('Beadható ettől', fullFmt.format(new Date(a.allowsubmissionsfromdate * 1000))) : null,
-      due ? fact('Határidő', fullFmt.format(new Date(due * 1000)), la.extensionduedate ? 'Hosszabbítással' : null) : fact('Határidő', 'Nincs'),
-      due && (!submission || submission.status !== 'submitted') ? fact('Hátralévő idő', remaining(due), null, due < now ? 'danger' : due - now < 86400 ? 'warning' : null) : null,
-      a.cutoffdate ? fact('Végső határidő', fullFmt.format(new Date(a.cutoffdate * 1000))) : null,
-      fact('Beadás állapota', SUBMISSION_STATUS[submission && submission.status] || (submission ? submission.status : SUBMISSION_STATUS.new), null,
+      fact(tr('Kurzus'), nameOf(course)),
+      a.allowsubmissionsfromdate ? fact(tr('Beadható ettől'), fullFmt.format(new Date(a.allowsubmissionsfromdate * 1000))) : null,
+      due ? fact(tr('Határidő'), fullFmt.format(new Date(due * 1000)), la.extensionduedate ? tr('Hosszabbítással') : null) : fact(tr('Határidő'), tr('Nincs')),
+      due && (!submission || submission.status !== 'submitted') ? fact(tr('Hátralévő idő'), remaining(due), null, due < now ? 'danger' : due - now < 86400 ? 'warning' : null) : null,
+      a.cutoffdate ? fact(tr('Végső határidő'), fullFmt.format(new Date(a.cutoffdate * 1000))) : null,
+      fact(tr('Beadás állapota'), SUBMISSION_STATUS[submission && submission.status] || (submission ? submission.status : SUBMISSION_STATUS.new), null,
         submission && submission.status === 'submitted' ? 'success' : null),
-      la.gradingstatus ? fact('Értékelés állapota', GRADING_STATUS[la.gradingstatus] || la.gradingstatus) : null);
+      la.gradingstatus ? fact(tr('Értékelés állapota'), GRADING_STATUS[la.gradingstatus] || la.gradingstatus) : null);
 
     const intro = toText(a.intro);
     const introFiles = [...(a.introattachments || [])];
@@ -999,17 +1166,17 @@
       h('section', { class: 'card' }, meta),
       intro || introFiles.length
         ? h('section', { class: 'block' },
-          h('h2', null, 'Leírás'),
+          h('h2', null, tr('Leírás')),
           intro ? h('p', { class: 'text' }, intro) : null,
           introFiles.length ? h('div', { class: 'files card' }, introFiles.map(fileRow)) : null)
         : null,
       h('section', { class: 'block' },
-        h('h2', null, 'Beadott munka'),
-        existing.length ? h('div', { class: 'files card' }, existing.map(fileRow)) : h('p', { class: 'empty' }, 'Nincs beadott fájl.'),
+        h('h2', null, tr('Beadott munka')),
+        existing.length ? h('div', { class: 'files card' }, existing.map(fileRow)) : h('p', { class: 'empty' }, tr('Nincs beadott fájl.')),
         existingText ? h('p', { class: 'text card' }, toText(existingText)) : null),
       feedback && (feedback.gradefordisplay || feedbackText || feedbackFiles.length)
         ? h('section', { class: 'block' },
-          h('h2', null, 'Visszajelzés'),
+          h('h2', null, tr('Visszajelzés')),
           feedback.gradefordisplay ? h('p', { class: 'grade num' }, toText(feedback.gradefordisplay)) : null,
           feedbackText ? h('p', { class: 'text' }, feedbackText) : null,
           feedbackFiles.length ? h('div', { class: 'files card' }, feedbackFiles.map(fileRow)) : null)
@@ -1032,12 +1199,12 @@
   //      so files the user keeps are re-uploaded into the same draft first.
   // Submit-for-grading is never called by this app.
   function submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText }) {
-    const wrap = h('section', { class: 'block' }, h('h2', null, 'Beadás szerkesztése'));
+    const wrap = h('section', { class: 'block' }, h('h2', null, tr('Beadás szerkesztése')));
     const reasons = [];
-    if (!fileEnabled) reasons.push('Ennél a feladatnál nincs fájlfeltöltés.');
-    else if (!la.canedit) reasons.push(la.locked ? 'A beadás zárolva van.' : 'A beadásod jelenleg nem szerkeszthető.');
-    else if (!session.uploadfiles || !hasFn('mod_assign_save_submission')) reasons.push('Ez a Moodle-oldal nem engedi a feltöltést az alkalmazásokból.');
-    else if (textEnabled && toText(existingText)) reasons.push('Ennél a feladatnál szöveges beadás is van. Hogy a szöveg ne vesszen el, a fájlokat a Moodle weboldalán módosítsd.');
+    if (!fileEnabled) reasons.push(tr('Ennél a feladatnál nincs fájlfeltöltés.'));
+    else if (!la.canedit) reasons.push(la.locked ? tr('A beadás zárolva van.') : tr('A beadásod jelenleg nem szerkeszthető.'));
+    else if (!session.uploadfiles || !hasFn('mod_assign_save_submission')) reasons.push(tr('Ez a Moodle-oldal nem engedi a feltöltést az alkalmazásokból.'));
+    else if (textEnabled && toText(existingText)) reasons.push(tr('Ennél a feladatnál szöveges beadás is van. Hogy a szöveg ne vesszen el, a fájlokat a Moodle weboldalán módosítsd.'));
     if (reasons.length) {
       wrap.append(h('p', { class: 'note' }, reasons.join(' ')));
       return wrap;
@@ -1053,15 +1220,15 @@
     let draft = null; // { itemid, names }
 
     const limits = [
-      maxFiles ? `Legfeljebb ${maxFiles} fájl` : null,
-      maxBytes ? `fájlonként legfeljebb ${fileSize(maxBytes)}` : null,
-      types.length ? `típusok: ${types.join(', ')}` : null
+      maxFiles ? tr('Legfeljebb {1} fájl', maxFiles) : null,
+      maxBytes ? tr('fájlonként legfeljebb {1}', fileSize(maxBytes)) : null,
+      types.length ? tr('típusok: {1}', types.join(', ')) : null
     ].filter(Boolean).join(', ');
 
     const listEl = h('div', { class: 'files card' });
     const input = h('input', { type: 'file', multiple: true, accept, hidden: true });
-    const addBtn = h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, icon('plus'), 'Fájlok hozzáadása');
-    const uploadBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('upload'), 'Feltöltés piszkozatba');
+    const addBtn = h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, icon('plus'), tr('Fájlok hozzáadása'));
+    const uploadBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('upload'), tr('Feltöltés piszkozatba'));
     const progress = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
     const draftBox = h('div', { class: 'draft', hidden: true });
 
@@ -1081,8 +1248,8 @@
         const removed = it.kind === 'existing' && !it.keep;
         const toggle = h('button', {
           class: 'icon-btn', type: 'button',
-          title: removed ? 'Visszaállítás' : 'Eltávolítás',
-          'aria-label': `${removed ? 'Visszaállítás' : 'Eltávolítás'}: ${fname}`,
+          title: removed ? tr('Visszaállítás') : tr('Eltávolítás'),
+          'aria-label': `${removed ? tr('Visszaállítás') : tr('Eltávolítás')}: ${fname}`,
           onclick: () => {
             if (it.kind === 'existing') it.keep = !it.keep;
             else items.splice(i, 1);
@@ -1093,10 +1260,10 @@
         return h('div', { class: `file${removed ? ' is-removed' : ''}` },
           icon(it.kind === 'new' ? 'upload' : 'file', 'icon icon-dim'),
           h('span', { class: 'file-name', title: fname }, fname),
-          h('span', { class: 'file-tag' }, it.kind === 'new' ? 'új' : removed ? 'törlődik' : 'megmarad'),
+          h('span', { class: 'file-tag' }, it.kind === 'new' ? tr('új') : removed ? tr('törlődik') : tr('megmarad')),
           h('span', { class: 'file-size num' }, fileSize(size)),
           toggle);
-      }) : [h('p', { class: 'empty' }, 'Nincs kiválasztott fájl.')]));
+      }) : [h('p', { class: 'empty' }, tr('Nincs kiválasztott fájl.'))]));
       uploadBtn.disabled = !kept().length;
     }
 
@@ -1109,19 +1276,19 @@
 
     function validate() {
       const files = kept();
-      if (!files.length) return 'Válassz ki legalább egy fájlt.';
-      if (maxFiles && files.length > maxFiles) return `Legfeljebb ${maxFiles} fájlt adhatsz be.`;
+      if (!files.length) return tr('Válassz ki legalább egy fájlt.');
+      if (maxFiles && files.length > maxFiles) return tr('Legfeljebb {1} fájlt adhatsz be.', maxFiles);
       const names = files.map((it) => (it.kind === 'new' ? it.file.name : it.file.filename));
       const dup = names.find((n, i) => names.indexOf(n) !== i);
-      if (dup) return `Két fájlnak ugyanaz a neve: ${dup}`;
+      if (dup) return tr('Két fájlnak ugyanaz a neve: {1}', dup);
       const big = files.find((it) => it.kind === 'new' && maxBytes && it.file.size > maxBytes);
-      if (big) return `Túl nagy fájl: ${big.file.name} (legfeljebb ${fileSize(maxBytes)})`;
+      if (big) return tr('Túl nagy fájl: {1} (legfeljebb {2})', big.file.name, fileSize(maxBytes));
       // Mobile file pickers ignore `accept` and upload.php does not check types, so check here.
       // Only plain extension lists are enforced; Moodle type groups ("document", "image/*") are left to the server.
       if (accept) {
         const allowed = types.map((t) => t.toLowerCase());
         const wrong = files.find((it) => it.kind === 'new' && !allowed.some((ext) => it.file.name.toLowerCase().endsWith(ext)));
-        if (wrong) return `Nem megengedett fájltípus: ${wrong.file.name} (megengedett: ${types.join(', ')})`;
+        if (wrong) return tr('Nem megengedett fájltípus: {1} (megengedett: {2})', wrong.file.name, types.join(', '));
       }
       return null;
     }
@@ -1137,11 +1304,11 @@
         const payload = [];
         const keepers = files.filter((it) => it.kind === 'existing');
         for (const [i, it] of keepers.entries()) {
-          progress.textContent = `Meglévő fájlok előkészítése (${i + 1}/${keepers.length})…`;
+          progress.textContent = tr('Meglévő fájlok előkészítése ({1}/{2})…', i + 1, keepers.length);
           payload.push({ name: it.file.filename, blob: await client.fetchFile(it.file.fileurl) });
         }
         for (const it of files.filter((x) => x.kind === 'new')) payload.push({ name: it.file.name, blob: it.file });
-        progress.textContent = 'Feltöltés…';
+        progress.textContent = tr('Feltöltés…');
         const itemid = await client.upload(payload);
         draft = { itemid, names: payload.map((p) => p.name) };
         progress.textContent = '';
@@ -1157,11 +1324,11 @@
     });
 
     function renderDraft() {
-      const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, icon('check'), 'Mentés a beadásba…');
-      const dropBtn = h('button', { class: 'btn', type: 'button', onclick: invalidate }, 'Elvetés');
+      const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, icon('check'), tr('Mentés a beadásba…'));
+      const dropBtn = h('button', { class: 'btn', type: 'button', onclick: invalidate }, tr('Elvetés'));
       fill(draftBox, 
-        h('p', null, h('strong', null, 'A piszkozat feltöltve a Moodle-szerverre '), h('span', { class: 'num' }, `(${draft.names.length} fájl).`)),
-        h('p', { class: 'muted' }, 'A beadásod még nem változott. Mentéskor ezek a fájlok lesznek a beadásodban.'),
+        h('p', null, h('strong', null, tr('A piszkozat feltöltve a Moodle-szerverre ')), h('span', { class: 'num' }, tr('({1} fájl).', draft.names.length))),
+        h('p', { class: 'muted' }, tr('A beadásod még nem változott. Mentéskor ezek a fájlok lesznek a beadásodban.')),
         h('div', { class: 'actions' }, saveBtn, dropBtn));
       draftBox.hidden = false;
     }
@@ -1170,17 +1337,17 @@
       if (!draft) return;
       const finalSubmit = !a.submissiondrafts;
       const body = h('div', null,
-        h('p', null, 'A beadásod fájljai lecserélődnek erre:'),
+        h('p', null, tr('A beadásod fájljai lecserélődnek erre:')),
         h('ul', { class: 'names' }, draft.names.map((n) => h('li', { title: n }, n))),
         finalSubmit
-          ? h('p', { class: 'warn' }, icon('alert'), 'Figyelem: ennél a feladatnál a mentés egyben be is adja a munkát értékelésre.')
-          : h('p', { class: 'muted' }, 'A munka piszkozatként mentődik. Értékelésre a Moodle weboldalán tudod beadni.'));
-      const answer = await openDialog('Mentés a beadásba', body,
-        [['cancel', 'Mégse'], ['ok', finalSubmit ? 'Mentés és beadás' : 'Mentés', 'btn-primary']]);
+          ? h('p', { class: 'warn' }, icon('alert'), tr('Figyelem: ennél a feladatnál a mentés egyben be is adja a munkát értékelésre.'))
+          : h('p', { class: 'muted' }, tr('A munka piszkozatként mentődik. Értékelésre a Moodle weboldalán tudod beadni.')));
+      const answer = await openDialog(tr('Mentés a beadásba'), body,
+        [['cancel', tr('Mégse')], ['ok', finalSubmit ? tr('Mentés és beadás') : tr('Mentés'), 'btn-primary']]);
       if (answer !== 'ok') return;
       const plugindata = { files_filemanager: draft.itemid };
       if (textEnabled) plugindata.onlinetext_editor = { text: '', format: 1, itemid: 0 };
-      announce('Mentés…');
+      announce(tr('Mentés…'));
       try {
         const warnings = await client.call('mod_assign_save_submission', { assignmentid: a.id, plugindata });
         const list = Array.isArray(warnings) ? warnings : (warnings && warnings.warnings) || [];
@@ -1188,7 +1355,7 @@
           announce(list.map((w) => toText(w.message || w.warningcode)).join(' '), 'error');
           return;
         }
-        announce('A beadás mentve.', 'success');
+        announce(tr('A beadás mentve.'), 'success');
         memo.delete(`assigns:${courseid}`);
         showAssign(courseid, cmid);
       } catch (err) {
@@ -1220,7 +1387,9 @@
     const num = (v) => (/^\d+$/.test(v || '') ? Number(v) : null);
     if (parts[0] === 'course' && num(parts[1])) return showCourse(num(parts[1]));
     if (parts[0] === 'assign' && num(parts[1]) && num(parts[2])) return showAssign(num(parts[1]), num(parts[2]));
+    if (parts[0] === 'notifications' && hasFn(NOTICES_FN)) return showNotices();
     if (parts[0] === 'video' && num(parts[1]) && num(parts[2])) return showVideo(num(parts[1]), num(parts[2]));
+    countNotices();
     return showDashboard();
   }
 
@@ -1233,6 +1402,8 @@
       }
     }
   });
+  // A button and not a link: the address after the # says which page is open.
+  document.getElementById('skip').addEventListener('click', () => view.focus());
   window.addEventListener('hashchange', () => {
     window.scrollTo(0, 0);
     route();
@@ -1247,8 +1418,6 @@
     renderActions();
   });
 
-  applyTheme(store.get(THEME_KEY) || 'auto');
-  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => applyTheme(store.get(THEME_KEY) || 'auto'));
   route();
 
   if ('serviceWorker' in navigator && window.isSecureContext) {

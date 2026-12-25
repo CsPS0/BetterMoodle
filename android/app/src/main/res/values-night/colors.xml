@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="canvas">#FF0C2B29</color>
-    <color name="accent">#FFF6C445</color>
+    <color name="canvas">#FF09090B</color>
+    <color name="accent">#FF6CA8FF</color>
 </resources>

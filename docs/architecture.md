@@ -6,9 +6,24 @@
 BetterMoodle/
 ├── extension/              # The unpacked Manifest V3 extension (load this folder in chrome://extensions)
 │   ├── manifest.json
-│   ├── background.js       # Service worker: downloads, side panel, Drive stream lists
+│   ├── background.js       # Service worker: downloads, side panel, Drive stream lists, reminders, new versions
+│   ├── core/               # Shared by every page of the extension
+│   │   ├── state.js        # Every setting with its default and what it accepts; reading and writing them
+│   │   ├── themes.js       # The themes, working out a theme's colours, codes (BM1-...)
+│   │   ├── i18n.js         # tr(): the texts in English and German, dates and numbers
+│   │   ├── words*.js       # The translations; the Hungarian text is the key
+│   │   ├── names.js        # The user's shorter names for courses, teachers and other texts
+│   │   ├── ui.js           # Building elements, line icons, the BetterMoodle icons
+│   │   ├── settings*.js    # The settings window: frame, chapters, plugins, styles
+│   │   ├── plugin*.js      # Plugins: list and description, running them, drawing what they show
+│   │   └── dress.js        # The chosen colours on the extension's own pages
+│   ├── plugins/            # official/ (one file each), api.js (what a plugin gets), sandbox.html (other people's)
 │   ├── content/
-│   │   ├── covers.js       # The course covers, written by scripts/covers.mjs
+│   │   ├── loader.js       # Loading screen, before the page is drawn
+│   │   ├── covers.js       # The course covers and drawing styles, written by scripts/covers.mjs
+│   │   ├── moves.js        # Animations
+│   │   ├── notices.js      # Moodle's notifications: reading, marking, taking off the list (no page needed)
+│   │   ├── notices-panel.js # The panel that shows them
 │   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
 │   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
@@ -16,19 +31,30 @@ BetterMoodle/
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
 │   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
 │   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
+│   ├── welcome/            # Opens after installing: language, school, looks, a short tour
 │   ├── popup/              # Action popup (320-400px wide, < 580px tall)
 │   ├── sidepanel/          # Side panel (fluid 280-420px)
-│   ├── options/            # Options page (max 680px)
+│   ├── options/            # The settings window as a page of its own
 │   ├── eredeti.css         # The original look: what the popup, side panel, options and download page share
 │   └── icons/
 ├── website/                # GitHub Pages site; index.html is the site root
-│   ├── index.html, styles.css, script.js
+│   ├── index.html, privacy.html, 404.html, styles.css, script.js
+│   ├── en/, de/, words.js  # The English and German pages, written by scripts/covers.mjs
+│   ├── robots.txt, sitemap.*, llms*.txt # For search engines and AI assistants, written by scripts/covers.mjs
 │   └── assets/             # Logo and preview screenshots
+├── examples/               # Plugins, a theme and a cover pack to start from
 ├── docs/                   # This documentation
 ├── scripts/
 │   ├── verify.mjs          # Syntax, manifest, integrity and CSS-scope checks
 │   ├── covers-art.mjs      # The drawings and colours of the course covers
-│   ├── covers.mjs          # Writes the covers into the extension, web app, website and Android app
+│   ├── covers-sets.mjs     # The other pictures: animals, space, shapes
+│   ├── covers-draw.js      # The drawing styles
+│   ├── covers.mjs          # Writes covers, themes and icons into the extension, web app, website and Android app
+│   ├── site-words.mjs      # The website's texts in English and German
+│   ├── site-pages.mjs      # Makes the other languages' pages from the Hungarian ones
+│   ├── site-files.mjs      # robots.txt, the sitemaps, llms.txt and llms-full.txt
+│   ├── link-pictures.mjs   # The picture a link shows in chats, and the store's small picture
+│   ├── test-*.mjs          # Tests (see development.md)
 │   └── package.mjs         # Reproducible ZIP build (version stamped from the release tag)
 └── .github/workflows/
     ├── release.yml         # Tag v* -> GitHub Release with BetterMoodle.zip
@@ -41,30 +67,75 @@ The project has no build step and no runtime dependencies: `extension/` is exact
 
 ## Runtime flow (content script)
 
-1. `isMoodlePage()` checks generic Moodle markers (keywords meta, `body[id^="page-"][class*="path-"]`, login form, core asset URLs). Non-Moodle pages are left untouched.
-2. Settings load from `chrome.storage.local`; `applyVisualSettings()` sets `html[data-mp-active="true"]`, the theme preset, UI scale and, while the overhaul is active, a `darkreader-lock` meta so dark-mode extensions do not re-colour the page.
-3. The app shell (sidebar, mobile top bar, Shadow DOM customizer) is built, then the route-specific overhaul runs:
-   - `/my/` → calendar dashboard, or with `#bm-feladatok` the assignments of every course; where the page is at least 820px wide, a preview reads the picked assignment's page (never one that was not picked: Moodle counts it as a view) and shows it through `cleanDescription()`, an attribute allowlist
+1. `loader.js` runs at `document_start`. If the site's own `localStorage` has the colours that the last visit left there (`bm_boot`), it covers the page with the loading animation. `content.js` takes the cover away when the page is dressed; without that it goes by itself after 6 seconds. It never covers a site for the first time.
+2. `isMoodlePage()` checks generic Moodle markers (keywords meta, `body[id^="page-"][class*="path-"]`, login form, core asset URLs). Non-Moodle pages are left untouched.
+3. Settings load from `chrome.storage.local`; `applyVisualSettings()` sets `html[data-mp-active="true"]`, the theme preset, UI scale and, while the overhaul is active, a `darkreader-lock` meta so dark-mode extensions do not re-colour the page.
+4. The app shell (sidebar, mobile top bar, trigger of the settings window) is built, then the route-specific overhaul runs:
+   - `/my/` → calendar dashboard, or with `#bm-feladatok` the assignments of every course; where the page is at least 820px wide, a preview reads the page of the assignment it shows: the one that was picked, or once, when the list is ready, the one due next (`openNextTask()`; not in the Eredeti look). It reads no others, because Moodle counts each as a view, and shows it through `cleanDescription()`, an attribute allowlist
    - `/course/view.php`, `/course/section.php` → course workspace (`body[data-mp-page="course"]`)
+   - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
-   - `/login/*` → login card (keeps Moodle 5's split layout when present)
-4. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
+   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
+6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
 
 Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built from `getWwwroot()`, never from `/`.
 
 ## Styling rules
 
 - Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
-- The colours are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs.
+- The four base palettes are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs. The other themes are in `extension/core/themes.js` with five colours each; `derive()` works out the fifteen that the pages use, with readable texts. `core/Themes.kt` does the same in the app, and its test compares the two.
 - Courses look like school textbooks. The picture on a cover follows the subject in the course's name (a set square for maths, a quill for literature); a name that says no subject gets one of a few neutral pictures. The colours come from the course id, eight sets in all. Because the picture needs the name, a page looks the name up in the stored course list first, so a course has the same cover everywhere.
-- The covers are drawn once, in `scripts/covers-art.mjs`. After changing one, run `node scripts/covers.mjs`, which writes `covers.js`, the app's `CoverArt.kt` and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
-- **The original look** (from before the textbooks) can be chosen in the developer settings of the extension, the web app and the Android app. The setting is `look`: `tankonyv` (default) or `eredeti`. On a Moodle page it is `html[data-mp-look]`, on the extension's own pages and in the web app `html[data-look="eredeti"]`. Its colours are in the app's `Original.kt`, and `scripts/verify.mjs` compares every copy with them. A style that only the textbooks may use is written with `[data-mp-look="tankonyv"]` in `content.css`.
-- The top of the app, the extension's side menu and the top of the website are a dark band in every theme (`--bg-shell`, `--text-shell`). What stands on it uses the band's own text colours, never the page's.
+- The covers are drawn once, in `scripts/covers-art.mjs`. The other sets of pictures (animals, space, shapes) are in `scripts/covers-sets.mjs`; a Moodle page never loads them all, the settings window saves the chosen one as `coverArt`. The drawing styles are in `scripts/covers-draw.js`, and `ui/CoverStyles.kt` does the same in the app. After changing a drawing, a style, a theme or an icon, run `node scripts/covers.mjs`, which writes `covers.js`, `cover-sets.js`, the web app's and the website's `themes.js`, the plugin list on the website, the app's `CoverArt.kt`, `ThemeList.kt`, `AppIcon.kt` and launcher icons, the files its tests compare with, and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
+- Courses with the same picture are found by `twins()` in `scripts/covers-draw.js` and `Cover.twins()` in the app. They compare what is drawn, not the picture's name and not the colour: in the smaller sets several subjects share a picture. A group that the user leaves as it is, is saved (`sameCovers`) and only comes back when another course joins it. Only the courses on the shelf count. The original look has no covers, so it has no message either.
+- **The original look** (from before the textbooks) can be chosen in the developer settings of the extension, the web app and the Android app. The setting is `look`: `tankonyv` (default) or `eredeti`. On a Moodle page it is `html[data-mp-look]`, on the extension's own pages and in the web app `html[data-look="eredeti"]`. It has the same colours as the textbooks; what differs is the typeface, the sizes and the layout. A style that only the textbooks may use is written with `[data-mp-look="tankonyv"]` in `content.css`.
+- The top of the app, the extension's side menu and the top of the website are a band in the colour of a card (`--bg-surface`).
+- On the website, visitors can try the themes and covers on a small page and copy the look as a code (`website/look.js`). Its files load only when that section comes near.
 - Rows sit together in one card with thin lines between them. A deadline's row is the cover, the name and course, and on the right the day over the time; `dueSide()` in `tasks.js` and `Format.dueSide()` in the app write the same words.
 - The typeface is Gabarito (OFL), bundled in `extension/fonts/`, `website/assets/`, `webapp/` and the app's `res/font/`; nothing is loaded from another server. The system font takes over if a page refuses it.
-- Theme presets define tokens (`--mp-bg`, `--mp-surface`, `--mp-text`, `--mp-accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
-- Injected floating UI (customizer drawer, toasts, modals, the "Testreszabás" trigger) lives in open Shadow DOM roots with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
+- A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
+- Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+
+## Languages
+
+- The texts in the code are Hungarian, and the Hungarian text is the key: `tr('{1} fájl letöltve', n)`. An entry is `[English, German]`, and each of them is one text or `[for one, for more]`. A text without a translation stays Hungarian, and `scripts/test-i18n.mjs` fails.
+- The setting `language` is `auto`, `hu`, `en` or `de`. `auto` takes the first language of the browser that BetterMoodle speaks, otherwise English. The background script gives `hu` to those who had the extension before it spoke anything else.
+- The language is fixed for the life of a page. Whoever changes it loads the page again; `BetterMoodleI18n.page()` translates what is written in the HTML files.
+- Moodle's own texts are never translated. `content.js` recognises Moodle's pages by their ids and addresses first, and by Hungarian, English and German words only where there is nothing else.
+- The web app has the same `i18n.js` (a copy) and its own `js/words.js`. The Android app has `core/Lang.kt` and `core/Words.kt` ([android.md](android.md#languages)). The website is written in Hungarian; `scripts/covers.mjs` makes `en/` and `de/` from it and stops when a text has no translation in `scripts/site-words.mjs`.
+
+## Shorter names
+
+- A course's name is `courseStyles[id].name`, everything else is in `names` (`{ 'what stands in Moodle': 'what to show' }`). `core/names.js` has the rules: `say(text)` gives a text as the user wants to see it.
+- **A short name is only shown, never stored or compared.** Pictures of covers, sorting, deadlines, file names and what is sent to Moodle go by the original. Whoever reads a text from the page has to use `textOf()` or `pageTitle()`, which give what Moodle wrote.
+- `watch(root)` shows the names in a part of the page, also in what is added later. It changes text nodes only, so links and Moodle's own scripts keep working, and it can take everything back. It leaves out what is typed, code, and parts marked `data-names="own"`, such as the settings.
+- A name counts only as a whole: "Kiss Anna" is not replaced in "Kiss Annának". A course title may be an ordinary word, so it is replaced only where nothing else stands beside it. Two courses with the same title, or one called what another one is short for, can only be told apart where their number is known; elsewhere they stay as they are.
+- The extension gets the teachers from each course's information page (`/course/info.php`), and only when **Nevek** is opened; Moodle does not count that as a visit to the course. The web app and the Android app ask `core_course_get_courses_by_field`.
+- `webapp/js/names.js` is a copy, written by `scripts/covers.mjs`. The Android app has the same rules in `core/Names.kt`; `scripts/test-names.mjs --write` writes the list that both have to pass.
+- The names are not in a shared look, because they may be other people's names. They are in the full backup.
+
+## Notifications
+
+- Moodle's own bell is hidden with the rest of its header, so BetterMoodle draws one. The number comes from Moodle's bell, which the page has already; the list is only asked for when the panel opens. Where a site has no notifications, there is no bell.
+- `content/notices.js` has no page and no `fetch` in it: it gets a function that asks Moodle. The extension gives it the page's own AJAX service, the web app its token client (`webapp/js/notices.js` is a copy, written by `scripts/covers.mjs`). The Android app does the same in `core/Aside.kt` and `NotificationsScreen`.
+- **Moodle's API cannot delete a notification.** Moodle clears them away itself, by default those that were read after a week and all of them after a month. So deleting marks it as read in Moodle and saves here that it is gone: `{ to, ids }`, everything up to the notification `to` and the single `ids`, by site and user. **Összes törlése** moves `to` to the newest one on the list; whatever arrived after the list was read stays and stays unread. When Moodle refuses to mark one as read, it stays on the list.
+- What is in a notification is not trusted: it is shown as text, and only links to the same Moodle open.
+
+## New versions
+
+- The browser updates only what came from a store, and such a copy has an `update_url` in its manifest (`updatesItself()` in `core/state.js`). For a copy from the ZIP `background.js` asks GitHub's API for the latest release: at the start of the browser and with the half-hourly alarm, but at most once a day, and after a failed try again in four hours. The request carries no cookies and nothing about the user. `updateCheck` turns it off.
+- The number is saved as `updateFound`. `newVersion()` compares it with the manifest, so the notice goes away by itself after the update. The dashboard says it once (`updateLeft` is the version the user waved away), the popup and **Névjegy** as long as it is there.
+- After the new files are in the folder, **Újratöltés** calls `chrome.runtime.reload()`, which reads them from the disk. The id of an unpacked extension comes from its folder, so the settings stay as long as the folder does.
+
+## Settings, plugins and codes
+
+- Everything is in `chrome.storage.local`; nothing is synchronised. A new setting needs a line in `SETTINGS` in `core/state.js` and a control in `core/settings-pages.js`; `scripts/verify.mjs` fails when one of the two is missing, or when nothing reads it. `LOOK` lists the settings that go into a shared look; habits stay out of it.
+- What a plugin stores is under its own key, `bm_plugin:<id>`, so that no one else's reading brings it along. Reminders are in `bm_reminders`, and the background script shows them; what was done on which day is in `bm_activity`, for the streak.
+- Any website can look like a Moodle, and the plugins hold personal things. So they only run on the Moodles in `pluginSites`: the first one where the user is signed in goes in by itself, another one needs a real click in **Kiegészítők**.
+- An official plugin runs in the content script. Everyone else's runs in a worker inside `plugins/sandbox.html`, which has its own origin, no extension APIs and a CSP without network access. It talks to `plugin-host.js` through messages, gets only the data named in its `needs`, and never touches the page: it sends a tree of pieces, and `plugin-view.js` draws those it knows. The frame stands in a closed shadow root and answers only on the ports it is given: a script of the Moodle page that got hold of its window could put its own page there and be sent the plugins with their data.
+- A code or a backup never switches on a plugin from someone else. That always takes a click in the settings, after the list of what it can see.
+- Codes are read by `decode()` in `core/themes.js` (extension and web app) and `core/ShareCode.kt` (Android), and what comes out is checked field by field.
 
 ## Message contracts
 
@@ -78,6 +149,8 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 | `DOWNLOAD_DRIVE_VIDEO` | content script | background | `{ id, title, original }` | `{ ok, original?, needsPlayer? }` |
 | `DRIVE_STREAMS` | `drive-relay.js` | background | `{ id, title, streams }` | – |
 | `OPEN_SIDE_PANEL` | popup | background | `{ windowId }` | – |
+| `LOOK_FOR_UPDATE` | settings window | background | – | `{ ok, newer }` |
+| `RELOAD_EXTENSION` | settings window | background | – | – |
 
 ## Google Drive video download
 
@@ -87,5 +160,6 @@ A Drive file whose owner turned off downloading has no download link, but its pl
 2. Otherwise it needs the player's stream list. The embedded player requests this list when it loads; `drive-player.js` copies the **answer** (never the request, which carries the sign-in), and the background keeps it in `chrome.storage.session` for at most 3 hours. If no player is open on the page, `content.js` loads one out of sight.
 3. `download/download.html` opens with the best quality selected. Up to 360p or 720p Google usually has a finished file with sound. Higher qualities come as separate picture and sound, which `mp4.js` joins without re-encoding into one ordinary MP4 with a full index.
 4. Data is written to the extension's private file storage while it downloads (a lecture does not fit in memory), then handed to the browser's download list and deleted from the private storage.
+5. After an error, **Újra** starts again. When the stream list is missing or its links have died, it first reads `chrome.storage.session` again, so it works once the player on the Moodle page has loaded a new one. A format that cannot be saved offers no **Újra**.
 
 Limits: only videos the user can already play; copy-protected (encrypted) streams are refused; a video Google is still processing has no streams yet. YouTube is not covered: its button still points to outside tools. The capture depends on how Google's player works today and may need changes when Google changes it.

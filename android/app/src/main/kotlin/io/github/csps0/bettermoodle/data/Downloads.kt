@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Files go to Downloads/BetterMoodle through Android's own download service, so big ones finish
@@ -24,10 +25,23 @@ import org.json.JSONObject
 class Downloads(private val context: Context, private val prefs: SharedPreferences, private val scope: CoroutineScope) {
     enum class State { Running, Done, Failed }
 
-    data class Item(val key: String, val id: Long, val name: String, val mime: String, val state: State, val progress: Float?, val size: Long)
+    data class Item(val key: String, val id: Long, val name: String, val mime: String, val state: State, val progress: Float?, val size: Long, val waiting: Boolean = false)
 
     var items by mutableStateOf<Map<String, Item>>(emptyMap())
         private set
+
+    /** Downloads wait for a network that costs nothing. Those that do are let go when it is turned off. */
+    var wifiOnly = false
+        set(value) {
+            val released = field && !value
+            field = value
+            if (released) release()
+        }
+
+    /** The headers of downloads that need the sign-in of the website. They are never written down. */
+    private val headersOf = HashMap<String, Map<String, String>>()
+    /** Since when a download has been standing, by its id. Another thread asks about them. */
+    private val pendingSince = ConcurrentHashMap<Long, Long>()
 
     private val manager = context.getSystemService(DownloadManager::class.java)
     private var poll: Job? = null
@@ -44,18 +58,32 @@ class Downloads(private val context: Context, private val prefs: SharedPreferenc
 
     /** @param key stays the same for one version of a file, whatever its access token */
     fun start(key: String, url: String, name: String, mime: String, size: Long = 0, headers: Map<String, String> = emptyMap()) {
-        if (items[key]?.state == State.Running) return
+        if (items[key]?.state != State.Running) queue(key, url, name, mime, size, headers)
+    }
+
+    private fun queue(key: String, url: String, name: String, mime: String, size: Long, headers: Map<String, String>) {
         items[key]?.let { manager.remove(it.id) }
+        headersOf[key] = headers
         val clean = cleanName(name)
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(clean)
+            .setAllowedOverMetered(!wifiOnly)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "BetterMoodle/$clean")
         headers.forEach { (k, v) -> request.addRequestHeader(k, v) }
         val id = manager.enqueue(request)
-        prefs.edit { putString(key, JSONObject().put("id", id).put("name", clean).put("mime", mime).put("size", size).toString()) }
+        prefs.edit { putString(key, JSONObject().put("id", id).put("name", clean).put("mime", mime).put("size", size).put("signed", headers.isNotEmpty()).toString()) }
         items = items + (key to Item(key, id, clean, mime, State.Running, null, size))
         watch()
+    }
+
+    private fun release() {
+        for (item in items.values.filter { it.state == State.Running && pendingSince.containsKey(it.id) }) {
+            val signed = runCatching { JSONObject(prefs.getString(item.key, null).orEmpty()).optBoolean("signed") }.getOrDefault(true)
+            val headers = headersOf[item.key] ?: if (signed) continue else emptyMap() // it goes on when there is wifi
+            val url = manager.query(DownloadManager.Query().setFilterById(item.id))?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_URI)) else null } ?: continue
+            queue(item.key, url, item.name, item.mime, item.size, headers)
+        }
     }
 
     fun remove(key: String) {
@@ -92,7 +120,7 @@ class Downloads(private val context: Context, private val prefs: SharedPreferenc
                     if (items[old.key]?.id != old.id) continue // removed or restarted meanwhile
                     if (new == null) forget(old.key) else if (new != old) items = items + (old.key to new)
                 }
-                delay(500)
+                delay(if (items.values.any { it.state == State.Running && !it.waiting }) 500 else 4000)
             }
         }
     }
@@ -111,7 +139,13 @@ class Downloads(private val context: Context, private val prefs: SharedPreferenc
                 if (refused) item.copy(state = State.Failed) else item.copy(state = State.Done, size = soFar)
             }
             DownloadManager.STATUS_FAILED -> item.copy(state = State.Failed)
-            else -> item.copy(progress = if (total > 0) soFar.toFloat() / total else null)
+            else -> {
+                // Every download is pending for a moment; one that stays so waits for wifi.
+                val running = long(DownloadManager.COLUMN_STATUS).toInt() == DownloadManager.STATUS_RUNNING
+                val now = System.currentTimeMillis()
+                val since = if (running) now.also { pendingSince.remove(item.id) } else pendingSince.getOrPut(item.id) { now }
+                item.copy(progress = if (total > 0) soFar.toFloat() / total else null, waiting = wifiOnly && now - since > 2500)
+            }
         }
     }
 

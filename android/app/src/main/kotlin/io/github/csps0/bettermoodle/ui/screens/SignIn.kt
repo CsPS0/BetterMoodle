@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,17 +46,21 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.csps0.bettermoodle.R
+import io.github.csps0.bettermoodle.core.Lang
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.PublicConfig
 import io.github.csps0.bettermoodle.core.Site
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.ui.Bm
+import io.github.csps0.bettermoodle.ui.Choice
 import io.github.csps0.bettermoodle.ui.IconAction
 import io.github.csps0.bettermoodle.ui.Icons
 import io.github.csps0.bettermoodle.ui.LocalApp
 import io.github.csps0.bettermoodle.ui.MainButton
 import io.github.csps0.bettermoodle.ui.Notice
 import io.github.csps0.bettermoodle.ui.SideButton
+import io.github.csps0.bettermoodle.ui.Text
 import kotlinx.coroutines.launch
 
 @Composable
@@ -97,7 +100,7 @@ fun SignInScreen() {
 
     fun findSite() = run {
         val root = Site.normalise(address)
-            ?: throw MoodleException("badsite", "Ez nem jó cím. Írd be úgy, ahogy a böngészőben látod, például moodle.iskola.hu")
+            ?: throw MoodleException("badsite", tr("Ez nem jó cím. Írd be úgy, ahogy a böngészőben látod, például moodle.iskola.hu"))
         val c = try {
             MoodleApi.publicConfig(root)
         } catch (e: MoodleException) {
@@ -111,7 +114,7 @@ fun SignInScreen() {
     }
 
     fun signIn() = run {
-        if (user.isBlank() || password.isEmpty()) throw MoodleException("empty", "Írd be a felhasználóneved és a jelszavad.")
+        if (user.isBlank() || password.isEmpty()) throw MoodleException("empty", tr("Írd be a felhasználóneved és a jelszavad."))
         app.signIn(site!!, user.trim(), password, keepPassword)
     }
 
@@ -126,40 +129,40 @@ fun SignInScreen() {
             )
             val current = site
             if (current == null) {
-                Text("Melyik Moodle-t használod?", style = Bm.type.headlineMedium, color = Bm.colors.text)
-                Text("Másold be az iskolád Moodle-címét. Bármelyik oldal linkje jó.", style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                Text(tr("Melyik Moodle-t használod?"), style = Bm.type.headlineMedium, color = Bm.colors.text)
+                Text(tr("Másold be az iskolád Moodle-címét. Bármelyik oldal linkje jó."), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
                 Field(
-                    address, { address = it }, "Moodle-cím", placeholder = "moodle.iskola.hu",
+                    address, { address = it }, tr("Moodle-cím"), placeholder = tr("moodle.iskola.hu"),
                     options = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), onDone = ::findSite,
                 )
                 Message()
-                MainButton("Tovább", Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::findSite)
+                MainButton(tr("Tovább"), Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::findSite)
             } else {
-                Text(config?.siteName?.ifEmpty { null } ?: "Bejelentkezés", style = Bm.type.headlineMedium, color = Bm.colors.text)
+                Text(config?.siteName?.ifEmpty { null } ?: tr("Bejelentkezés"), style = Bm.type.headlineMedium, color = Bm.colors.text)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(current.removePrefix("https://"), Modifier.weight(1f), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
-                    TextButton({ site = null; config = null; app.signInMessage = null }) { Text("Másik cím", color = Bm.colors.accent) }
+                    TextButton({ site = null; config = null; app.signInMessage = null }) { Text(tr("Másik cím"), color = Bm.colors.accent) }
                 }
                 val browserFirst = config?.browserLogin == true
                 fun browserSignIn() = try {
                     browser.openUri(app.startBrowserSignIn(current, config))
                 } catch (e: IllegalArgumentException) { // how Compose reports that no app can open it
-                    app.signInMessage = "Nem található böngésző a telefonon, amely megnyithatná a bejelentkezést."
+                    app.signInMessage = tr("Nem található böngésző a telefonon, amely megnyithatná a bejelentkezést.")
                 }
                 if (browserFirst) {
-                    Text("Ez az iskola a böngészőben jelentkeztet be. Utána visszakerülsz ide.", style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                    Text(tr("Ez az iskola a böngészőben jelentkeztet be. Utána visszakerülsz ide."), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
                     Message()
-                    MainButton("Bejelentkezés a böngészőben", Modifier.fillMaxWidth(), Icons.External, busy = app.signingIn, onClick = ::browserSignIn)
+                    MainButton(tr("Bejelentkezés a böngészőben"), Modifier.fillMaxWidth(), Icons.External, busy = app.signingIn, onClick = ::browserSignIn)
                 } else {
                     Field(
-                        user, { user = it }, "Felhasználónév", modifier = Modifier.semantics { contentType = ContentType.Username },
+                        user, { user = it }, tr("Felhasználónév"), modifier = Modifier.semantics { contentType = ContentType.Username },
                         options = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     )
                     Field(
-                        password, { password = it }, "Jelszó", modifier = Modifier.semantics { contentType = ContentType.Password },
+                        password, { password = it }, tr("Jelszó"), modifier = Modifier.semantics { contentType = ContentType.Password },
                         options = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), onDone = ::signIn,
                         transformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailing = { IconAction(Icons.Eye, if (showPassword) "Jelszó elrejtése" else "Jelszó megjelenítése", if (showPassword) Bm.colors.accent else Bm.colors.muted) { showPassword = !showPassword } },
+                        trailing = { IconAction(Icons.Eye, if (showPassword) tr("Jelszó elrejtése") else tr("Jelszó megjelenítése"), if (showPassword) Bm.colors.accent else Bm.colors.muted) { showPassword = !showPassword } },
                     )
                     Row(
                         Modifier.fillMaxWidth().clip(Bm.shape).toggleable(keepPassword, role = Role.Checkbox) { keepPassword = it }.padding(vertical = 8.dp),
@@ -167,15 +170,16 @@ fun SignInScreen() {
                     ) {
                         Checkbox(keepPassword, null, Modifier.padding(horizontal = 12.dp))
                         Column {
-                            Text("Jelszó megjegyzése", style = Bm.type.bodyMedium, color = Bm.colors.text)
-                            Text("Titkosítva, csak ezen a telefonon. Kijelentkezéskor törlődik.", style = Bm.type.bodySmall, color = Bm.colors.muted)
+                            Text(tr("Jelszó megjegyzése"), style = Bm.type.bodyMedium, color = Bm.colors.text)
+                            Text(tr("Titkosítva, csak ezen a telefonon. Kijelentkezéskor törlődik."), style = Bm.type.bodySmall, color = Bm.colors.muted)
                         }
                     }
                     Message()
-                    MainButton("Bejelentkezés", Modifier.fillMaxWidth(), busy = busy || app.signingIn, onClick = ::signIn)
-                    SideButton("Microsoft, Google vagy más iskolai fiók", Modifier.fillMaxWidth(), Icons.External, onClick = ::browserSignIn)
+                    MainButton(tr("Bejelentkezés"), Modifier.fillMaxWidth(), busy = busy || app.signingIn, onClick = ::signIn)
+                    SideButton(tr("Microsoft, Google vagy más iskolai fiók"), Modifier.fillMaxWidth(), Icons.External, onClick = ::browserSignIn)
                 }
             }
+            Choice(Lang.ALL, Lang.id, Modifier.padding(top = 18.dp)) { app.signInMessage = null; app.change(app.settings.copy(language = it)) }
         }
     }
 }
@@ -188,11 +192,11 @@ private fun Message() {
 @Composable
 fun Field(
     value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null,
-    options: KeyboardOptions = KeyboardOptions.Default, onDone: () -> Unit = {}, singleLine: Boolean = true, minLines: Int = 1,
+    options: KeyboardOptions = KeyboardOptions.Default, onDone: () -> Unit = {}, singleLine: Boolean = true, minLines: Int = 1, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     transformation: VisualTransformation = VisualTransformation.None, trailing: (@Composable () -> Unit)? = null,
 ) = OutlinedTextField(
     value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = placeholder?.let { { Text(it, color = Bm.colors.muted) } },
-    singleLine = singleLine, minLines = minLines, keyboardOptions = options, visualTransformation = transformation, trailingIcon = trailing,
+    singleLine = singleLine, minLines = minLines, maxLines = maxLines, keyboardOptions = options, visualTransformation = transformation, trailingIcon = trailing,
     keyboardActions = if (options.imeAction == ImeAction.Go) KeyboardActions(onGo = { onDone() }) else KeyboardActions.Default,
     shape = Bm.shape, textStyle = Bm.type.bodyLarge,
     colors = OutlinedTextFieldDefaults.colors(

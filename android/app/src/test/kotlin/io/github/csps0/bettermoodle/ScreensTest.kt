@@ -1,12 +1,19 @@
 package io.github.csps0.bettermoodle
 
 import android.app.Application
+import android.app.DownloadManager
+import android.content.ComponentName
+import android.app.NotificationManager
+import android.app.job.JobScheduler
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.View
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.hasClickAction
@@ -18,6 +25,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,19 +33,36 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import io.github.csps0.bettermoodle.core.CourseCovers
 import io.github.csps0.bettermoodle.core.Format
+import io.github.csps0.bettermoodle.core.Lang
 import io.github.csps0.bettermoodle.core.MoodleApi
+import io.github.csps0.bettermoodle.core.Settings
 import io.github.csps0.bettermoodle.core.Tokens
+import io.github.csps0.bettermoodle.core.builtInThemes
+import io.github.csps0.bettermoodle.core.tr
+import io.github.csps0.bettermoodle.core.words
+import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.SavedLogin
+import io.github.csps0.bettermoodle.core.Topic
+import io.github.csps0.bettermoodle.data.Notices
 import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.data.Vault
+import io.github.csps0.bettermoodle.ui.AppIcon
 import io.github.csps0.bettermoodle.ui.BetterMoodleUi
+import io.github.csps0.bettermoodle.ui.Cover
 import io.github.csps0.bettermoodle.ui.Look
-import io.github.csps0.bettermoodle.ui.ThemeChoice
+import io.github.csps0.bettermoodle.ui.coverStyles
 import io.github.csps0.bettermoodle.ui.screens.webRoute
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,8 +71,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.LocalDate
 
@@ -60,7 +87,10 @@ class ScreensTest {
     private val moodle = FakeMoodle().fill()
     private lateinit var app: AppState
 
-    @After fun stop() = moodle.close()
+    @After fun stop() {
+        moodle.close()
+        Lang.use("hu")
+    }
 
     /** The real one needs a phone's key store. */
     private object TestVault : Vault {
@@ -71,13 +101,13 @@ class ScreensTest {
     private val prefs get() = RuntimeEnvironment.getApplication().getSharedPreferences("bettermoodle", Context.MODE_PRIVATE)
     private fun logins() = moodle.logins.get()
 
-    private fun open(theme: ThemeChoice = ThemeChoice.Midnight, signedIn: Boolean = true, look: Look = Look.Tankonyv) {
+    private fun open(theme: String = "midnight", signedIn: Boolean = true, look: Look = Look.Tankonyv, offered: Boolean = true) {
         val context = RuntimeEnvironment.getApplication()
         if (signedIn) {
             val info = JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap()))
             Session.from(moodle.site, Tokens("good", "private"), info).save(context.getSharedPreferences("bettermoodle", Context.MODE_PRIVATE))
         }
-        app = AppState(context, TestVault).apply { chooseTheme(theme); if (look != Look.Tankonyv) chooseLook(look) }
+        app = AppState(context, TestVault).apply { change(Settings(offered = offered).choose(theme)); if (look != Look.Tankonyv) chooseLook(look) }
         rule.setContent { BetterMoodleUi(app) }
     }
 
@@ -85,10 +115,12 @@ class ScreensTest {
     private fun waitFor(text: String) = waitFor(hasText(text, substring = true))
     private fun tap(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
 
-    private fun picture(name: String) {
+    /** A dialog has a window of its own. */
+    private fun dialog(name: String) = picture(name, ShadowDialog.getLatestDialog().window!!.decorView)
+
+    private fun picture(name: String, view: View = rule.activity.window.decorView) {
         rule.waitForIdle()
         val file = File("build/screens/$name.png").apply { parentFile!!.mkdirs() }
-        val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -107,6 +139,227 @@ class ScreensTest {
         rule.onNode(hasContentDescription("Vissza")).performClick()
         waitFor("Matematika 11.B")
     }
+
+    private fun described(text: String) = rule.onNode(hasContentDescription(text))
+    private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Moodle cannot delete a notification, so the app remembers which ones are gone and marks them as read. */
+    @Test fun notificationsCanBeDeleted() {
+        val graded = "Tanár Éva értékelte a feladatodat"
+        val post = "Új bejegyzés: Elmarad a pénteki óra"
+        open()
+        waitFor(hasContentDescription("Értesítések, 1 olvasatlan")); described("Értesítések, 1 olvasatlan").performClick()
+        waitFor(graded); described("Törlés: $graded").performClick()
+        waitFor("Törölve a listából."); picture("notifications-deleted")
+        assertEquals(listOf("1"), moodle.read.toList())
+        assertFalse(shows(graded)); assertTrue(shows(post))
+        tap("Visszavonás"); waitFor(graded)
+        described("Törlés: $graded").performClick(); waitFor("Törölve a listából.")
+        assertTrue(AppState(app.context, TestVault).aside.isGone(1))
+        rule.mainClock.advanceTimeBy(12_000); rule.waitForIdle()
+        tap("Összes törlése"); waitFor("Nincs értesítésed"); waitFor("A lista üres."); picture("notifications-empty")
+        tap("Visszavonás"); waitFor(post)
+        assertFalse(shows(graded))
+        // In the first look the button is a picture beside the title.
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; rule.waitForIdle(); picture("notifications-original")
+        described("Összes törlése").performClick(); waitFor("Nincs értesítésed")
+        rule.runOnIdle { app.chooseLook(Look.Tankonyv) }
+        back(); waitFor("Matematika 11.B")
+        described("Értesítések").assertExists()
+        // Moodle ending the session does not bring them back. Another account has its own, and signing out forgets them.
+        val aside = app.aside
+        rule.runOnIdle { app.signOut("Lejárt") }
+        assertTrue(prefs.contains("aside"))
+        val info = JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap()))
+        fun again(user: Int) = Session.from(moodle.site, Tokens("good", "private"), info.put("userid", user)).save(prefs).let { AppState(app.context, TestVault) }
+        assertEquals(aside, again(5).aside)
+        assertFalse(again(6).aside.isGone(1))
+        rule.runOnIdle { again(5).signOut() }
+        assertFalse(prefs.contains("aside"))
+    }
+
+    /** What Moodle did not take stays on the list. */
+    @Test fun aRefusedNotificationStays() {
+        moodle.answers["core_message_mark_notification_read"] = { """{"exception":"x","errorcode":"nopermission","message":"Most nem lehet"}""" }
+        open()
+        waitFor(hasContentDescription("Értesítések, 1 olvasatlan")); described("Értesítések, 1 olvasatlan").performClick()
+        waitFor("Tanár Éva értékelte a feladatodat"); described("Törlés: Tanár Éva értékelte a feladatodat").performClick()
+        waitFor("Most nem lehet")
+        assertTrue(shows("Tanár Éva értékelte a feladatodat"))
+        assertFalse(app.aside.isGone(1))
+    }
+
+    /** Another course of Maths: it has the picture that the first one has. */
+    private fun oneMoreOfMaths() {
+        val courses = moodle.answers.getValue("core_enrol_get_users_courses")
+        moodle.answers["core_enrol_get_users_courses"] = { courses(it).dropLast(1) + """,{"id":51,"fullname":"Matematika emelt szint","shortname":"MATE","progress":null,"enddate":0,"lastaccess":1,"isfavourite":false}]""" }
+    }
+
+    @Test fun notificationsAreOfferedOnce() {
+        open(offered = false)
+        waitFor("Szóljon a telefon?"); picture("offer")
+        tap("Nem kell"); waitFor("A beállításokban később is bekapcsolhatod.")
+        assertFalse(shows("Szóljon a telefon?"))
+        assertTrue(app.settings.offered && !app.settings.notify)
+        rule.runOnIdle { app.change(app.settings.copy(offered = false)) }
+        tap("Bekapcsolom"); waitFor("kiválaszthatod, miről szóljon")
+        assertTrue(app.settings.notify)
+        assertEquals(1, app.context.getSystemService(JobScheduler::class.java).allPendingJobs.count { it.isPeriodic })
+        assertTrue(app.context.getSystemService(NotificationManager::class.java).notificationChannels.isEmpty()) // they come with the first one
+    }
+
+    @Test fun notificationSettings() {
+        open("light")
+        tap("Profil"); tap("Beállítások"); waitFor("Kikapcsolva"); picture("settings-list")
+        tap("Értesítések"); waitFor("Értesítések a telefonon"); picture("notify-off")
+        assertFalse(shows("Miről szóljon?"))
+        tap("Értesítések a telefonon"); waitFor("Miről szóljon?"); picture("notify-on")
+        rule.onNodeWithText("Jegyek").performScrollTo().performClick()
+        rule.onNodeWithText("1 nappal és 3 órával is").performScrollTo().performClick(); picture("notify-remind")
+        rule.waitForIdle()
+        assertFalse(Topic.Grades in app.settings.topics)
+        assertEquals(listOf(24, 3), app.settings.remindHours)
+        rule.onNodeWithText("Próbaértesítés").performScrollTo().performClick(); rule.waitForIdle()
+        val shown = app.context.getSystemService(NotificationManager::class.java).activeNotifications
+        assertEquals("Működnek az értesítések", shown.single { it.id == "test".hashCode() }.notification.extras.getString("android.title"))
+        rule.onNodeWithText("Új változat keresése").performScrollTo().performClick(); picture("notify-end")
+        rule.waitForIdle()
+        assertFalse(app.settings.updates || shows("Ha megjelent egy újabb BetterMoodle."))
+        rule.onNodeWithText("Értesítések a telefonon").performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(0, app.context.getSystemService(JobScheduler::class.java).allPendingJobs.size)
+        assertEquals(app.settings, AppState(app.context, TestVault).settings)
+    }
+
+    @Test fun aNewVersionIsOnTheFirstScreen() {
+        Updates.address = moodle.releases
+        moodle.release = moodle.tagged("99.1.0")
+        open()
+        rule.runOnIdle { app.opened() }
+        waitFor("Új változat: 99.1.0"); waitFor("az Android frissíti az alkalmazást"); picture("update")
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; waitFor("Új változat: 99.1.0")
+        tap("Most nem"); rule.waitForIdle()
+        assertFalse(shows("Új változat"))
+        rule.runOnIdle { app.opened() }; rule.waitForIdle()
+        assertNull(app.update)
+    }
+
+    @Test fun aTappedNotificationOpensItsPage() {
+        moodle.answers["core_course_get_course_module"] = { """{"cm":{"id":102,"course":24,"modname":"assign","instance":2,"name":"Packet Tracer labor"},"warnings":[]}""" }
+        open()
+        waitFor("Matematika 11.B")
+        rule.runOnIdle { app.going = Notices.Target("course/24?tab=1", 1) }
+        waitFor("1. labor")
+        rule.waitUntil(10_000) { "1" in moodle.read }
+        rule.runOnIdle { app.going = Notices.Target("${moodle.site}/mod/assign/view.php?id=102", 0) }
+        waitFor("Állítsd be a két kapcsolót")
+        rule.runOnIdle { app.going = Notices.Target("notifications", 0) }
+        waitFor("Elmarad a pénteki óra")
+    }
+
+    @Test @Config(qualifiers = "de-w392dp-h830dp-xhdpi") fun notificationSettingsInGerman() {
+        open(offered = false)
+        rule.runOnIdle { app.change(app.settings.copy(language = "de")) }
+        waitFor("Benachrichtigungen einschalten?"); picture("offer-de")
+        rule.runOnIdle { app.change(app.settings.copy(notify = true)); app.going = Notices.Target("settings/notify", 0) }
+        waitFor("Benachrichtigungen auf dem Handy"); picture("notify-de")
+    }
+
+    @Test fun sameCovers() {
+        val notice = "Matematika 11.B és Matematika emelt szint borítóján ugyanaz a rajz van."
+        oneMoreOfMaths()
+        open()
+        waitFor(notice); picture("same")
+        tap("Lecserélem"); waitFor("Egyforma borítók"); waitFor("Válassz némelyiknek"); picture("same-list")
+        tap("Matematika emelt szint"); waitFor("A halvány rajzok már egy másik kurzusodon vannak."); picture("same-choose")
+        find("Fizika").performClick(); rule.waitForIdle()
+        assertEquals("fizika", app.settings.courses.getValue(51).art)
+        back(); waitFor("Minden kurzusod borítóján más a rajz."); picture("same-solved")
+        tap("Matematika emelt szint"); waitFor("Vissza az eredetire"); tap("Vissza az eredetire"); back(); back()
+        waitFor(notice); tap("Maradjon így"); waitFor("Rendben, maradnak.")
+        assertFalse(shows(notice))
+        assertEquals(listOf(setOf(48L, 51L)), AppState(app.context, TestVault).aside.same)
+        // A third one with the same picture is something new.
+        rule.runOnIdle { app.change(app.settings.copy(courses = mapOf(49L to CourseCovers(art = "matek")))) }
+        waitFor("3 kurzusod borítóján ugyanaz a rajz van."); picture("same-three")
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; rule.waitForIdle()
+        assertFalse(shows("ugyanaz a rajz"))
+    }
+
+    /** Shorter names, which only the user sees: from the course's page, for teachers, and for anything else. */
+    @Test fun shortNames() {
+        val long = "Hálózati ismeretek gyakorlat"
+        val teacher = "Dr. Mintané Teszt Katalin"
+        open("light")
+        waitFor(long); tap("Kurzusok"); waitFor("Korábbi kurzusok"); tap(long)
+        waitFor(hasContentDescription("Átnevezés")); picture("names-course"); described("Átnevezés").performClick()
+        waitFor("Csak te látod."); rule.onNode(hasSetTextAction()).performTextInput("Hálózat"); dialog("names-dialog")
+        tap("Mentés"); waitFor("Hálózat"); picture("names-course-short")
+        assertFalse(shows(long))
+        assertEquals("Hálózat", app.settings.courses.getValue(24).name)
+        back(); waitFor("Matematika 11.B"); assertTrue(shows("Hálózat")); assertFalse(shows(long)); picture("names-courses")
+        // Found by either name, and the picture is still that of the long one.
+        assertEquals(Cover.artOf(24, long, Settings()), Cover.artOf(24, app.courseNames.getValue(24), app.settings))
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); assertFalse(shows(long))
+        for (query in listOf("hálózati ismeretek", "hálózat")) {
+            rule.onNode(hasSetTextAction()).performTextReplacement(query); waitFor("Portfólió")
+            assertFalse(shows("Olvasónapló"))
+        }
+        picture("names-tasks")
+        tap("Kezdőlap"); rule.waitForIdle(); assertFalse(shows(long)); picture("names-home")
+
+        tap("Profil"); tap("Beállítások"); waitFor("Rövid név kurzusoknak"); picture("names-in-settings"); tap("Nevek")
+        waitFor("A kurzusaid neve"); waitFor(long); picture("names")
+        // The teachers come after the courses.
+        rule.waitUntil(10_000) { runCatching { scrollTo(teacher) }.isSuccess }; tap(teacher); waitFor("Rövid név")
+        rule.onNode(hasSetTextAction()).performTextInput("Kati néni"); tap("Mentés"); waitFor("Kati néni")
+        assertEquals(mapOf(teacher to "Kati néni"), app.settings.names)
+        scrollTo("Hozzáadás"); tap("Hozzáadás"); waitFor("Így áll a Moodle-ban")
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("Ta"); waitFor("Legalább három betű kell"); fields[0].performTextInput("nár Évi"); fields[1].performTextInput("Évi"); dialog("names-add")
+        rule.onAllNodesWithText("Hozzáadás").onLast().performClick()
+        fun last() = app.settings.names["Tanár Évi"]
+        waitFor("Tanár Évi"); assertEquals("Évi", last())
+        picture("names-end")
+        // Emptied: gone.
+        tap("Évi"); waitFor("Rövid név"); rule.onNode(hasSetTextAction()).performTextReplacement(""); tap("Mentés"); rule.waitForIdle()
+        assertEquals(null, last())
+        rule.runOnIdle { app.change(app.settings.copy(names = app.settings.names + ("Tanár Éva" to "Évi néni"))) }
+        back(); back(); tap("Kezdőlap"); waitFor(hasContentDescription("Értesítések, 1 olvasatlan")); described("Értesítések, 1 olvasatlan").performClick()
+        waitFor("Évi néni értékelte a feladatodat"); assertFalse(shows("Tanár Éva")); picture("names-notifications")
+        described("Törlés: Évi néni értékelte a feladatodat").assertExists()
+        // They stay when the app starts again, and the first look has them too.
+        assertEquals(app.settings, AppState(app.context, TestVault).settings)
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; back(); waitFor("Hálózat"); assertFalse(shows(long)); picture("names-original")
+        tap("Profil"); tap("Beállítások"); tap("Nevek"); waitFor(long); picture("names-original-list")
+    }
+
+    /** The list and the page of the same task count the days in the same way. */
+    @Test fun overdueTask() {
+        val tasks = moodle.answers.getValue("mod_assign_get_assignments")
+        // Late in the evening three days ago: less than three times 24 hours.
+        val due = java.time.LocalDate.now().minusDays(3).atTime(23, 59).atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
+        moodle.answers["mod_assign_get_assignments"] = { tasks(it).replaceFirst(Regex("(\"cmid\":102,.*?\"duedate\":)\\d+", RegexOption.DOT_MATCHES_ALL), "$1$due") }
+        open("light")
+        waitFor("Matematika 11.B"); tap("Feladatok"); waitFor("3 napja lejárt")
+        tap("Packet Tracer labor"); waitFor("labor_v1.pkt"); waitFor("3 napja lejárt")
+    }
+
+    /** The dialogs with a field on smaller phones: nothing may be cut off, and they have to come to rest. */
+    private fun dialogsFit(width: Int) {
+        open("light")
+        waitFor("Matematika 11.B"); tap("Profil"); tap("Beállítások"); tap("Nevek"); waitFor("A kurzusaid neve")
+        fun fits(name: String) {
+            dialog("$name-$width")
+            val window = ShadowDialog.getLatestDialog().window!!.decorView.width
+            for (node in rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()) assertTrue("$name: ${node.boundsInRoot} in $window", node.boundsInRoot.left >= 0 && node.boundsInRoot.right <= window && node.size.width == node.boundsInRoot.width.toInt())
+        }
+        tap("Matematika 11.B"); waitFor("Csak te látod."); fits("dialog-name"); tap("Mégse"); rule.waitForIdle()
+        scrollTo("Hozzáadás"); tap("Hozzáadás"); waitFor("Így áll a Moodle-ban"); fits("dialog-add"); tap("Mégse"); rule.waitForIdle()
+        back(); tap("Téma"); find("Saját szín keverése").performClick(); waitFor("Színkód"); fits("dialog-colour")
+    }
+
+    @Test @Config(qualifiers = "hu-w360dp-h740dp-xhdpi") fun dialogsFitAUsualPhone() = dialogsFit(360)
+    @Test @Config(qualifiers = "hu-w320dp-h568dp-xhdpi") fun dialogsFitASmallPhone() = dialogsFit(320)
 
     private fun scrollTo(text: String) = rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
 
@@ -165,14 +418,14 @@ class ScreensTest {
         tap("Kurzusok"); waitFor("Nincs kapcsolat"); picture("courses-offline")
     }
 
-    @Test fun lightTheme() = tourIn(ThemeChoice.Light)
-    @Test fun oledTheme() = tourIn(ThemeChoice.Oled)
-    @Test fun catppuccinTheme() = tourIn(ThemeChoice.Catppuccin)
+    @Test fun lightTheme() = tourIn("light")
+    @Test fun oledTheme() = tourIn("oled")
+    @Test fun catppuccinTheme() = tourIn("catppuccin")
 
-    @Test fun originalLook() = tourIn(ThemeChoice.Midnight, Look.Eredeti)
-    @Test fun originalLookLight() = tourIn(ThemeChoice.Light, Look.Eredeti)
-    @Test fun originalLookOled() = tourIn(ThemeChoice.Oled, Look.Eredeti)
-    @Test fun originalLookCatppuccin() = tourIn(ThemeChoice.Catppuccin, Look.Eredeti)
+    @Test fun originalLook() = tourIn("midnight", Look.Eredeti)
+    @Test fun originalLookLight() = tourIn("light", Look.Eredeti)
+    @Test fun originalLookOled() = tourIn("oled", Look.Eredeti)
+    @Test fun originalLookCatppuccin() = tourIn("catppuccin", Look.Eredeti)
 
     /** The original look is a choice in the developer settings. It changes the app at once and stays after a restart. */
     @Test fun developerSettings() {
@@ -190,8 +443,228 @@ class ScreensTest {
         assertEquals(Look.Tankonyv, AppState(app.context, TestVault).look)
     }
 
-    private fun tourIn(theme: ThemeChoice, look: Look = Look.Tankonyv) {
-        val name = theme.name.lowercase() + if (look == Look.Eredeti) "-original" else ""
+    /** The five names of the versions before there was more to choose. They were in Hungarian, so the app stays that. */
+    @Test fun oldThemeIsKept() {
+        val old = Settings(language = "hu")
+        prefs.edit().putString("theme", "Oled").commit()
+        assertEquals(old.choose("oled"), AppState(RuntimeEnvironment.getApplication(), TestVault).settings)
+        prefs.edit().remove("settings").putString("theme", "Auto").commit()
+        assertEquals(old, AppState(RuntimeEnvironment.getApplication(), TestVault).settings)
+        prefs.edit().putString("settings", JSONObject(old.json().toString()).apply { remove("language") }.toString()).commit()
+        assertEquals("hu", AppState(RuntimeEnvironment.getApplication(), TestVault).settings.language)
+    }
+
+    /** A new user gets the phone's language, also at the second start, when there is an account already. */
+    @Test @Config(qualifiers = "de-w392dp-h830dp-xhdpi") fun newUserGetsThePhonesLanguage() {
+        open(signedIn = false)
+        waitFor("Welches Moodle benutzt du?"); picture("signin-de")
+        tap("English"); waitFor("Which Moodle do you use?")
+        tap("Magyar"); waitFor("Melyik Moodle-t használod?")
+        prefs.edit().clear().commit()
+        AppState(app.context, TestVault)
+        prefs.edit().putString("site", moodle.site).commit()
+        assertEquals("auto", AppState(app.context, TestVault).settings.language)
+        assertEquals("de", Lang.id)
+    }
+
+    @Test fun english() = tourOfWords("en")
+    @Test fun german() = tourOfWords("de")
+
+    /** Every screen in [language]. None may still show a text that the app has a translation for. */
+    private fun tourOfWords(language: String) {
+        val seen = sortedSetOf<String>()
+        val left = words.filter { (text, both) -> both[if (language == "en") 0 else 1] != text }.keys.map { it.substringBefore('|') }
+            .map { it.split(Regex("""\{\d\}""")) }.map { parts ->
+                // "{1} óra" stands for a number of hours, not for every sentence that ends so.
+                Regex(parts.joinToString(if (parts.sumOf { it.count(Char::isLetter) } < 8) "\\d+" else ".+", transform = Regex::escape))
+            }
+        fun look(name: String) {
+            picture("$name-$language")
+            for (node in rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()) {
+                val texts = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } + node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                for (text in texts) { seen += text; assertTrue("$name: \"$text\" is not translated", Lang.ALL.any { it.second == text } || left.none { it.matches(text) }) }
+            }
+        }
+        fun go(text: String, then: String = text) { tap(tr(text)); waitFor(tr(then)) }
+        fun back() { rule.onNode(hasContentDescription(tr("Vissza"))).performClick(); rule.waitForIdle() }
+
+        // Moodle writes these labels itself, in its own language.
+        val course = moodle.answers.getValue("core_course_get_contents")(emptyMap())
+        moodle.answers["core_course_get_contents"] = { course.replace("Határidő:", "Due:") }
+        oneMoreOfMaths()
+        prefs.edit().putString("settings", Settings(language = language).json().toString()).commit()
+        val info = JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap()))
+        Session.from(moodle.site, Tokens("good", "private"), info).save(prefs)
+        app = AppState(RuntimeEnvironment.getApplication(), TestVault)
+        assertEquals(language, Lang.id)
+        rule.setContent { BetterMoodleUi(app) }
+        waitFor(tr("Szóljon a telefon?")); waitFor("Matematika 11.B"); look("home-offer")
+        go("Nem kell", "Rendben. A beállításokban később is bekapcsolhatod.")
+        waitFor(tr("{1} és {2} borítóján ugyanaz a rajz van.", "Matematika 11.B", "Matematika emelt szint")); look("home")
+        go("Lecserélem", "Egyforma borítók"); look("same"); tap("Matematika emelt szint"); waitFor(tr("Rajz")); look("same-choose"); back(); back()
+        go("Maradjon így", "Rendben, maradnak. A beállításokban később is átállíthatod őket."); look("same-kept")
+        described(tr("Értesítések, {1} olvasatlan", 1)).performClick(); waitFor("Tanár Éva"); look("notifications")
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; look("notifications-original"); rule.runOnIdle { app.chooseLook(Look.Tankonyv) }; rule.waitForIdle()
+        tap(tr("Összes törlése")); waitFor(tr("Nincs értesítésed")); look("notifications-empty"); back()
+        go("Naptár", "Kezdőlap"); waitFor(Format.plainDay(LocalDate.now())); look("calendar")
+        go("Feladatok", "Feladat vagy kurzus keresése"); look("tasks")
+        rule.onNode(hasSetTextAction()).performTextInput("nincs"); waitFor(tr("Nincs ilyen feladat")); look("tasks-none")
+        go("Kurzusok", "Korábbi kurzusok"); look("courses")
+        tap("Hálózati ismeretek gyakorlat"); waitFor("Tanmenet"); look("course")
+        tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása"); waitFor("labor_v1.pkt"); look("assign")
+        back(); tap("Közlemények"); waitFor("Elmarad a pénteki óra"); look("forum")
+        back(); go("Jegyek"); waitFor("4,67"); look("grades"); back()
+        go("Profil", "Kijelentkezés"); look("profile")
+        go("Jegyeim"); rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription(tr("Betöltés|folyamatban"))).fetchSemanticsNodes().isEmpty() }; look("my-grades"); back()
+        go("Letöltött fájlok", "Még nem töltöttél le semmit"); look("downloads"); back()
+        go("Fejlesztői beállítások", "Kinézet"); look("developer"); tap(tr("Eredeti")); rule.waitForIdle(); back()
+        for ((tab, name) in listOf("Kezdőlap" to "home", "Naptár" to "calendar", "Feladatok" to "tasks", "Kurzusok" to "courses", "Profil" to "profile")) {
+            rule.onNode(hasText(tr(tab)) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).performClick()
+            rule.waitForIdle(); look("$name-original")
+        }
+        assertEquals(Look.Eredeti, app.look)
+        go("Fejlesztői beállítások", "Kinézet"); tap(tr("Tankönyv")); rule.waitForIdle(); back()
+        go("Beállítások", "Alkalmazásikon"); look("settings")
+        go("Téma", "Kiemelőszín"); look("settings-theme")
+        rule.onAllNodesWithText(tr("Új téma")).onFirst().performScrollTo().performClick(); waitFor(tr("A téma neve")); look("settings-theme-new"); back(); back()
+        go("Borítók", "Rajzstílus"); look("settings-covers"); back()
+        go("Kurzusok"); tap("Matematika 11.B"); waitFor(tr("Rajz")); look("settings-course"); back(); back()
+        go("Kezdőlap és menü", "Ezzel nyílik meg"); look("settings-home"); back()
+        go("Alkalmazásikon"); look("settings-icon"); back()
+        go("Nevek", "A tanáraid neve"); rule.waitUntil(10_000) { runCatching { scrollTo("Tanár Éva") }.isSuccess }; look("settings-names")
+        tap("Matematika 11.B"); waitFor(tr("Rövid név")); look("settings-names-one"); tap(tr("Mégse")); rule.waitForIdle()
+        scrollTo(tr("Hozzáadás")); look("settings-names-end"); tap(tr("Hozzáadás")); waitFor(tr("Így áll a Moodle-ban")); look("settings-names-add"); tap(tr("Mégse")); rule.waitForIdle(); back()
+        go("Értesítések", "Új változat keresése"); tap(tr("Értesítések a telefonon")); waitFor(tr("Miről szóljon?")); look("settings-notify"); back()
+        go("Megosztás", "Kód betöltése"); look("settings-share")
+        rule.onNode(hasSetTextAction()).performTextInput("x"); tap(tr("Betöltés")); waitFor(tr("Ez nem BetterMoodle-kód. A kódok így kezdődnek: BM1-")); back()
+        go("Nyelv (Language)", "Automatikus"); look("settings-language")
+        // It changes at once, and stays.
+        tap("Magyar"); waitFor("Nyelv (Language)"); waitFor("Automatikus")
+        assertEquals("hu", AppState(app.context, TestVault).settings.language)
+        tap(if (language == "en") "English" else "Deutsch"); rule.waitForIdle(); back(); back()
+        go("Kijelentkezés", "Kijelentkezel?"); look("signout")
+        rule.onAllNodes(hasText(tr("Kijelentkezés")) and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        waitFor(tr("Jelszó megjegyzése")); look("signin")
+        File("build/screens/texts-$language.txt").writeText(seen.joinToString("\n"))
+    }
+
+    private fun back() = rule.onNode(hasContentDescription("Vissza")).performClick()
+    private fun find(text: String) = rule.onAllNodesWithText(text).onFirst().performScrollTo()
+
+    /** A download that may only use wifi says that it waits, and goes on when the user lets it. */
+    @Test fun downloadsThatWait() {
+        val context = RuntimeEnvironment.getApplication()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val downloads = Downloads(context, context.getSharedPreferences("downloads", Context.MODE_PRIVATE), scope)
+        val manager = shadowOf(context.getSystemService(DownloadManager::class.java))
+        fun item() = downloads.items.getValue("a")
+        fun wait(what: () -> Boolean) { val end = System.currentTimeMillis() + 12_000; while (!what()) { check(System.currentTimeMillis() < end) { downloads.items }; Thread.sleep(50) } }
+        downloads.wifiOnly = true
+        downloads.start("a", "https://iskola.hu/a.pdf", "a.pdf", "application/pdf")
+        val first = item().id
+        assertFalse(item().waiting)
+        assertFalse(shadowOf(manager.getRequest(first)).allowedOverMetered)
+        shadowOf(manager.getRequest(first)).setStatus(DownloadManager.STATUS_PENDING)
+        wait { item().waiting }
+        downloads.wifiOnly = false
+        assertEquals(1, manager.requestCount)
+        assertTrue(item().id != first && !item().waiting)
+        assertTrue(shadowOf(manager.getRequest(item().id)).allowedOverMetered)
+        scope.cancel()
+    }
+
+    /** Two icons in the launcher, after a change that was cut short, become one again. */
+    @Test fun iconsAfterACutShortChange() {
+        open()
+        val packages = app.context.packageManager
+        fun name(icon: AppIcon) = ComponentName(app.context, "io.github.csps0.bettermoodle.${icon.alias}")
+        packages.setComponentEnabledSetting(name(AppIcon.Konyv), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        AppState(app.context, TestVault).repairIcon()
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.context.packageName)
+        assertEquals(listOf("IconKonyv"), packages.queryIntentActivities(launcher, 0).map { it.activityInfo.name.substringAfterLast('.') })
+    }
+
+    /** Every page of the settings but the colour mixer (a text field in a dialog never comes to rest in Robolectric), and that what they change is there after a restart. */
+    @Test fun settingsPages() {
+        fun kept() = AppState(app.context, TestVault).settings
+        open()
+        waitFor("Matematika 11.B")
+        tap("Profil"); waitFor("Beállítások"); tap("Beállítások")
+        waitFor("Alkalmazásikon"); picture("settings")
+
+        tap("Téma"); waitFor("Kiemelőszín"); picture("settings-theme")
+        find("Iskolai tábla").performClick(); rule.waitForIdle(); picture("settings-theme-tabla")
+        assertEquals("tabla", kept().theme)
+        find("Ahogy a telefon van beállítva").performClick()
+        find("Papír").performClick(); find("Szilva").performClick(); rule.waitForIdle()
+        assertEquals(listOf("papir", "szilva"), kept().let { listOf(it.light, it.dark) })
+        rule.onNode(hasContentDescription("Kiemelőszín: #e11d48")).performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(0xE11D48, kept().accent)
+        picture("settings-theme-accent")
+        // Any other colour, by its number.
+        find("Saját szín keverése").performClick(); waitFor("Színkód"); rule.onNode(hasSetTextAction()).performTextReplacement("#0F766E"); dialog("settings-theme-colour")
+        tap("Kész"); rule.waitForIdle(); assertEquals(0x0F766E, kept().accent); find("Saját szín: #0f766e").assertExists()
+        find("Új téma").performClick(); waitFor("A téma neve"); picture("settings-theme-new")
+        rule.onNode(hasSetTextAction()).performTextInput("Tengerpart")
+        find("Mentés és használat").performClick(); rule.waitForIdle()
+        assertEquals("Tengerpart", kept().themes.single().name)
+        assertEquals(kept().themes.single().id, kept().theme)
+        rule.mainClock.advanceTimeBy(8000) // until the message is gone
+        find("Szerkesztés").performClick(); waitFor("Törlés"); picture("settings-theme-edit")
+        // Saved again on the same screen, it can still be deleted.
+        rule.onNode(hasSetTextAction()).performTextInput(" 2"); find("Mentés és használat").performClick(); rule.waitForIdle()
+        assertTrue("2" in kept().themes.single().name)
+        rule.mainClock.advanceTimeBy(8000)
+        find("Törlés").performClick(); waitFor("Törlöd a témát?"); rule.onAllNodesWithText("Törlés")[1].performClick(); rule.waitForIdle()
+        assertEquals("midnight", kept().theme)
+        assertTrue(kept().themes.isEmpty())
+        back()
+
+        tap("Borítók"); waitFor("Rajzstílus"); picture("settings-covers")
+        find("Állatok").performClick(); rule.waitForIdle(); picture("settings-covers-animals")
+        find("Krétarajz").performClick(); find("Őszi").performClick(); rule.waitForIdle()
+        assertEquals(listOf("allatok", "kreta", "oszi"), kept().let { listOf(it.pictures, it.cover, it.inks) })
+        picture("settings-covers-below"); back()
+
+        tap("Kurzusok"); waitFor("Matematika 11.B"); picture("settings-courses"); tap("Matematika 11.B")
+        waitFor("Rajz"); find("Ének-zene").performClick(); rule.waitForIdle(); picture("settings-course")
+        assertEquals("zene", kept().courses.values.single().art)
+        find("Vissza az eredetire").performClick(); rule.waitForIdle()
+        assertTrue(kept().courses.isEmpty())
+        back(); back()
+
+        tap("Kezdőlap és menü"); waitFor("Ezzel nyílik meg"); picture("settings-home")
+        tap("Feladatok"); find("Feliratok az alsó menüben").performClick(); rule.waitForIdle()
+        assertEquals("tasks" to false, kept().let { it.start to it.tabNames })
+        back()
+
+        tap("Alkalmazásikon"); waitFor("Piros tankönyv"); picture("settings-icon")
+        find("Piros tankönyv").performClick(); rule.waitForIdle()
+        assertEquals(AppIcon.Konyv, AppState(app.context, TestVault).icon)
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.context.packageName)
+        assertEquals(listOf("IconKonyv"), app.context.packageManager.queryIntentActivities(launcher, 0).map { it.activityInfo.name.substringAfterLast('.') })
+        back()
+
+        tap("Megosztás"); waitFor("Kód betöltése"); picture("settings-share")
+        rule.onNode(hasSetTextAction()).performTextInput("nem kód"); tap("Betöltés"); waitFor("Ez nem BetterMoodle-kód")
+        // As long as a code may be: the field must not grow with it.
+        rule.onNode(hasSetTextAction()).performTextReplacement("BM1-" + "A".repeat(200_000)); rule.waitForIdle()
+        back(); back()
+        // The books of the home screen in the new way of drawing.
+        rule.onNode(hasContentDescription("Kezdőlap")).performClick(); waitFor("Matematika 11.B"); picture("home-kreta")
+    }
+
+    /** The books in every way of drawing, and the app in every theme. */
+    @Test fun everyStyle() {
+        open()
+        waitFor("Matematika 11.B")
+        val before = app.settings
+        for (style in coverStyles) { rule.runOnIdle { app.change(before.copy(cover = style.id)) }; picture("style-${style.id}") }
+        for (theme in builtInThemes) { rule.runOnIdle { app.change(before.choose(theme.id)) }; picture("theme-${theme.id}") }
+    }
+
+    private fun tourIn(theme: String, look: Look = Look.Tankonyv) {
+        val name = theme + if (look == Look.Eredeti) "-original" else ""
         open(theme, look = look)
         waitFor("Matematika 11.B")
         picture("home-$name")
@@ -242,7 +715,7 @@ class ScreensTest {
     /** The navigation library looks for links in the activity's intent, which any app on the phone can send. */
     @Test @Config(application = BetterMoodleApp::class) fun outsideIntentsDoNotNavigate() {
         val extra = outsideLink("https://evil.example/login").putExtra("android-support-nav:controller:deepLinkIds", intArrayOf(1))
-        val activity = Robolectric.buildActivity(MainActivity::class.java, extra).create().get()
+        val activity = Robolectric.buildActivity(AppActivity::class.java, extra).create().get()
         assertNull(activity.intent.data)
         assertNull(activity.intent.extras)
     }

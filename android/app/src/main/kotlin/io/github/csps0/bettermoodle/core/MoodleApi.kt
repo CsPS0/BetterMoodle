@@ -100,7 +100,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
 
     /** An empty draft area, which removes every file when a submission is pointed at it. */
     suspend fun emptyDraft(): Long = (call(UNUSED_DRAFT) as? JSONObject)?.optLong("itemid")?.takeIf { it > 0 }
-        ?: throw MoodleException("invalidresponse", "A Moodle-oldal nem a várt választ adta.")
+        ?: throw MoodleException("invalidresponse", tr("A Moodle-oldal nem a várt választ adta."))
 
     private suspend fun upload(name: String, file: File, area: Long, onProgress: (Float) -> Unit): Long = withContext(Dispatchers.IO) {
         val boundary = "BetterMoodle" + System.nanoTime().toString(36)
@@ -132,12 +132,12 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
             out.write(tail)
         }
         val results = data as? JSONArray
-        if (results == null || results.length() == 0) throw MoodleException("uploadfailed", "A feltöltés nem sikerült.")
+        if (results == null || results.length() == 0) throw MoodleException("uploadfailed", tr("A feltöltés nem sikerült."))
         // A refused file (too big, duplicate name) comes back inside a normal answer.
         for (r in results.objects()) {
             if (r.has("error")) {
                 val code = r.optString("errortype").ifEmpty { "uploadfailed" }
-                throw MoodleException(code, "${r.optString("filename", "Fájl")}: ${messageFor(code, r.optString("error"))}")
+                throw MoodleException(code, "${r.optString("filename", tr("Fájl"))}: ${messageFor(code, r.optString("error"))}")
             }
         }
         results.getJSONObject(0).getLong("itemid")
@@ -160,7 +160,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
 
     /** Opens a file of this site. The caller closes the stream. */
     fun openFile(url: String): OpenFile {
-        val signed = fileUrl(url) ?: throw MoodleException("badfileurl", "Ez a fájl nem tölthető le az alkalmazásból.")
+        val signed = fileUrl(url) ?: throw MoodleException("badfileurl", tr("Ez a fájl nem tölthető le az alkalmazásból."))
         try {
             val c = open(signed)
             val status = c.responseCode
@@ -171,14 +171,14 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
                 if (data?.has("errorcode") == true) errorIn(data)?.let { throw it }
                 if (status in 200..299) return OpenFile(c.contentType, bytes.inputStream())
             }
-            if (status !in 200..299) throw MoodleException("http$status", "A letöltés nem sikerült (HTTP $status).")
+            if (status !in 200..299) throw MoodleException("http$status", tr("A letöltés nem sikerült (HTTP {1}).", status))
             return OpenFile(c.contentType, c.inputStream)
         } catch (e: IOException) {
             throw interrupted()
         }
     }
 
-    private fun interrupted() = MoodleException("network", "Nem sikerült letölteni a fájlt. Ellenőrizd a kapcsolatot.", network = true)
+    private fun interrupted() = MoodleException("network", tr("Nem sikerült letölteni a fájlt. Ellenőrizd a kapcsolatot."), network = true)
 
     private suspend fun <T> read(url: String, block: (InputStream) -> T): T = renewing {
         withContext(Dispatchers.IO) {
@@ -212,7 +212,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
                 encode(mapOf("username" to username, "password" to password, "service" to SERVICE)),
             ) as? JSONObject
             val token = data?.optString("token").orEmpty()
-            if (token.isEmpty()) throw MoodleException("notoken", "A Moodle-oldal nem adott belépési kulcsot.")
+            if (token.isEmpty()) throw MoodleException("notoken", tr("A Moodle-oldal nem adott belépési kulcsot."))
             return Tokens(token, data?.text("privatetoken"))
         }
 
@@ -301,15 +301,15 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
                     c.outputStream.use(write)
                     val status = c.responseCode
                     if (status in 300..399) {
-                        throw MoodleException("redirect", "Ez a cím átirányít máshová. Másold be a Moodle-oldal pontos címét a böngészőből.")
+                        throw MoodleException("redirect", tr("Ez a cím átirányít máshová. Másold be a Moodle-oldal pontos címét a böngészőből."))
                     }
-                    if (status !in 200..299) throw MoodleException("http$status", "A Moodle-oldal hibát jelzett (HTTP $status).")
+                    if (status !in 200..299) throw MoodleException("http$status", tr("A Moodle-oldal hibát jelzett (HTTP {1}).", status))
                     c.inputStream.use { it.readBytes().decodeToString() }
                 } finally {
                     c.disconnect()
                 }
             } catch (e: IOException) {
-                throw MoodleException("network", "Nem sikerült elérni a Moodle-oldalt. Ellenőrizd a címet és az internetkapcsolatot.", network = true)
+                throw MoodleException("network", tr("Nem sikerült elérni a Moodle-oldalt. Ellenőrizd a címet és az internetkapcsolatot."), network = true)
             }
             val data = try {
                 JSONTokener(text).nextValue()
@@ -318,7 +318,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
             }
             // JSONTokener turns any stray text (an HTML page) into a String.
             if (data == null || data is String && !text.trimStart().startsWith("\"")) {
-                throw MoodleException("invalidresponse", "A Moodle-oldal nem a várt választ adta. Ellenőrizd a címet.")
+                throw MoodleException("invalidresponse", tr("A Moodle-oldal nem a várt választ adta. Ellenőrizd a címet."))
             }
             errorIn(data)?.let { throw it }
             return data
@@ -351,7 +351,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
         )
 
         fun messageFor(code: String, fallback: String) =
-            messages[code] ?: Html.toText(fallback).ifEmpty { code.ifEmpty { "Ismeretlen hiba" } }
+            messages[code]?.let { tr(it) } ?: Html.toText(fallback).ifEmpty { code.ifEmpty { tr("Ismeretlen hiba") } }
     }
 }
 

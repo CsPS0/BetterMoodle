@@ -1,0 +1,144 @@
+{
+ "settings": {
+  "names": {
+   "Minta Anna Mária": "Anna",
+   "Minta Anna": "Anna néni",
+   "Dr. Teszt-Próba Béla (oktató)": "Béla bá",
+   "Beadandó feladat a harmadik modulhoz": "3. beadandó",
+   "C++": "cpp",
+   "Kör": "Kör és Kör",
+   "Nagy $&": "$1 maradt"
+  },
+  "courseStyles": {
+   "1": {
+    "name": "Matek"
+   },
+   "2": {
+    "art": "atom"
+   },
+   "3": {
+    "name": "Töri"
+   },
+   "4": {
+    "name": "Egyik"
+   },
+   "5": {
+    "name": "Másik"
+   },
+   "6": {
+    "name": "Kémia"
+   },
+   "7": {
+    "name": "Régi kémia"
+   }
+  },
+  "cachedCourses": [
+   {
+    "id": "1",
+    "title": "Matematika 11.B 2025/2026 (1. félév)"
+   },
+   {
+    "id": "2",
+    "title": "Fizika"
+   },
+   {
+    "id": "3",
+    "title": "Történelem"
+   },
+   {
+    "id": "4",
+    "title": "Osztályközösség"
+   },
+   {
+    "id": "5",
+    "title": "Osztályközösség"
+   },
+   {
+    "id": "6",
+    "title": "Kémia 11"
+   },
+   {
+    "id": "7",
+    "title": "Kémia"
+   }
+  ]
+ },
+ "cases": [
+  [
+   "Minta Anna Mária",
+   "Anna"
+  ],
+  [
+   "Minta Anna, Minta Anna Mária",
+   "Anna néni, Anna"
+  ],
+  [
+   "Írta: Minta  Anna Mária.",
+   "Írta: Anna."
+  ],
+  [
+   "Minta Annának",
+   "Minta Annának"
+  ],
+  [
+   "XMinta Anna",
+   "XMinta Anna"
+  ],
+  [
+   "Dr. Teszt-Próba Béla (oktató) beküldte",
+   "Béla bá beküldte"
+  ],
+  [
+   "Lezárult: Beadandó feladat a harmadik modulhoz",
+   "Lezárult: 3. beadandó"
+  ],
+  [
+   "C++ és C+",
+   "cpp és C+"
+  ],
+  [
+   "A Kör az",
+   "A Kör és Kör az"
+  ],
+  [
+   "Nagy $&!",
+   "$1 maradt!"
+  ],
+  [
+   "Matematika 11.B 2025/2026 (1. félév)",
+   "Matek"
+  ],
+  [
+   "\n  Matematika 11.B  2025/2026 (1. félév) \n",
+   "\n  Matek \n"
+  ],
+  [
+   "Fizika",
+   "Fizika"
+  ],
+  [
+   "Történelem",
+   "Töri"
+  ],
+  [
+   "A történelem és a Történelem",
+   "A történelem és a Történelem"
+  ],
+  [
+   "Osztályközösség",
+   "Osztályközösség"
+  ],
+  [
+   "Kémia 11",
+   "Kémia"
+  ],
+  [
+   "Kémia",
+   "Kémia"
+  ],
+  [
+   "",
+   ""
+  ]
+ ]
+}

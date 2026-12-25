@@ -1,0 +1,12 @@
+{
+  "kind": "theme",
+  "theme": {
+    "name": "Mohazöld",
+    "author": "BetterMoodle",
+    "bg": "#10170f",
+    "surface": "#1a2418",
+    "text": "#eef4ea",
+    "accent": "#a8d672",
+    "fill": "#6fa53a"
+  }
+}

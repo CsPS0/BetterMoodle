@@ -56,6 +56,7 @@ object Icons {
     val Alert = icon("alert", circle(12, 12, 10), "M12 7.500v5M12 16.500h.01")
     val Lock = icon("lock", "M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z", "M8 11V7a4 4 0 0 1 8 0v4")
     val Trash = icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13")
+    val Pencil = icon("pencil", "M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z", "M14.500 6.500l3 3")
     val Undo = icon("undo", "M4 9h10a6 6 0 0 1 0 12H9", "M8 5L4 9l4 4")
     val Fullscreen = icon("fullscreen", "M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3")
     val Reply = icon("reply", "M9 17l-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2", mirror = true)

@@ -19,7 +19,7 @@
         </svg>
       </span>
       <div class="host-meta">
-        <span class="app-name" title="BetterMoodle">BetterMoodle</span>
+        <h1 class="app-name" title="BetterMoodle">BetterMoodle</h1>
         <span class="host-line">
           <span class="status-dot" id="moodleStatusDot" aria-hidden="true"></span>
           <span class="host-text" id="activeHostText" title="Nincs aktív Moodle oldal">Nincs Moodle oldal</span>
@@ -28,6 +28,13 @@
     </div>
 
     <div class="top-actions">
+      <button type="button" class="btn-icon btn-bell" id="noticesBtn" title="Értesítések" aria-label="Értesítések" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+        </svg>
+        <b></b>
+      </button>
       <button type="button" class="btn-icon" id="signOutBtn" title="Kijelentkezés a Moodle fiókból" aria-label="Kijelentkezés a Moodle fiókból" disabled>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -45,6 +52,12 @@
       </button>
     </div>
   </header>
+
+  <main>
+  <section class="newer" id="newer" hidden>
+    <b></b>
+    <button type="button" class="btn-outline" id="newerBtn">Frissítem</button>
+  </section>
 
   <!-- Core Control 2: what is due next, and the way to every task -->
   <section class="due" id="dueSection" aria-labelledby="dueTitle" hidden>
@@ -89,42 +102,28 @@
   <section aria-label="Gyors beállítások">
     <div class="settings-group">
       <div class="settings-row">
-        <div class="row-pair">
-          <div class="field-inline">
-            <label for="uiScheme" class="field-label" title="A bővítmény ablakainak színe">Panelek</label>
-            <select id="uiScheme" class="compact-select" aria-label="Kezelőfelület színmód">
-              <option value="auto">Rendszer</option>
-              <option value="dark">Sötét</option>
-              <option value="light">Világos</option>
-            </select>
-          </div>
-          <div class="field-inline">
-            <label for="theme" class="field-label" title="Moodle oldal téma">Téma</label>
-            <select id="theme" class="compact-select" aria-label="Moodle téma előbeállítás">
-              <option value="midnight">Éjfél</option>
-              <option value="oled">Fekete (OLED)</option>
-              <option value="catppuccin">Catppuccin</option>
-              <option value="light">Világos</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-row">
-        <span class="field-label" title="A Moodle oldal nagyítása vagy kicsinyítése (85% és 125% között)">Méret</span>
+        <label for="theme" class="field-label" title="A Moodle oldal színei">Téma</label>
+        <select id="theme" class="compact-select" aria-label="Téma"></select>
+        <span class="field-label" id="popupScaleLabel" title="A Moodle oldal nagyítása vagy kicsinyítése (85% és 125% között)">Méret</span>
         <div class="scale-stepper" role="group" aria-label="Felület méret beállítása">
           <button type="button" class="scale-btn" id="popupScaleDec" aria-label="Felület kicsinyítése" title="Kisebb (-5%)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
           <span class="scale-value tabular" id="popupScaleVal" title="Aktuális nagyítás">100%</span>
           <button type="button" class="scale-btn" id="popupScaleInc" aria-label="Felület nagyítása" title="Nagyobb (+5%)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
         </div>
       </div>
+      <div class="settings-row">
+        <label for="overhaulMode" class="field-label" title="Kikapcsolva a Moodle saját kinézete látszik">BetterMoodle megjelenés</label>
+        <span class="switch"><input type="checkbox" role="switch" id="overhaulMode" /><span aria-hidden="true"></span></span>
+      </div>
     </div>
   </section>
+
+  </main>
 
   <!-- Keyboard Shortcuts & Surface Navigation -->
   <footer class="shortcut-bar" aria-label="Gyorsbillentyűk és panelek">
     <div class="kbd-list">
-      <span class="kbd-hint" title="Aktív videó vagy fájl letöltése"><kbd>Alt+Shift+D</kbd> Letöltés</span>
+      <span class="kbd-hint" id="downloadHint" title="Aktív videó vagy fájl letöltése"><kbd></kbd> Letöltés</span>
     </div>
 
     <div class="footer-actions">
@@ -160,6 +159,13 @@
     </div>
   </footer>
 
+  <script src="../core/i18n.js"></script>
+  <script src="../core/words.js"></script>
+  <script src="../core/state.js"></script>
+  <script src="../core/ui.js"></script>
+  <script src="../core/themes.js"></script>
+  <script src="../core/names.js"></script>
+  <script src="../core/dress.js"></script>
   <script src="../content/covers.js"></script>
   <script src="../content/tasks.js"></script>
   <script src="popup.js"></script>

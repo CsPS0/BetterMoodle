@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Parse
+import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.ui.Bm
 import io.github.csps0.bettermoodle.ui.CourseCover
@@ -44,6 +44,7 @@ import io.github.csps0.bettermoodle.ui.Icons
 import io.github.csps0.bettermoodle.ui.LoadedList
 import io.github.csps0.bettermoodle.ui.SectionTitle
 import io.github.csps0.bettermoodle.ui.TabTitle
+import io.github.csps0.bettermoodle.ui.Text
 import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import java.time.LocalDate
@@ -66,9 +67,9 @@ fun CalendarScreen() {
         // Outside the list, so changing month works while a month is loading or failed.
         val original = Bm.original
         TabTitle(Format.month(selected).replaceFirstChar { it.uppercase() }, {
-            if (month != YearMonth.from(today)) TextButton({ day = today.toEpochDay() }) { Text("Ma", style = Bm.type.labelLarge, color = Bm.colors.accent) }
-            IconAction(Icons.Left, "Előző hónap") { move(-1) }
-            IconAction(Icons.Right, "Következő hónap") { move(1) }
+            if (month != YearMonth.from(today)) TextButton({ day = today.toEpochDay() }) { Text(tr("Ma"), style = Bm.type.labelLarge, color = Bm.colors.accent) }
+            IconAction(Icons.Left, tr("Előző hónap")) { move(-1) }
+            IconAction(Icons.Right, tr("Következő hónap")) { move(1) }
         })
         val lead = month.atDay(1).dayOfWeek.value - 1
         DayGrid((lead + month.lengthOfMonth() + 6) / 7) { cell, modifier ->
@@ -89,7 +90,7 @@ fun CalendarScreen() {
                 val name = Format.day(selected, today)
                 if (original) SectionTitle(Format.longDay(selected, today)) else SectionTitle(name, trailing = Format.plainDay(selected).takeIf { !name.contains(it, true) })
             }
-            if (list.isEmpty()) item(key = "none") { Quiet("Ezen a napon nincs esemény.") }
+            if (list.isEmpty()) item(key = "none") { Quiet(tr("Ezen a napon nincs esemény.")) }
             cardItems(list.size) { if (original) TimeRow(list[it], now) else EventRow(list[it], now) }
         }
     }
@@ -115,7 +116,7 @@ private fun dayHeight() = with(LocalDensity.current) { maxOf(52.dp, 52.sp.toDp()
 @Composable
 private fun DayCell(date: LocalDate, today: LocalDate, events: List<Event>, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = Bm.colors
-    val label = Format.longDay(date, today) + if (events.isEmpty()) ", nincs esemény" else ", ${events.size} esemény"
+    val label = Format.longDay(date, today) + if (events.isEmpty()) tr(", nincs esemény") else tr(", {1} esemény", events.size)
     Column(
         modifier.height(dayHeight()).padding(1.dp).clip(Bm.shape).background(if (selected) colors.hover else Color.Transparent).clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected }.padding(top = 3.dp),

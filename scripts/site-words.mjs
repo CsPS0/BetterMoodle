@@ -1,0 +1,201 @@
+// The website in English and German. website/index.html is Hungarian and is the original; scripts/covers.mjs
+// writes website/en/index.html and website/de/index.html from it with this table.
+// The same goes for website/privacy.html.
+// The key is what stands between two tags of index.html, or in an attribute, with the tags in the middle of a sentence.
+// A new text in index.html needs a line here: node scripts/covers.mjs says which one is missing.
+
+export const PAGES = [
+  { id: 'hu', name: 'Magyar', short: 'HU', locale: 'hu_HU', at: '' },
+  { id: 'en', name: 'English', short: 'EN', locale: 'en_GB', at: 'en/' },
+  { id: 'de', name: 'Deutsch', short: 'DE', locale: 'de_DE', at: 'de/' }
+];
+
+/** Hungarian: [English, German] */
+export const SITE = {
+  // ---- Head and header ---------------------------------------------------------------------------
+  'BetterMoodle: minden Moodle-feladatod egy listában': ['BetterMoodle: all your Moodle assignments in one list', 'BetterMoodle: alle deine Moodle-Aufgaben in einer Liste'],
+  'Minden Moodle-feladatod egy listában': ['All your Moodle assignments in one list', 'Alle deine Moodle-Aufgaben in einer Liste'],
+  'Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Egy listában látod minden kurzusod feladatait, és a videókat is letöltheted.': ['An Android app and a browser extension for your school’s Moodle. See the assignments of all your courses in one list, and download the videos too.', 'Eine Android-App und eine Browser-Erweiterung für das Moodle deiner Schule. Du siehst die Aufgaben aller Kurse in einer Liste und kannst auch die Videos herunterladen.'],
+  'Színes tankönyvborítók, rajtuk egy-egy feladat és a határideje': ['Colourful textbook covers with an assignment and its deadline on them', 'Bunte Schulbuch-Cover, darauf je eine Aufgabe und ihr Abgabetermin'],
+  'Ugrás a tartalomra': ['Skip to content', 'Zum Inhalt springen'],
+  'Menü': ['Menu', 'Menü'],
+  'Oldal részei': ['Parts of the page', 'Teile der Seite'],
+  'Alkalmazás': ['App', 'App'],
+  'Bővítmény': ['Extension', 'Erweiterung'],
+  'Kinézet': ['Look', 'Aussehen'],
+  'Kiegészítők': ['Plugins', 'Plugins'],
+  'Telepítés': ['Install', 'Installieren'],
+  'Nyelv': ['Language', 'Sprache'],
+  'Színmód': ['Colour mode', 'Farbmodus'],
+  'Rendszer': ['System', 'System'],
+  'Sötét': ['Dark', 'Dunkel'],
+  'Világos': ['Light', 'Hell'],
+  'BetterMoodle a GitHubon': ['BetterMoodle on GitHub', 'BetterMoodle auf GitHub'],
+
+  // ---- Opening -----------------------------------------------------------------------------------
+  'Minden <span class="keep">Moodle-feladatod</span> egy listában': ['All your Moodle assignments in one list', 'Alle deine <span class="keep">Moodle-Aufgaben</span> in einer Liste'],
+  'Androidos alkalmazás és böngészőbővítmény az iskolád Moodle-oldalához. Látod, mit kell beadnod, meddig, és mi van már kész. Ingyenes és nyílt forráskódú.': ['An Android app and a browser extension for your school’s Moodle. See what you have to hand in, by when, and what is already done. Free and open source.', 'Eine Android-App und eine Browser-Erweiterung für das Moodle deiner Schule. Du siehst, was du bis wann abgeben musst und was schon erledigt ist. Kostenlos und quelloffen.'],
+  'Telepítés telefonra': ['Install on your phone', 'Aufs Handy'],
+  'Telepítés böngészőbe': ['Install in your browser', 'In den Browser'],
+  'Hálózati ismeretek gyakorlat': ['Networking lab', 'Netzwerktechnik Praxis'],
+  'Packet Tracer labor<small>Holnap 20:00</small>': ['Packet Tracer lab<small>Tomorrow 20:00</small>', 'Packet-Tracer-Labor<small>Morgen 20:00</small>'],
+  'Matematika 11.B': ['Maths 11B', 'Mathematik 11b'],
+  '3. házi feladat<small>Holnap 23:59</small>': ['Homework 3<small>Tomorrow 23:59</small>', 'Hausaufgabe 3<small>Morgen 23:59</small>'],
+  'Magyar nyelv és irodalom': ['Hungarian literature', 'Ungarische Literatur'],
+  'Olvasónapló<small>2 napja lejárt</small>': ['Reading diary<small>2 days overdue</small>', 'Lesetagebuch<small>Seit 2 Tagen überfällig</small>'],
+  'Angol B2': ['English B2', 'Englisch B2'],
+  'Unit 5 test<small>Vasárnap 10:15</small>': ['Unit 5 test<small>Sunday 10:15</small>', 'Unit 5 Test<small>Sonntag 10:15</small>'],
+  'A Feladatok oldal a böngészőben: balra az összes kurzus feladatai, jobbra a kiválasztott feladat előnézete': ['The Assignments page in the browser: on the left the assignments of every course, on the right a preview of the chosen one', 'Die Seite „Aufgaben“ im Browser: links die Aufgaben aller Kurse, rechts die Vorschau der gewählten Aufgabe'],
+  'Ugyanaz a feladatlista az androidos alkalmazásban': ['The same list of assignments in the Android app', 'Dieselbe Aufgabenliste in der Android-App'],
+
+  // ---- The app -----------------------------------------------------------------------------------
+  'Az alkalmazás Androidra': ['The app for Android', 'Die App für Android'],
+  'Telefonra tervezett képernyői vannak, és ugyanúgy kapcsolódik a <span class="keep">Moodle-höz,</span> mint a hivatalos alkalmazás.': ['Its screens are made for a phone, and it connects to <span class="keep">Moodle</span> the same way as the official app.', 'Ihre Ansichten sind fürs Handy gemacht, und sie verbindet sich mit <span class="keep">Moodle</span> genauso wie die offizielle App.'],
+  'Képek az alkalmazásról': ['Pictures of the app', 'Bilder der App'],
+  'Kezdőlap: a kurzusok tankönyvborítói és alattuk a határidők': ['Home: the textbook covers of the courses, and the deadlines below them', 'Startseite: die Schulbuch-Cover der Kurse und darunter die Abgabetermine'],
+  '<h3>Kezdőlap</h3>A kurzusaid, mint a tankönyvek a polcon, alattuk a határidőid. A lejártak vannak legfelül.': ['<h3>Home</h3>Your courses like textbooks on a shelf, with your deadlines below. Overdue ones come first.', '<h3>Startseite</h3>Deine Kurse wie Schulbücher im Regal, darunter deine Termine. Überfälliges steht ganz oben.'],
+  'Egy kurzus tananyagai és feladatai': ['The materials and assignments of a course', 'Materialien und Aufgaben eines Kurses'],
+  '<h3>Kurzusok</h3>Tananyagok, mappák, fórumok és jegyek kurzusonként.': ['<h3>Courses</h3>Materials, folders, forums and grades, course by course.', '<h3>Kurse</h3>Materialien, Ordner, Foren und Noten, Kurs für Kurs.'],
+  'Egy feladat leírása, a beadott fájl és a feltöltés gombjai': ['The description of an assignment, the file that was handed in, and the upload buttons', 'Die Beschreibung einer Aufgabe, die abgegebene Datei und die Knöpfe zum Hochladen'],
+  '<h3>Beadás</h3>Fájlt, fényképet vagy szöveget is beadhatsz. Mielőtt bármit elküldene, rákérdez.': ['<h3>Handing in</h3>Hand in a file, a photo or a text. It asks before it sends anything.', '<h3>Abgeben</h3>Gib eine Datei, ein Foto oder einen Text ab. Bevor etwas verschickt wird, fragt die App nach.'],
+  'Megjegyzi a bejelentkezésed': ['Remembers your sign-in', 'Merkt sich deine Anmeldung'],
+  'A jelszavadat titkosítva tárolja, csak a telefonodon. Ha a Moodle kiléptet, magától újra bejelentkezik. Ha ezt nem szeretnéd, kapcsold ki a <b>Jelszó megjegyzése</b> lehetőséget.': ['Your password is stored encrypted, on your phone only. If Moodle signs you out, the app signs in again by itself. If you do not want that, turn off <b>Remember password</b>.', 'Dein Passwort wird verschlüsselt gespeichert, nur auf deinem Handy. Meldet dich Moodle ab, meldet sich die App von selbst wieder an. Willst du das nicht, schalte <b>Passwort merken</b> aus.'],
+  'Videók az alkalmazásban': ['Videos in the app', 'Videos in der App'],
+  'Az óravideókat az alkalmazásban nézheted, és onnan folytathatod, ahol abbahagytad.': ['Watch the lesson videos in the app, and pick up where you left off.', 'Schau die Unterrichtsvideos in der App und mach dort weiter, wo du aufgehört hast.'],
+  'Internet nélkül is olvasható': ['Readable without internet', 'Auch ohne Internet lesbar'],
+  'Amit egyszer megnyitottál, azt később net nélkül is elolvashatod.': ['Whatever you have opened once, you can read later without a connection.', 'Was du einmal geöffnet hast, kannst du später auch ohne Netz lesen.'],
+  'Naptár, fórumok, értesítések': ['Calendar, forums, notifications', 'Kalender, Foren, Mitteilungen'],
+  'Ezeknek is saját képernyőjük van. A tesztek a Moodle weboldalán nyílnak meg, de ehhez sem kell kilépned az alkalmazásból.': ['They have their own screens too. Quizzes open on the Moodle website, but you do not have to leave the app for that.', 'Auch dafür gibt es eigene Ansichten. Tests öffnen sich auf der Moodle-Website, aber auch dafür musst du die App nicht verlassen.'],
+  'Témák, borítók, ikonok': ['Themes, covers, icons', 'Designs, Cover, Symbole'],
+  'A <b>Profil</b> lap beállításaiban átszínezheted az alkalmazást, más rajzokat választhatsz a könyvekre, és másik ikont a kezdőképernyőre.': ['In the settings on the <b>Profile</b> tab you can recolour the app, choose other pictures for the books, and another icon for the home screen.', 'In den Einstellungen im Tab <b>Profil</b> kannst du die App umfärben, andere Bilder für die Bücher wählen und ein anderes Symbol für den Startbildschirm.'],
+  'Úgy nyílik meg, ahogy szeretnéd': ['Opens the way you like', 'Startet so, wie du willst'],
+  'Beállíthatod, hogy melyik lappal induljon, és mi legyen a kezdőlapon. Azt is, hogy csak wifin töltsön le fájlokat.': ['Choose the tab it starts with and what is on the home page. You can also have it download files on Wi-Fi only.', 'Du bestimmst, mit welchem Tab sie startet und was auf der Startseite steht. Auch, dass sie Dateien nur im WLAN lädt.'],
+
+  // ---- The extension -----------------------------------------------------------------------------
+  'A bővítmény számítógépre': ['The extension for your computer', 'Die Erweiterung für den Computer'],
+  'Átalakítja a Moodle-oldalad kinézetét, ugyanazokkal a borítókkal, mint az alkalmazás. Moodle 4-hez és 5-höz készült.': ['It changes how your Moodle looks, with the same covers as the app. Made for Moodle 4 and 5.', 'Sie verändert das Aussehen deines Moodle, mit denselben Covern wie die App. Gemacht für Moodle 4 und 5.'],
+  'Képek a bővítményről': ['Pictures of the extension', 'Bilder der Erweiterung'],
+  'Kurzusoldal': ['Course page', 'Kursseite'],
+  'Irányítópult': ['Dashboard', 'Dashboard'],
+  'Kiegészítőkkel': ['With plugins', 'Mit Plugins'],
+  'Popup és panel': ['Popup and panel', 'Popup und Panel'],
+  'Testreszabás': ['Customise', 'Anpassen'],
+  'Kurzusoldal: a tananyagok listája keresővel, szűrőkkel, helyben lejátszható és letölthető fájlokkal': ['Course page: the list of materials with a search, filters, and files you can play and download right there', 'Kursseite: die Liste der Materialien mit Suche, Filtern und Dateien, die man direkt abspielen und herunterladen kann'],
+  'Irányítópult: havi naptár a feladatokkal, mellette a közelgő határidők': ['Dashboard: a calendar of the month with the assignments, and the next deadlines beside it', 'Dashboard: ein Monatskalender mit den Aufgaben, daneben die nächsten Termine'],
+  'Az irányítópult bekapcsolt kiegészítőkkel: saját teendők, heti órák, fókuszidő, tanulókártyák és visszaszámláló': ['The dashboard with plugins turned on: to-dos, the week’s lessons, focus time, flashcards and a countdown', 'Das Dashboard mit eingeschalteten Plugins: To-dos, Stunden der Woche, Fokuszeit, Lernkarten und ein Countdown'],
+  'A bővítmény felugró ablaka és az oldalsó panel kurzusokkal, határidőkkel és beállításokkal': ['The popup of the extension, and the side panel with courses, deadlines and settings', 'Das Popup der Erweiterung und das Seitenpanel mit Kursen, Terminen und Einstellungen'],
+  'A beállítások ablaka az oldal közepén: balra a fejezetek, jobbra a témák képei': ['The settings window in the middle of the page: chapters on the left, pictures of the themes on the right', 'Das Einstellungsfenster in der Mitte der Seite: links die Kapitel, rechts die Bilder der Designs'],
+  'Drive-videók mentése hanggal': ['Saves Drive videos with sound', 'Speichert Drive-Videos mit Ton'],
+  'Akkor is elmentheted a videót, ha a tulajdonosa kikapcsolta a letöltést. <span class="keep">MP4-fájlt</span> kapsz, a minőséget te választod. Csak olyan videóval működik, amelyet meg is tudsz nézni. Kérlek, ne add tovább a másolatot.': ['You can save a video even if its owner turned off downloads. You get an <span class="keep">MP4 file</span> in the quality you choose. It only works with videos you can watch. Please do not pass the copy on.', 'Du kannst ein Video auch speichern, wenn der Besitzer das Herunterladen ausgeschaltet hat. Du bekommst eine <span class="keep">MP4-Datei</span> in der Qualität, die du wählst. Es geht nur mit Videos, die du auch ansehen kannst. Bitte gib die Kopie nicht weiter.'],
+  'Feladatok előnézettel': ['Assignments with a preview', 'Aufgaben mit Vorschau'],
+  'Kattints egy feladatra, és mellette megjelenik a leírása, a fájljai, a beadásod és az értékelésed. Ha még egyszer rákattintasz, megnyílik.': ['Click an assignment, and its description, files, your submission and your grade appear beside it. Click it again to open it.', 'Klick auf eine Aufgabe, und daneben erscheinen Beschreibung, Dateien, deine Abgabe und deine Bewertung. Beim zweiten Klick öffnet sie sich.'],
+  'Átlátható kurzusoldalak': ['Clear course pages', 'Übersichtliche Kursseiten'],
+  'Kereshetsz a tananyagok között, és szűrhetsz típusra. A videókat és a mappákat a kurzus oldalán is megnyithatod.': ['Search the materials and filter them by type. Videos and folders open right on the course page.', 'Du kannst die Materialien durchsuchen und nach Art filtern. Videos und Ordner öffnen sich direkt auf der Kursseite.'],
+  'Kikapcsolhatod, ami nem kell': ['Turn off what you do not need', 'Schalte aus, was du nicht brauchst'],
+  'A <b>Testreszabás</b> ablakban külön kapcsolója van a könyvespolcnak, a naptárnak, a határidőknek, az animációknak és a többinek. Ha nem találsz valamit, keress rá.': ['In the <b>Customise</b> window the bookshelf, the calendar, the deadlines, the animations and the rest each have their own switch. If you cannot find something, search for it.', 'Im Fenster <b>Anpassen</b> haben Bücherregal, Kalender, Termine, Animationen und alles andere eigene Schalter. Findest du etwas nicht, such danach.'],
+  'Nem villan fel a régi Moodle': ['The old Moodle does not flash up', 'Das alte Moodle blitzt nicht auf'],
+  'Amíg egy oldal betöltődik, egy kis rajz és egy sáv látszik. Ötféle van, vagy csak a sáv, ha az elég.': ['While a page loads you see a small drawing and a bar. There are five of them, or just the bar, if that is enough.', 'Während eine Seite lädt, siehst du eine kleine Zeichnung und einen Balken. Es gibt fünf davon, oder nur den Balken, wenn dir das reicht.'],
+  'Másik borító, másik név': ['Another cover, another name', 'Ein anderes Cover, ein anderer Name'],
+  'Bármelyik kurzusnak adhatsz más rajzot, színt vagy nevet. Amelyikre már nincs szükséged, azt elrejtheted.': ['Give any course another picture, colour or name. The ones you no longer need can be hidden.', 'Du kannst jedem Kurs ein anderes Bild, eine andere Farbe oder einen anderen Namen geben. Was du nicht mehr brauchst, blendest du aus.'],
+
+  // ---- The look, to try --------------------------------------------------------------------------
+  'Legyen olyan, amilyet szeretnél': ['Make it look the way you want', 'So, wie du es haben willst'],
+  '18 téma, 4 képsorozat, 11 rajzstílus és 10 színkészlet közül választhatsz, vagy készíthetsz sajátot. Próbáld ki itt, és vidd magaddal a kódját.': ['Choose from 18 themes, 4 sets of pictures, 11 drawing styles and 10 sets of colours, or make your own. Try it here, and take its code with you.', 'Wähle aus 18 Designs, 4 Bilderserien, 11 Zeichenstilen und 10 Farbsätzen, oder mach dein eigenes. Probier es hier aus und nimm den Code mit.'],
+  'A Moodle irányítópultja a választott témával és borítókkal': ['Moodle’s dashboard with the chosen theme and covers', 'Das Dashboard von Moodle mit dem gewählten Design und den Covern'],
+  'Feladatok': ['Assignments', 'Aufgaben'],
+  'Olvasónapló': ['Reading diary', 'Lesetagebuch'],
+  '2 napja lejárt': ['2 days overdue', 'Seit 2 Tagen überfällig'],
+  'dec. 22.': ['22 Dec', '22. Dez.'],
+  'Packet Tracer labor': ['Packet Tracer lab', 'Packet-Tracer-Labor'],
+  'Holnap': ['Tomorrow', 'Morgen'],
+  '3. házi feladat': ['Homework 3', 'Hausaufgabe 3'],
+  'Minden feladat': ['All assignments', 'Alle Aufgaben'],
+  'Naptár': ['Calendar', 'Kalender'],
+  'Téma <span></span>': ['Theme <span></span>', 'Design <span></span>'],
+  'Képek <span></span>': ['Pictures <span></span>', 'Bilder <span></span>'],
+  'Rajz <span></span>': ['Drawing <span></span>', 'Zeichnung <span></span>'],
+  'Borítók színei <span></span>': ['Cover colours <span></span>', 'Cover-Farben <span></span>'],
+  'Kód másolása': ['Copy code', 'Code kopieren'],
+  'Lepj meg': ['Surprise me', 'Überrasch mich'],
+  'A kódot a bővítményben a <b>Testreszabás</b>, <b>Mentés és megosztás</b> alatt illesztheted be, a telefonodon a <b>Profil</b>, <b>Beállítások</b>, <b>Megosztás</b> alatt.': ['Paste the code under <b>Customise</b>, <b>Save and share</b> in the extension, and under <b>Profile</b>, <b>Settings</b>, <b>Share</b> on your phone.', 'Den Code fügst du in der Erweiterung unter <b>Anpassen</b>, <b>Speichern und teilen</b> ein, auf dem Handy unter <b>Profil</b>, <b>Einstellungen</b>, <b>Teilen</b>.'],
+
+  // ---- Plugins (their names and texts come from the extension) -------------------------------------
+  'Olyasmi, amit a Moodle nem tud. A böngészőbővítménnyel együtt kapod őket, és azt kapcsolod be, amelyik kell.': ['Things Moodle cannot do. They come with the browser extension, and you turn on the ones you need.', 'Dinge, die Moodle nicht kann. Sie gehören zur Browser-Erweiterung, und du schaltest ein, was du brauchst.'],
+  'Írj sajátot': ['Write your own', 'Schreib dein eigenes'],
+  'Egy kiegészítő egyetlen JavaScript-fájl, és kódként elküldheted a barátaidnak. Aki megkapja, bekapcsolás előtt látja, mit olvashat el a Moodle-ból. Máshoz nem fér hozzá, és semmit sem küldhet el.': ['A plugin is a single JavaScript file, and you can send it to your friends as a code. Whoever gets it sees, before turning it on, what it may read from Moodle. It cannot reach anything else, and it cannot send anything out.', 'Ein Plugin ist eine einzige JavaScript-Datei, und du kannst es deinen Freunden als Code schicken. Wer es bekommt, sieht vor dem Einschalten, was es aus Moodle lesen darf. An anderes kommt es nicht heran, und verschicken kann es nichts.'],
+  'Így készül (angolul)': ['How it is made', 'So geht’s (auf Englisch)'],
+
+  // ---- Installing --------------------------------------------------------------------------------
+  'Töltsd le az APK-fájlt, és nyisd meg.': ['Download the APK file and open it.', 'Lade die APK-Datei herunter und öffne sie.'],
+  'Engedélyezd a telepítést, ha az Android rákérdez.': ['Allow the installation if Android asks.', 'Erlaube die Installation, wenn Android nachfragt.'],
+  'Add meg az iskolád Moodle-címét, és jelentkezz be.': ['Enter the address of your school’s Moodle and sign in.', 'Gib die Moodle-Adresse deiner Schule ein und melde dich an.'],
+  'Frissítés előtt töröld a régi változatot, utána pedig jelentkezz be újra.': ['Before updating, remove the old version, then sign in again.', 'Lösche vor einem Update die alte Version und melde dich danach neu an.'],
+  'APK letöltése': ['Download APK', 'APK herunterladen'],
+  'iPhone-ra webes alkalmazás van. A böngészőben fut, minden más eszközön is, és kiteheted a kezdőképernyőre. Megnézheted benne a határidőidet, a kurzusaidat és a fájlokat, és feladatot is beadhatsz.': ['For the iPhone there is a web app. It runs in the browser, on every other device too, and you can put it on your home screen. It shows your deadlines, courses and files, and you can hand in assignments.', 'Fürs iPhone gibt es eine Web-App. Sie läuft im Browser, auch auf jedem anderen Gerät, und passt auf den Startbildschirm. Du siehst darin deine Termine, Kurse und Dateien und kannst Aufgaben abgeben.'],
+  'Megnyitás': ['Open', 'Öffnen'],
+  'Kezdőképernyőre': ['Add to home screen', 'Zum Startbildschirm'],
+  'Töltsd le a ZIP-fájlt, és csomagold ki.': ['Download the ZIP file and unpack it.', 'Lade die ZIP-Datei herunter und entpacke sie.'],
+  'Nyisd meg a <code>chrome://extensions</code> oldalt, és kapcsold be a <b>Fejlesztői mód</b> kapcsolót.': ['Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.', 'Öffne <code>chrome://extensions</code> und schalte den <b>Entwicklermodus</b> ein.'],
+  'Kattints a <b>Kicsomagolt bővítmény betöltése</b> gombra, és válaszd ki a kicsomagolt <b>BetterMoodle</b> mappát.': ['Click <b>Load unpacked</b> and choose the unpacked <b>BetterMoodle</b> folder.', 'Klick auf <b>Entpackte Erweiterung laden</b> und wähle den entpackten Ordner <b>BetterMoodle</b>.'],
+  'ZIP letöltése': ['Download ZIP', 'ZIP herunterladen'],
+  'Töltsd le a ZIP-fájlt.': ['Download the ZIP file.', 'Lade die ZIP-Datei herunter.'],
+  'Nyisd meg az <code>about:debugging</code> oldalt, és válaszd az <b>Ez a Firefox</b> pontot.': ['Open <code>about:debugging</code> and choose <b>This Firefox</b>.', 'Öffne <code>about:debugging</code> und wähle <b>Dieser Firefox</b>.'],
+  'Az <b>Ideiglenes kiegészítő betöltése</b> gombbal nyisd meg a ZIP-et.': ['Open the ZIP with <b>Load Temporary Add-on</b>.', 'Öffne die ZIP-Datei mit <b>Temporäres Add-on laden</b>.'],
+  'Kísérleti változat. A Firefox bezárásakor eltűnik, utána újra be kell töltened. Mások kiegészítői itt nem működnek.': ['Experimental. It disappears when Firefox closes, and you have to load it again. Plugins made by others do not work here.', 'Experimentell. Beim Schließen von Firefox verschwindet sie, danach musst du sie neu laden. Plugins von anderen funktionieren hier nicht.'],
+
+  // ---- Good to know and footer -------------------------------------------------------------------
+  'Jó tudni': ['Good to know', 'Gut zu wissen'],
+  'Hová kerülnek az adataid?': ['Where does your data go?', 'Wohin gehen deine Daten?'],
+  'A BetterMoodle-nek nincs saját szervere, és nem gyűjt adatot. Az iskolád Moodle-oldalához kapcsolódik, Drive-videóknál a Google-höz is. Naponta egyszer megnézi a GitHubon, van-e új változat, de ezt kikapcsolhatod. A beállításaid az eszközödön maradnak. <a href="privacy.html">Bővebben</a>': ['BetterMoodle has no server of its own and collects nothing. It connects to your school’s Moodle, and to Google for Drive videos. Once a day it looks on GitHub for a new version, which you can turn off. Your settings stay on your device. <a href="privacy.html">Read more</a>', 'BetterMoodle hat keinen eigenen Server und sammelt keine Daten. Es verbindet sich mit dem Moodle deiner Schule, bei Drive-Videos auch mit Google. Einmal am Tag sieht es auf GitHub nach einer neuen Version, das kannst du ausschalten. Deine Einstellungen bleiben auf deinem Gerät. <a href="privacy.html">Mehr dazu</a>'],
+  'Minden iskolában működik?': ['Does it work at every school?', 'Funktioniert es an jeder Schule?'],
+  'Az alkalmazás csak akkor, ha az iskolád engedélyezte a Moodle mobilos elérését. A bővítményhez ez nem kell.': ['The app only if your school allows mobile access to its Moodle. The extension does not need that.', 'Die App nur, wenn deine Schule den mobilen Zugriff auf Moodle erlaubt. Die Erweiterung braucht das nicht.'],
+  'Mi látszik a Feladatok között?': ['What is listed under Assignments?', 'Was steht unter „Aufgaben“?'],
+  'Minden kurzusod beadandói, a lejártak és az értékeltek is. A tesztek egyelőre nincsenek köztük.': ['Everything you have to hand in, from all your courses, overdue and graded ones too. Quizzes are not in it yet.', 'Alles, was du in deinen Kursen abgeben musst, auch Überfälliges und Bewertetes. Tests sind noch nicht dabei.'],
+  'Hivatalos Moodle-termék?': ['Is it an official Moodle product?', 'Ist das ein offizielles Moodle-Produkt?'],
+  'Nem, ez egy független projekt. A forráskódja nyílt, bárki megnézheti, mit csinál.': ['No, it is an independent project. Its source code is open, so anybody can check what it does.', 'Nein, es ist ein unabhängiges Projekt. Der Quellcode ist offen, jeder kann nachsehen, was es tut.'],
+  'BetterMoodle, MIT-licenc': ['BetterMoodle, MIT licence', 'BetterMoodle, MIT-Lizenz'],
+  'További linkek': ['More links', 'Weitere Links'],
+  'Kiadások': ['Releases', 'Versionen'],
+  'Dokumentáció': ['Documentation', 'Dokumentation'],
+  'Hibabejelentés': ['Report a problem', 'Fehler melden'],
+
+  // ---- Privacy (privacy.html) ----------------------------------------------------------------------
+  'BetterMoodle: adatvédelem': ['BetterMoodle: privacy', 'BetterMoodle: Datenschutz'],
+  'Mit tárol a BetterMoodle, hol, és mihez kapcsolódik. Nincs saját szervere, és nem gyűjt adatot.': ['What BetterMoodle stores, where, and what it connects to. It has no server of its own and collects nothing.', 'Was BetterMoodle speichert, wo, und womit es sich verbindet. Es hat keinen eigenen Server und sammelt keine Daten.'],
+  'Adatvédelem': ['Privacy', 'Datenschutz'],
+  'Mit tárol a BetterMoodle, hol, és mihez kapcsolódik. A bővítményre, az androidos alkalmazásra, a webalkalmazásra és erre a weboldalra igaz.': ['What BetterMoodle stores, where, and what it connects to. This covers the extension, the Android app, the web app and this website.', 'Was BetterMoodle speichert, wo, und womit es sich verbindet. Das gilt für die Erweiterung, die Android-App, die Web-App und diese Website.'],
+  'Van saját szervere?': ['Does it have a server?', 'Gibt es einen eigenen Server?'],
+  'Nincs. A BetterMoodle a te eszközödön dolgozik, és a készítői semmit sem kapnak meg abból, amit csinálsz. Nincs benne mérés, hirdetés vagy követés.': ['No. BetterMoodle works on your device, and its makers receive nothing of what you do. There are no statistics, ads or tracking in it.', 'Nein. BetterMoodle arbeitet auf deinem Gerät, und seine Macher erfahren nichts von dem, was du tust. Es enthält keine Statistik, keine Werbung und kein Tracking.'],
+  'Mihez kapcsolódik?': ['What does it connect to?', 'Womit verbindet es sich?'],
+  'Az iskolád Moodle-oldalához, a te bejelentkezéseddel. Google Drive-videónál a Google-höz, YouTube- és Vimeo-videónál azokhoz. Ha képet adsz meg háttérnek egy címmel, ahhoz a címhez is.': ['To your school’s Moodle, with your sign-in. To Google for Google Drive videos, and to YouTube and Vimeo for theirs. If you give the address of a picture for the background, to that address too.', 'Mit dem Moodle deiner Schule, mit deiner Anmeldung. Bei Google-Drive-Videos mit Google, bei YouTube- und Vimeo-Videos mit diesen. Wenn du die Adresse eines Hintergrundbilds angibst, auch mit dieser.'],
+  'Az új változat keresése': ['Looking for a new version', 'Die Suche nach einer neuen Version'],
+  'Naponta egyszer megkérdezi a GitHubtól, mi a legújabb változat száma. A GitHub ilyenkor az IP-címedet látja, azt nem, hogy ki vagy, vagy melyik iskolába jársz. A beállításokban kikapcsolhatod.': ['Once a day it asks GitHub for the number of the newest version. GitHub then sees your IP address, but not who you are or which school you go to. You can turn this off in the settings.', 'Einmal am Tag fragt es GitHub nach der Nummer der neuesten Version. GitHub sieht dabei deine IP-Adresse, aber nicht, wer du bist oder auf welche Schule du gehst. In den Einstellungen kannst du das ausschalten.'],
+  'Mit tárol a bővítmény?': ['What does the extension store?', 'Was speichert die Erweiterung?'],
+  'A beállításaidat, a kurzusaid és a tanáraid nevét, a közelgő határidőidet, és amit a kiegészítőkbe írsz, például a jegyzeteidet. Mindez a böngésződben van. Ha eltávolítod a bővítményt, a böngésző ezeket is törli.': ['Your settings, the names of your courses and teachers, your upcoming deadlines, and what you write in the plugins, such as your notes. All of it is in your browser, which deletes it when you remove the extension.', 'Deine Einstellungen, die Namen deiner Kurse und Lehrkräfte, deine nächsten Abgabetermine und was du in die Plugins schreibst, zum Beispiel deine Notizen. All das liegt in deinem Browser. Wenn du die Erweiterung entfernst, löscht er es.'],
+  'Mit tárol az alkalmazás?': ['What does the app store?', 'Was speichert die App?'],
+  'Az iskolád címét, a felhasználónevedet, a bejelentkezésedet, és amit a Moodle utoljára válaszolt, hogy internet nélkül is lásd. A jelszavadat csak akkor, ha ezt kéred, és titkosítva. Kijelentkezéskor a bejelentkezésed, a jelszavad és a mentett válaszok törlődnek. Az iskola címe, a felhasználóneved és a beállításaid megmaradnak.': ['The address of your school, your username, your sign-in, and what Moodle answered last, so that you can see it without internet. Your password only if you ask for that, and encrypted. Signing out deletes your sign-in, your password and the saved answers. The address of the school, your username and your settings stay.', 'Die Adresse deiner Schule, deinen Benutzernamen, deine Anmeldung und was Moodle zuletzt geantwortet hat, damit du es auch ohne Internet siehst. Dein Passwort nur, wenn du das möchtest, und verschlüsselt. Beim Abmelden werden deine Anmeldung, dein Passwort und die gespeicherten Antworten gelöscht. Die Adresse der Schule, dein Benutzername und deine Einstellungen bleiben.'],
+  'Mit tárol a webalkalmazás?': ['What does the web app store?', 'Was speichert die Web-App?'],
+  'A bejelentkezésedet és a beállításaidat, a böngésződben. A jelszavadat nem. Kijelentkezéskor a bejelentkezésed törlődik.': ['Your sign-in and your settings, in your browser. Not your password. Signing out deletes your sign-in.', 'Deine Anmeldung und deine Einstellungen, in deinem Browser. Dein Passwort nicht. Beim Abmelden wird deine Anmeldung gelöscht.'],
+  'Az értesítések': ['Notifications', 'Benachrichtigungen'],
+  'Az alkalmazás a telefonodról kérdezi meg az iskolád Moodle-oldalát, hogy van-e valami új. Más nem látja, miről értesít. Alapból ki van kapcsolva.': ['The app asks your school’s Moodle from your phone whether there is anything new. Nobody else sees what it tells you. It is off until you turn it on.', 'Die App fragt das Moodle deiner Schule von deinem Handy aus, ob es etwas Neues gibt. Niemand sonst sieht, worüber sie dich informiert. Sie ist aus, bis du sie einschaltest.'],
+  'Mások kiegészítői': ['Plugins made by others', 'Plugins von anderen'],
+  'Bekapcsolás előtt látod, mit olvashat el egy kiegészítő. Elzárva fut, és semmit sem küldhet el az internetre.': ['Before you turn a plugin on, you see what it may read. It runs shut off from everything else and cannot send anything to the internet.', 'Bevor du ein Plugin einschaltest, siehst du, was es lesen darf. Es läuft abgeschottet und kann nichts ins Internet senden.'],
+  'Mire használja az adatokat?': ['What is the data used for?', 'Wofür werden die Daten verwendet?'],
+  'Csak arra, hogy megmutassa őket neked. Senki sem adja el őket, és semmi másra nem használja. A bővítmény betartja a Chrome Web Store felhasználói adatokra vonatkozó szabályait, a korlátozott felhasználásról szólókat is.': ['Only for showing it to you. Nobody sells it or uses it for anything else. The extension complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.', 'Nur dafür, sie dir zu zeigen. Niemand verkauft sie oder verwendet sie für etwas anderes. Die Erweiterung hält die Richtlinie zu Nutzerdaten des Chrome Web Store ein, auch die Anforderungen zur eingeschränkten Nutzung.'],
+  'Ez a weboldal': ['This website', 'Diese Website'],
+  'A GitHub Pages szolgálja ki, és a GitHub a látogatók IP-címét naplózza. A weboldal sütiket nem használ. A választott színmód és nyelv a böngésződben marad.': ['GitHub Pages serves it, and GitHub logs the IP addresses of visitors. The website uses no cookies. The colour mode and language you choose stay in your browser.', 'GitHub Pages liefert sie aus, und GitHub protokolliert die IP-Adressen der Besucher. Die Website verwendet keine Cookies. Der gewählte Farbmodus und die Sprache bleiben in deinem Browser.'],
+  'Kérdésed van?': ['Any questions?', 'Hast du Fragen?'],
+  'Írj a <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">GitHubon</a>. Ha biztonsági hibát találtál, <a href="https://github.com/CsPS0/BetterMoodle/security/advisories/new" target="_blank" rel="noopener noreferrer">itt jelezheted</a> úgy, hogy más ne lássa.': ['Write on <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. If you found a security problem, <a href="https://github.com/CsPS0/BetterMoodle/security/advisories/new" target="_blank" rel="noopener noreferrer">report it here</a> so that nobody else sees it.', 'Schreib auf <a href="https://github.com/CsPS0/BetterMoodle/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. Wenn du eine Sicherheitslücke gefunden hast, <a href="https://github.com/CsPS0/BetterMoodle/security/advisories/new" target="_blank" rel="noopener noreferrer">melde sie hier</a>, dann sieht es sonst niemand.'],
+  'Utoljára módosítva: 2026. december 25.': ['Last changed: 25 December 2026', 'Zuletzt geändert: 25. Dezember 2026'],
+
+  // ---- Written by scripts (look.js) ----------------------------------------------------------------
+  'A kód a vágólapodon van. ': ['The code is on your clipboard. ', 'Der Code ist in deiner Zwischenablage. '],
+  'A kinézet kódja': ['The code of the look', 'Der Code des Aussehens'],
+  'Másold ki innen: ': ['Copy it from here: ', 'Kopiere ihn von hier: ']
+};
+
+/** Only on the pages in other languages. */
+export const PICTURES_NOTE = ['The pictures show BetterMoodle in Hungarian. You choose the language when you install it.', 'Die Bilder zeigen BetterMoodle auf Ungarisch. Die Sprache wählst du beim Installieren.'];
+
+/** The same in every language. */
+export const SAME = ['BetterMoodle', 'llms.txt', 'Android', 'iPhone', 'Chrome, Edge, Brave', 'Firefox', 'GitHub', ...PAGES.flatMap(({ name, short }) => [name, short])];

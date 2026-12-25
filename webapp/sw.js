@@ -7,18 +7,26 @@
 //   without bumping a cache version.
 'use strict';
 
-const CACHE = 'bettermoodle-shell-2';
+const CACHE = 'bettermoodle-shell-4';
 const SHELL = [
   './',
   './index.html',
   './app.css',
   './gabarito.woff2',
   './manifest.webmanifest',
+  './js/i18n.js',
+  './js/words.js',
   './js/site.js',
   './js/api.js',
   './js/covers.js',
+  './js/cover-sets.js',
+  './js/themes.js',
+  './js/names.js',
+  './js/look.js',
+  './js/notices.js',
   './js/app.js',
   './icons/logo.svg',
+  './icons/logo-light.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',

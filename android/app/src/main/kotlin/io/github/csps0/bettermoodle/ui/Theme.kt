@@ -9,10 +9,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -24,10 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.R
-
-enum class ThemeChoice(val label: String) {
-    Auto("Rendszer szerint"), Light("Világos"), Midnight("Éjfél"), Oled("Fekete (OLED)"), Catppuccin("Catppuccin")
-}
+import io.github.csps0.bettermoodle.core.Settings
+import io.github.csps0.bettermoodle.core.ThemeSpec
+import io.github.csps0.bettermoodle.core.Themes
 
 /** Textbook covers, or the app's first look, which the developer settings offer. */
 enum class Look(val label: String) { Tankonyv("Tankönyv"), Eredeti("Eredeti") }
@@ -40,44 +40,32 @@ class Palette(
     val line: Color, val lineStrong: Color,
     val accent: Color, val accentFill: Color, val onAccent: Color,
     val success: Color, val warning: Color, val danger: Color,
-    /** The dark band with the covers on it: the top of the main screens, the side menu of the extension. */
-    val shell: Color, val onShell: Color,
 ) {
-    /** The same colours for what stands on the shell. */
+    /** The same colours for what stands on the band at the top of the main screens, which is a surface itself. */
     val onBand: Palette by lazy {
-        fun mix(part: Float) = lerp(shell, onShell, part)
-        // The band is dark in the light theme too, where the status colours are made for white.
-        val status = if (dark) this else Midnight
-        Palette(
-            true, shell, shell, mix(0.13f), mix(0.13f), onShell, onShell, mix(0.78f), mix(0.2f), mix(0.5f),
-            onShell, accentFill, onAccent, status.success, status.warning, status.danger, shell, onShell,
-        )
+        Palette(dark, surface, surface, hover, hover, text, secondary, muted, line, lineStrong, accent, accentFill, onAccent, success, warning, danger)
     }
 }
 
 private val Midnight = Palette(
-    true, Color(0xFF0C2B29), Color(0xFF133B38), Color(0xFF194440), Color(0xFF1F514C),
-    Color(0xFFEDF6F4), Color(0xFFAAC8C3), Color(0xFFA3C2BD), Color(0xFF23524D), Color(0xFF6B9A93),
-    Color(0xFFF6C445), Color(0xFFF6C445), Color(0xFF0F2A28), Color(0xFF7FE0AE), Color(0xFFFFB86B), Color(0xFFFFAFA6),
-    Color(0xFF082120), Color(0xFFEAF5F2),
+    true, Color(0xFF09090B), Color(0xFF121215), Color(0xFF18181C), Color(0xFF222228),
+    Color(0xFFF4F4F5), Color(0xFFA1A1AA), Color(0xFF85858F), Color(0x14FFFFFF), Color(0x29FFFFFF),
+    Color(0xFF6CA8FF), Color(0xFF2563EB), Color(0xFFFFFFFF), Color(0xFF34C796), Color(0xFFF5AE3D), Color(0xFFF87171),
 )
 private val Oled = Palette(
-    true, Color(0xFF000000), Color(0xFF0A1B19), Color(0xFF122826), Color(0xFF1D3E3A),
-    Color(0xFFF4FAF9), Color(0xFFA6C1BD), Color(0xFF93B0AB), Color(0xFF1C3835), Color(0xFF5F8A84),
-    Color(0xFFF6C445), Color(0xFFF6C445), Color(0xFF0F2A28), Color(0xFF7FE0AE), Color(0xFFFFB86B), Color(0xFFFFA79E),
-    Color(0xFF051614), Color(0xFFEAF5F2),
+    true, Color(0xFF000000), Color(0xFF0A0A0C), Color(0xFF131317), Color(0xFF1C1C22),
+    Color(0xFFF8FAFC), Color(0xFF94A3B8), Color(0xFF7A889C), Color(0x17FFFFFF), Color(0x2EFFFFFF),
+    Color(0xFF34C796), Color(0xFF10B981), Color(0xFF03140D), Color(0xFF34C796), Color(0xFFF5AE3D), Color(0xFFF87171),
 )
 private val Catppuccin = Palette(
-    true, Color(0xFF11111B), Color(0xFF1E1E2E), Color(0xFF292A3C), Color(0xFF393B50),
-    Color(0xFFCDD6F4), Color(0xFFA9B0CB), Color(0xFFA3AAC6), Color(0xFF33354A), Color(0xFF747A93),
+    true, Color(0xFF11111B), Color(0xFF181825), Color(0xFF1E1E2E), Color(0xFF313244),
+    Color(0xFFCDD6F4), Color(0xFFA6ADC8), Color(0xFF8E94AE), Color(0xFF313244), Color(0xFF45475A),
     Color(0xFF89B4FA), Color(0xFF89B4FA), Color(0xFF11111B), Color(0xFFA6E3A1), Color(0xFFF9E2AF), Color(0xFFF38BA8),
-    Color(0xFF181825), Color(0xFFCDD6F4),
 )
 private val Light = Palette(
-    false, Color(0xFFF1F4F3), Color(0xFFFFFFFF), Color(0xFFE8EEEC), Color(0xFFCFE6DF),
-    Color(0xFF0F2A28), Color(0xFF47625E), Color(0xFF4E6A66), Color(0xFFD2DDDA), Color(0xFF748F8A),
-    Color(0xFF0E4A44), Color(0xFF0E4A44), Color(0xFFFFFFFF), Color(0xFF0B7048), Color(0xFF8A5300), Color(0xFFB3261E),
-    Color(0xFF0E4A44), Color(0xFFEAF5F2),
+    false, Color(0xFFF4F4F5), Color(0xFFFFFFFF), Color(0xFFF8F8FA), Color(0xFFEFEFF2),
+    Color(0xFF18181B), Color(0xFF52525B), Color(0xFF6B6B75), Color(0xFFE4E4E7), Color(0xFFD4D4D8),
+    Color(0xFF2563EB), Color(0xFF2563EB), Color(0xFFFFFFFF), Color(0xFF047857), Color(0xFFB45309), Color(0xFFC81E1E),
 )
 
 private val LocalPalette = staticCompositionLocalOf { Midnight }
@@ -122,21 +110,30 @@ private val type = Typography(
 private val small = RoundedCornerShape(8.dp)
 private val large = RoundedCornerShape(12.dp)
 
-@Composable
-fun palette(choice: ThemeChoice, look: Look): Palette {
-    val original = look == Look.Eredeti
-    val chosen = if (choice != ThemeChoice.Auto) choice else if (isSystemInDarkTheme()) ThemeChoice.Midnight else ThemeChoice.Light
-    return when (chosen) {
-        ThemeChoice.Light -> if (original) OriginalLight else Light
-        ThemeChoice.Oled -> if (original) OriginalOled else Oled
-        ThemeChoice.Catppuccin -> if (original) OriginalCatppuccin else Catppuccin
-        else -> if (original) OriginalMidnight else Midnight
-    }
+private val written = mapOf("midnight" to Midnight, "oled" to Oled, "catppuccin" to Catppuccin, "light" to Light)
+
+/** The colours of a theme. Those of the first four are written out above, the others are worked out. */
+fun paletteOf(theme: ThemeSpec): Palette = written[theme.id] ?: Themes.derive(theme).map(::rgb).let { c ->
+    Palette(theme.dark, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14])
+}
+
+/** The theme that the settings ask for, with the single colours the user changed on top of it. */
+fun palette(settings: Settings, systemDark: Boolean): Palette = with(paletteOf(settings.themeNow(systemDark))) {
+    val own = settings.accent
+    fun between(from: Color, to: Color, part: Double) = rgb(Themes.mix(from.toArgb() and 0xFFFFFF, to.toArgb() and 0xFFFFFF, part))
+    if (own == null && settings.background == null && !settings.contrast) return this
+    Palette(
+        dark, settings.background?.let { rgb(Themes.pageColour(it, text.toArgb() and 0xFFFFFF)) } ?: canvas, surface, elevated, hover,
+        text, if (settings.contrast) between(text, surface, 0.08) else secondary, if (settings.contrast) between(text, surface, 0.16) else muted,
+        if (settings.contrast) between(surface, text, 0.42) else line, if (settings.contrast) between(surface, text, 0.66) else lineStrong,
+        own?.let(::rgb) ?: accent, own?.let(::rgb) ?: accentFill, own?.let { rgb(Themes.readableOn(it)) } ?: onAccent, success, warning, danger,
+    )
 }
 
 @Composable
-fun BmTheme(choice: ThemeChoice, look: Look, content: @Composable () -> Unit) {
-    val p = palette(choice, look)
+fun BmTheme(settings: Settings, look: Look, content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    val p = remember(settings, systemDark) { palette(settings, systemDark) }
     val original = look == Look.Eredeti
     val scheme = (if (p.dark) darkColorScheme() else lightColorScheme()).copy(
         primary = p.accentFill, onPrimary = p.onAccent, primaryContainer = p.hover, onPrimaryContainer = p.text,
@@ -157,6 +154,6 @@ fun BmTheme(choice: ThemeChoice, look: Look, content: @Composable () -> Unit) {
     }
 }
 
-/** The dark band at the top of every screen, and what stands on it. The original look has none. */
+/** The band at the top of every screen, and what stands on it. The original look has none. */
 @Composable
 fun OnShell(content: @Composable () -> Unit) = if (Bm.original) content() else CompositionLocalProvider(LocalPalette provides Bm.colors.onBand, content = content)

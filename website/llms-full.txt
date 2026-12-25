@@ -1,0 +1,1066 @@
+<!-- Overview: https://github.com/CsPS0/BetterMoodle/blob/main/README.md -->
+
+# BetterMoodle
+
+
+**BetterMoodle** is a native Android app and a browser extension for the Moodle site of any school. Both list the assignments of all your courses in one place. The extension also gives Moodle's pages a new look and saves lecture videos and files. There is no BetterMoodle server and no tracking: your settings and sign-in stay on your device ([privacy](https://csps0.github.io/BetterMoodle/en/privacy.html)).
+
+## Key Features
+
+- **Android app**: Deadlines, course material, files, videos, grades, forums and handing in assignments, with your sign-in remembered (optional, encrypted on the phone).
+- **Hungarian, English and German**: The extension, the web app, the Android app and the website follow the language of the browser or phone, or the one you choose. A welcome page asks for it after installing, together with the school's address, and shows where things are.
+- **Any Moodle site**: The extension detects any Moodle site automatically via runtime tokens (`M.cfg`, login forms, standard Moodle assets) and stays inactive everywhere else.
+- **Videos and downloads**: Shows `mod/supervideo` and HTML5 videos in a wide cinema view and downloads videos, PDFs and other files. Google Drive videos you can watch can be saved with sound even when downloading is turned off.
+- **Settings (`Testreszabás`)**: A window over the page with 18 themes and an editor for your own, four sets of pictures, 11 drawing styles and 10 colour sets for the course covers, patterns and pictures behind the page, animations, 15 icons, a different cover or name for each course, shortcuts, and a switch for every part of the page. Search finds any of them.
+- **Shorter names (`Nevek`)**: Give courses, teachers and any other long text a short name that only you see, everywhere in the extension, the web app and the Android app. The original stays in Moodle, in file names and in the search.
+- **Plugins (`Kiegészítők`)**: 14 come with the extension: quick search, own to-dos, weekly timetable, focus timer, notes, flash cards, grade average, reminders, saving every file of a course and more. Anyone can write another as one JavaScript file; it runs in a sandbox and sees only what it asked for ([docs/plugins.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md)).
+- **Sharing**: Your theme, cover pack or whole look becomes a code. The extension, the web app and the Android app read the same codes ([docs/themes.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/themes.md)).
+- **No flash of the old page**: While a page loads you see a small animation with a loading bar, not the original Moodle.
+- **Feladatok (all assignments)**: Every assignment of every course on one page with deadline and submission state: overdue, upcoming, undated and done, with search and filters.
+- **Notifications**: Moodle's notifications behind a bell, in the extension, the web app and the Android app: read them, mark them as read, or take them off the list, with undo. The Android app can also notify you while it is closed, about deadlines, results, new material, messages and more; it asks your school's Moodle itself, about every 15 minutes.
+- **New versions**: The app and the extension ask GitHub once a day whether there is a newer BetterMoodle and tell you. This can be switched off.
+- **Action Popup, Side Panel & Options**: Compact 360px popup with instant sign-out and quick filter, and a persistent side panel for active media, courses and deadlines.
+- **Login & Session Relogin Overhaul**: Modernizes `/login/index.php` (without the stock picture that Moodle 5.2 puts beside the form), expired-session prompts, `/login/logout.php`, and timeout warning modals.
+- **Consistent Sub-Pages (Moodle 4.x & 5.x)**: Participants, grades, activities overview, assignments, forums and folders share the dashboard theme. Dark-mode extensions such as Dark Reader are told to stand down on overhauled pages so they don't fight the theme.
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Alt + Shift + K` | Open the settings window |
+| `Ctrl + K` | Quick search (plugin, on by default) |
+| `Alt + Shift + D` | Download primary detected media file |
+| `Alt + Shift + M` | Turn the BetterMoodle look on or off (original Moodle) |
+| `Esc` | Close the settings window or the lightbox |
+
+The first four can be changed under **Testreszabás → Gyorsbillentyűk**.
+
+## Installation
+
+> **Availability:** The extension works in desktop Chrome and Edge. A Firefox build (`BetterMoodle-firefox.zip`, experimental, load it via `about:debugging`) is attached to each release. On Android phones, install the BetterMoodle app (`BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest)), a native app with its own screens ([docs/android.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md)). On any phone you can also use the installable [web app](https://csps0.github.io/BetterMoodle/app/) ([docs/webapp.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/webapp.md)).
+
+1. Download `BetterMoodle.zip` from the [latest GitHub release](https://github.com/CsPS0/BetterMoodle/releases/latest) (or via the [website](https://csps0.github.io/BetterMoodle/)) and extract it.
+2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted `BetterMoodle` folder (the one containing `manifest.json`).
+
+**Updating:** when there is a new version, the extension says so and leads you through it under **Testreszabás → Névjegy**: extract the new ZIP over the old folder and press **Újratöltés** there. If the folder stays the same, so do your settings.
+
+Working from a clone? Load the [`extension/`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/) folder directly.
+
+## Project Structure
+
+```text
+BetterMoodle/
+├── extension/           # The unpacked MV3 extension (manifest, content, settings, plugins, popup, sidepanel, icons)
+├── android/             # Native Android app (Kotlin, Compose) on the Moodle mobile API
+├── webapp/              # Installable web app (PWA) on the Moodle mobile API (see docs/webapp.md)
+├── website/             # GitHub Pages site (index.html at the site root, previews)
+├── examples/            # Plugins, a theme and a cover pack to start from
+├── docs/                # Architecture, development, plugins and themes
+├── scripts/             # verify.mjs, package.mjs, covers.mjs and the tests (zero-dependency Node scripts)
+├── .github/workflows/   # ci.yml (verify), release.yml (tag v* -> Chrome/Firefox ZIPs, web app ZIP, APK) and pages.yml (website + /app/)
+├── LICENSE
+└── README.md
+```
+
+## Development
+
+```bash
+node scripts/verify.mjs             # syntax, manifest, integrity and CSS-scope checks
+node scripts/package.mjs           # local test build -> dist/BetterMoodle.zip
+```
+
+Releases are built by CI: push a tag like `v1.1.0` and the release workflow builds the Chrome and Firefox extensions, the web app and the Android app with that version, attaches them to the GitHub release, and uses that version's section of [CHANGELOG.md](https://github.com/CsPS0/BetterMoodle/blob/main/CHANGELOG.md) as the release notes.
+
+See [docs/development.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/development.md), [docs/architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md) and [docs/android.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md). How to put the extension in the Chrome Web Store is in [docs/store.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/store.md). To make something for BetterMoodle without a fork, see [docs/plugins.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md) and [docs/themes.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/themes.md).
+
+## License
+
+MIT License — see [LICENSE](https://github.com/CsPS0/BetterMoodle/blob/main/LICENSE).
+
+
+<!-- Plugins: https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md -->
+
+# Plugins
+
+A plugin ("kiegészítő") adds something to BetterMoodle that Moodle cannot do, without a fork: one JavaScript file that anyone can write, send as a code, and switch on or off. The ones made by BetterMoodle itself use the same tools as yours.
+
+Plugins run in the browser extension. The Android app and the web app do not have them.
+
+## Your first one
+
+Open **Testreszabás → Fejlesztői beállítások → Saját kiegészítő**. The editor starts with a plugin that works; **Mentés és futtatás** runs it on the page behind the window, and what it logs appears under the code.
+
+```js
+/* @bettermoodle
+{
+  "id": "hany-feladat",
+  "name": "Hány feladat?",
+  "version": "1.0",
+  "author": "A neved",
+  "description": "Megszámolja, hány feladatod van még.",
+  "needs": ["tasks"],
+  "places": ["dashboard"],
+  "art": "lampa"
+}
+*/
+BetterMoodle.plugin(async (bm) => {
+  let open = null;
+
+  bm.show('dashboard', (ui) => (open === null
+    ? ui.text('Számolok…')
+    : ui.row(ui.number(open), ui.text('feladat vár még rád'))));
+
+  open = (await bm.tasks()).filter((task) => !task.done).length;
+});
+```
+
+A plugin has two parts: a **description** in a comment at the top, and one call of `BetterMoodle.plugin()` with a function that gets `bm`. That function runs once on every Moodle page. More complete ones are in [`examples/plugins/`](https://github.com/CsPS0/BetterMoodle/blob/main/examples/plugins/).
+
+## The description
+
+JSON, in a comment that begins with `/* @bettermoodle`.
+
+| Field | What it is |
+| :--- | :--- |
+| `id` | 3 to 40 small letters, digits and hyphens. Two plugins with the same `id` are the same plugin: installing the second one updates the first |
+| `name` | What the user sees, up to 40 characters |
+| `version`, `author`, `description` | Shown before installing and in the settings |
+| `needs` | What it wants to know (below). The user reads this list before installing, and nothing outside it is answered |
+| `places` | Where it shows something (below). The user can switch each place off |
+| `settings` | Settings that BetterMoodle draws for you (below) |
+| `art` | The picture on its cover: the name of a drawing, or a drawing of your own (below) |
+
+| In `needs` | Lets you call |
+| :--- | :--- |
+| `courses` | `bm.courses()` |
+| `tasks` | `bm.tasks()` |
+| `calendar` | `bm.calendar(from, to)` |
+| `page` | `bm.page()` |
+| `notifications` | `bm.remind(list)` |
+
+| In `places` | Where that is |
+| :--- | :--- |
+| `dashboard` | A card on the dashboard |
+| `course` | A card above the content of a course |
+| `activity` | A card on the page of an assignment or a material |
+| `sidebar` | A small card at the bottom of the side bar |
+| `panel` | A bookmark at the right edge of every page, which opens a panel. On a screen up to 700 px wide the name of the plugin in the page's menu opens it |
+
+### Settings
+
+```json
+"settings": [
+  { "id": "cel", "type": "number", "title": "Napi cél", "value": 8, "min": 3, "max": 15, "step": 1, "unit": " pohár" },
+  { "id": "hang", "type": "switch", "title": "Hangjelzés", "desc": "Egy rövid mondat, ha kell.", "value": true },
+  { "id": "nezet", "type": "choice", "title": "Nézet", "options": [["lista", "Lista"], ["kartya", "Kártyák"]], "value": "lista" },
+  { "id": "nev", "type": "text", "title": "Megszólítás", "value": "" },
+  { "id": "szin", "type": "colour", "title": "Szín", "value": "#2563eb" }
+]
+```
+
+They are in `bm.settings.cel` and so on, always with a value that fits. When the user changes one, everything the plugin shows is drawn again by itself.
+
+### A drawing of your own
+
+`art` can be one of BetterMoodle's drawings:
+
+- subjects: `mesterint`, `kontener`, `felho`, `biztonsag`, `jatekfejl`, `mobil`, `backend`, `frontend`, `adatbazis`, `verzio`, `python`, `java`, `tesztel`, `algoritmus`, `rendszer`, `adat`, `iroda`, `haromd`, `dizajn`, `testneveles`, `matek`, `tortenelem`, `foldrajz`, `nyelv`, `magyar`, `filozofia`, `hittan`, `pszicho`, `csillag`, `kozleked`, `konyha`, `egeszseg`, `jog`, `szinhaz`, `divat`, `asztalos`, `mezogazd`, `epites`, `logiszt`, `szepseg`, `biologia`, `kemia`, `fizika`, `elektro`, `halozat`, `robotika`, `informatika`, `muszaki`, `zene`, `media`, `muveszet`, `gazdasag`, `osztaly`, `projekt`
+- others: `ceruza`, `repulo`, `taska`, `konyvek`, `lampa`
+
+or a list of shapes, `[ink, path, line width]`, on a cover 100 wide and 132 high:
+
+```json
+"art": [
+  ["shade", "M-10 118h120v60h-120z"],
+  ["light", "M28 54h44l-6 64h-32z"],
+  ["dark", "M60 40l12 -14", 5]
+]
+```
+
+`ink` is `ground`, `shade`, `main`, `light` or `dark`, so the drawing takes the colours of the cover, whichever set the user chose. The path is an SVG path. With a line width it is a line, without one it is filled.
+
+## Showing something
+
+`bm.show(place, render, options)` puts something in a place. `render(ui)` returns pieces, and it runs again after every click, every change and every answer, so you only describe how things look now: change a variable, and the display follows. Outside those moments (your own `setTimeout`, for example) call `bm.redraw()`.
+
+`options`: `{ title }` replaces the name in the heading, `{ wide: true }` takes the whole width of the dashboard. `bm.hide(place)` takes it away again.
+
+There is no HTML and no CSS. The pieces look right in every theme, in both looks and on small screens by themselves.
+
+| Piece | What it is |
+| :--- | :--- |
+| `ui.stack(…)`, `ui.row(…)` | Under each other, beside each other. First argument, if you want: `{ gap: 'none' \| 'small' \| 'large', align: 'between' \| 'center' \| 'end' \| 'top', wrap: false }` |
+| `ui.grid({ columns: 3 }, …)` | Columns of the same width |
+| `ui.box(…)` | A frame around things that belong together |
+| `ui.list(…)`, `ui.item(title, props, …more)` | A list and its lines. `props`: `note`, `side`, `tone`, one of `course: courseId` / `art` / `icon` for the picture, `url` or `onClick`, `check` with `onCheck(on)`, `done`, `now`, `end: [buttons]`, `key` |
+| `ui.title(text)`, `ui.text(text, { size, tone, strong, lines })`, `ui.number(n)` | Words. `lines: true` keeps line breaks |
+| `ui.badge(text, { tone, colour })` | A small label |
+| `ui.empty(text, { art, colour })` | What to show when there is nothing yet, with a picture |
+| `ui.line()` | A thin line |
+| `ui.button(label, onClick, props)` | `kind: 'main' \| 'quiet' \| 'danger'`, `icon`, `small`, `wide`, `hint`, `disabled`, `on`, `colour`, and `sure: 'Törlöd?'`, which asks once more in place |
+| `ui.link(label, url, props)` | A link inside this Moodle |
+| `ui.field(value, onChange, props)` | `type: 'text' \| 'number' \| 'date' \| 'time' \| 'area' \| 'colour'`, `label`, `placeholder`, `rows`, `max`, `onEnter(value)`, `short`. The value is always text |
+| `ui.check(on, label, onChange)`, `ui.select(value, options, onChange, props)`, `ui.segment(value, options, onChange, props)`, `ui.slider(value, onChange, { min, max, step, label, show })` | Choices. `options` is `['a', 'b']` or `[['a', 'First'], …]` |
+| `ui.bar(0.4, { label, side, colour })`, `ui.ring(0.4, { label, note, size, colour })` | How much of something is done, from 0 to 1 |
+| `ui.bars([{ label, value, text, colour, now }], { max })` | Columns |
+| `ui.days([{ level: 0–4, hint, now }])` | Small squares, seven to a column |
+| `ui.cover(art, { course, colour, name, width })` | A cover, also that of a course |
+| `ui.flip(front, back, turned, onClick, { frontLabel, backLabel, colour, key })` | A card that turns over |
+
+`tone` is `muted`, `accent`, `success`, `warning` or `danger`. `colour` is 0 to 7, one of the eight cover colours. `icon` is a name from `ICONS` in [`extension/core/ui.js`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/core/ui.js). Things that come and go or change places in a list need a `key`, so that what the user is typing in stays in its place.
+
+## Keeping something
+
+Everything in `bm.data` is still there the next time. It is saved by itself after every click, change and answer, up to 1 MB, and it is the same on every page; when another tab changes it, `bm.data` changes here too. It must be plain JSON.
+
+```js
+bm.data.count = (bm.data.count || 0) + 1;
+```
+
+## Everything on `bm`
+
+| Call | What it does |
+| :--- | :--- |
+| `await bm.courses()` | `[{ id, name, title, url, colour }]` in the user's order. `name` is what the user calls it |
+| `await bm.tasks()` | `[{ id, name, courseId, course, url, due, done, state, grade }]`, every assignment of every course. `due` is in milliseconds, 0 when there is none. It is an error when Moodle does not answer, so catch it, and keep what you had |
+| `await bm.calendar(from, to)` | `[{ name, courseId, course, url, at }]` between two moments, 200 days at most |
+| `await bm.page()` | `{ kind, type, courseId, course, title, url, text }` of the open page. `kind`: `dashboard`, `tasks`, `course`, `activity`, `other`; `type`: `assign`, `quiz`, `resource`, … |
+| `await bm.remind([{ id, title, text, at, until, url }])` | Notifications at given moments, also when no Moodle page is open. After a sleep of the computer they come late, but not after `until`. A new list replaces the old one. Answers `{ allowed }`: the user has to allow notifications once |
+| `bm.every(seconds, fn)`, `bm.after(seconds, fn)` | Timers. Both return a function that stops them |
+| `bm.on(event, fn)` | `settings`, `data` (changed in another tab), `courses`, `tasks` (fresh ones arrived), `panel` (opened or closed) |
+| `bm.command(id, title, fn, words)` | A line in the quick search (Ctrl+K). `words` are other words that find it |
+| `bm.openPanel()`, `bm.closePanel()` | The panel behind the bookmark |
+| `bm.toast(text)` | A short message in the corner |
+| `bm.open(url)` | Goes to a page of this Moodle |
+| `await bm.copy(text)`, `await bm.download(name, text)` | The clipboard, and a text file (`.txt`, `.md`, `.csv`, `.ics`, `.json`) |
+| `bm.language` | The language BetterMoodle speaks here: `hu`, `en` or `de` |
+| `bm.newId()` | A new random id for something in `bm.data` |
+| `bm.log(…)` | A line in the log under the editor |
+| `bm.onStop(fn)` | When the plugin is switched off |
+
+Opening a page or a panel, copying and saving only work within five seconds of a click in the plugin.
+
+## Sharing it
+
+**Kiegészítők → (your plugin) → Megosztás** makes a code to send, or saves a file. The other person pastes it in **Kiegészítők → Telepítés kódból vagy fájlból**. The `.js` file itself works as well. To send a new version, raise `version` and send it again; what the user has written in the plugin stays.
+
+If you think everyone could use it, open a pull request that adds it to `examples/plugins/`.
+
+## What a plugin cannot do
+
+Plugins from other people run in a worker, inside a page of the extension that has an origin of its own ([`extension/plugins/sandbox.html`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/plugins/sandbox.html)). From there a plugin has no access to:
+
+- the network: no `fetch`, no pictures, fonts or scripts from anywhere
+- the Moodle page, its cookies and its session, or any other tab
+- the settings of BetterMoodle and the data of other plugins
+
+It can only send messages, and the extension checks each one: it answers what is in `needs`, draws the pieces from the table, and leaves out anything else. Pictures and links that point outside the Moodle site are dropped. A plugin that does not answer for nine seconds is stopped.
+
+A shared setup or backup never switches on a plugin from another person, and an update that wants to see more than before says so.
+
+A plugin that sends more than 400 messages in a second, or does not answer for about ten seconds, is stopped until the next page.
+
+Firefox has no such sandbox for extensions, so there only BetterMoodle's own plugins run.
+
+## The official ones
+
+They are listed in [`extension/core/plugins.js`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/core/plugins.js), and each has a file in [`extension/plugins/official/`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/plugins/official/) that is loaded only when it is switched on. They run on the page itself, not in the sandbox, and get one thing more, `bm.host`, for what a page can do and a worker cannot: sound, the text of the page, downloads. `node scripts/test-plugins.mjs` tests them, the examples and the conversation between a plugin and the page.
+
+
+<!-- Themes and cover packs: https://github.com/CsPS0/BetterMoodle/blob/main/docs/themes.md -->
+
+# Themes and cover packs
+
+Both can be made in the settings without writing anything, and both can be sent as a code: **Testreszabás → Témák → Új téma** and **Borítók → Új csomag**, then **Megosztás**. This page is for those who would rather write the file by hand, or want to read a code.
+
+## A theme
+
+```json
+{
+  "kind": "theme",
+  "theme": {
+    "name": "Mohazöld",
+    "author": "A neved",
+    "bg": "#10170f",
+    "surface": "#1a2418",
+    "text": "#eef4ea",
+    "accent": "#a8d672",
+    "fill": "#6fa53a"
+  }
+}
+```
+
+| Colour | What it is on |
+| :--- | :--- |
+| `bg` | The page behind everything. Needed |
+| `accent` | Links and what is selected. Needed |
+| `surface` | Cards |
+| `text` | Text |
+| `fill` | Buttons. The label on them is black or white, whichever is easier to read |
+| `success`, `warning`, `danger` | Done, urgent, overdue |
+
+Colours are `#rrggbb`. What is missing is worked out from `bg` and `accent`, and so are the lines, the lighter texts and the hover colours. `dark` (`true` or `false`) is worked out from `bg`. If one of the results is not what you want, `tokens` can set any of the fifteen final colours, such as `{ "--text-muted": "#93a58a" }`; their names are in `TOKENS` in [`extension/core/themes.js`](https://github.com/CsPS0/BetterMoodle/blob/main/extension/core/themes.js). If the colours in `tokens` would make a text impossible to see, all of them are left out and the worked-out ones are used.
+
+Themes cannot contain CSS, pictures or addresses. The editor shows whether the texts are readable on them.
+
+## A cover pack
+
+A pack brings colours, pictures, or both.
+
+```json
+{
+  "kind": "covers",
+  "pack": {
+    "name": "Zselés cukor",
+    "author": "A neved",
+    "style": "sik",
+    "inks": [
+      ["#ff8fab", "#f06d8f", "#7a1f3d", "#fff3f6", "#3d0f1f"],
+      ["#ffd166", "#f2b93b", "#8a4b08", "#fffaf0", "#3d2407"]
+    ],
+    "art": {
+      "matek": [
+        ["light", "M20 50h60v60h-60z"],
+        ["main", "M50 60v40M30 80h40", 8]
+      ]
+    }
+  }
+}
+```
+
+- `inks`: one to eight sets of five colours: `ground` (the cover itself), `shade`, `main`, `light`, `dark`. A course keeps its number from 0 to 7; with fewer sets they repeat.
+- `art`: drawings that replace BetterMoodle's, by the name of the drawing. The names and the way to write a shape are in [Plugins](https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md#a-drawing-of-your-own).
+- Limits of a drawing, so that a pack can never freeze a page or a phone: at most 60 shapes, 6000 characters in one path and 20,000 in all of them, and 40,000 units of line (BetterMoodle's own largest drawing has about 8,000; a cover is 100 wide). A shape that goes over a limit, or whose path has a mistake in it, is left out.
+- `style`: how covers are drawn: `sik`, `papir`, `kontur`, `tus`, `fuzet`, `kreta`, `tervrajz`, `rizo`, `neon`, `pixel` or `ketszin`.
+
+The two examples above are also files in [`examples/`](https://github.com/CsPS0/BetterMoodle/blob/main/examples/): `themes/mohazold.json` and `covers/zseles-cukor.json`. Open one with **Mentés és megosztás → Kaptam egy kódot** to see what it does.
+
+## Codes
+
+A code is `BM1-` followed by the JSON above, compressed with raw deflate and written in base64url. Anywhere a code can be pasted, the JSON itself can be pasted too, or opened as a file.
+
+`kind` says what is in it: `theme`, `covers`, `plugin` (with its `code`), or `setup`, a whole look with its themes and packs. The browser extension, the web app and the Android app read the same codes; what one of them does not have, it leaves out and says so.
+
+Everything that comes from a code is checked field by field before it is stored: only colours that are colours, paths that are paths, and settings that exist.
+
+
+<!-- Architecture: https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md -->
+
+# Architecture
+
+## Repository layout
+
+```text
+BetterMoodle/
+├── extension/              # The unpacked Manifest V3 extension (load this folder in chrome://extensions)
+│   ├── manifest.json
+│   ├── background.js       # Service worker: downloads, side panel, Drive stream lists, reminders, new versions
+│   ├── core/               # Shared by every page of the extension
+│   │   ├── state.js        # Every setting with its default and what it accepts; reading and writing them
+│   │   ├── themes.js       # The themes, working out a theme's colours, codes (BM1-...)
+│   │   ├── i18n.js         # tr(): the texts in English and German, dates and numbers
+│   │   ├── words*.js       # The translations; the Hungarian text is the key
+│   │   ├── names.js        # The user's shorter names for courses, teachers and other texts
+│   │   ├── ui.js           # Building elements, line icons, the BetterMoodle icons
+│   │   ├── settings*.js    # The settings window: frame, chapters, plugins, styles
+│   │   ├── plugin*.js      # Plugins: list and description, running them, drawing what they show
+│   │   └── dress.js        # The chosen colours on the extension's own pages
+│   ├── plugins/            # official/ (one file each), api.js (what a plugin gets), sandbox.html (other people's)
+│   ├── content/
+│   │   ├── loader.js       # Loading screen, before the page is drawn
+│   │   ├── covers.js       # The course covers and drawing styles, written by scripts/covers.mjs
+│   │   ├── moves.js        # Animations
+│   │   ├── notices.js      # Moodle's notifications: reading, marking, taking off the list (no page needed)
+│   │   ├── notices-panel.js # The panel that shows them
+│   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
+│   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
+│   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
+│   │   ├── eredeti.css     # The original look: only what differs from content.css
+│   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
+│   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
+│   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
+│   ├── welcome/            # Opens after installing: language, school, looks, a short tour
+│   ├── popup/              # Action popup (320-400px wide, < 580px tall)
+│   ├── sidepanel/          # Side panel (fluid 280-420px)
+│   ├── options/            # The settings window as a page of its own
+│   ├── eredeti.css         # The original look: what the popup, side panel, options and download page share
+│   └── icons/
+├── website/                # GitHub Pages site; index.html is the site root
+│   ├── index.html, privacy.html, 404.html, styles.css, script.js
+│   ├── en/, de/, words.js  # The English and German pages, written by scripts/covers.mjs
+│   ├── robots.txt, sitemap.*, llms*.txt # For search engines and AI assistants, written by scripts/covers.mjs
+│   └── assets/             # Logo and preview screenshots
+├── examples/               # Plugins, a theme and a cover pack to start from
+├── docs/                   # This documentation
+├── scripts/
+│   ├── verify.mjs          # Syntax, manifest, integrity and CSS-scope checks
+│   ├── covers-art.mjs      # The drawings and colours of the course covers
+│   ├── covers-sets.mjs     # The other pictures: animals, space, shapes
+│   ├── covers-draw.js      # The drawing styles
+│   ├── covers.mjs          # Writes covers, themes and icons into the extension, web app, website and Android app
+│   ├── site-words.mjs      # The website's texts in English and German
+│   ├── site-pages.mjs      # Makes the other languages' pages from the Hungarian ones
+│   ├── site-files.mjs      # robots.txt, the sitemaps, llms.txt and llms-full.txt
+│   ├── link-pictures.mjs   # The picture a link shows in chats, and the store's small picture
+│   ├── test-*.mjs          # Tests (see development.md)
+│   └── package.mjs         # Reproducible ZIP build (version stamped from the release tag)
+└── .github/workflows/
+    ├── release.yml         # Tag v* -> GitHub Release with BetterMoodle.zip
+    └── pages.yml           # main -> deploy website/ to GitHub Pages
+```
+
+The version lives only in `extension/manifest.json`; UI surfaces read it at runtime with `chrome.runtime.getManifest().version`, and release builds overwrite it from the git tag.
+
+The project has no build step and no runtime dependencies: `extension/` is exactly what the browser loads, and `scripts/` only use Node built-ins.
+
+## Runtime flow (content script)
+
+1. `loader.js` runs at `document_start`. If the site's own `localStorage` has the colours that the last visit left there (`bm_boot`), it covers the page with the loading animation. `content.js` takes the cover away when the page is dressed; without that it goes by itself after 6 seconds. It never covers a site for the first time.
+2. `isMoodlePage()` checks generic Moodle markers (keywords meta, `body[id^="page-"][class*="path-"]`, login form, core asset URLs). Non-Moodle pages are left untouched.
+3. Settings load from `chrome.storage.local`; `applyVisualSettings()` sets `html[data-mp-active="true"]`, the theme preset, UI scale and, while the overhaul is active, a `darkreader-lock` meta so dark-mode extensions do not re-colour the page.
+4. The app shell (sidebar, mobile top bar, trigger of the settings window) is built, then the route-specific overhaul runs:
+   - `/my/` → calendar dashboard, or with `#bm-feladatok` the assignments of every course; where the page is at least 820px wide, a preview reads the page of the assignment it shows: the one that was picked, or once, when the list is ready, the one due next (`openNextTask()`; not in the Eredeti look). It reads no others, because Moodle counts each as a view, and shows it through `cleanDescription()`, an attribute allowlist
+   - `/course/view.php`, `/course/section.php` → course workspace (`body[data-mp-page="course"]`)
+   - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
+   - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
+   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
+6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
+
+Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built from `getWwwroot()`, never from `/`.
+
+## Styling rules
+
+- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
+- The four base palettes are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs. The other themes are in `extension/core/themes.js` with five colours each; `derive()` works out the fifteen that the pages use, with readable texts. `core/Themes.kt` does the same in the app, and its test compares the two.
+- Courses look like school textbooks. The picture on a cover follows the subject in the course's name (a set square for maths, a quill for literature); a name that says no subject gets one of a few neutral pictures. The colours come from the course id, eight sets in all. Because the picture needs the name, a page looks the name up in the stored course list first, so a course has the same cover everywhere.
+- The covers are drawn once, in `scripts/covers-art.mjs`. The other sets of pictures (animals, space, shapes) are in `scripts/covers-sets.mjs`; a Moodle page never loads them all, the settings window saves the chosen one as `coverArt`. The drawing styles are in `scripts/covers-draw.js`, and `ui/CoverStyles.kt` does the same in the app. After changing a drawing, a style, a theme or an icon, run `node scripts/covers.mjs`, which writes `covers.js`, `cover-sets.js`, the web app's and the website's `themes.js`, the plugin list on the website, the app's `CoverArt.kt`, `ThemeList.kt`, `AppIcon.kt` and launcher icons, the files its tests compare with, and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
+- Courses with the same picture are found by `twins()` in `scripts/covers-draw.js` and `Cover.twins()` in the app. They compare what is drawn, not the picture's name and not the colour: in the smaller sets several subjects share a picture. A group that the user leaves as it is, is saved (`sameCovers`) and only comes back when another course joins it. Only the courses on the shelf count. The original look has no covers, so it has no message either.
+- **The original look** (from before the textbooks) can be chosen in the developer settings of the extension, the web app and the Android app. The setting is `look`: `tankonyv` (default) or `eredeti`. On a Moodle page it is `html[data-mp-look]`, on the extension's own pages and in the web app `html[data-look="eredeti"]`. It has the same colours as the textbooks; what differs is the typeface, the sizes and the layout. A style that only the textbooks may use is written with `[data-mp-look="tankonyv"]` in `content.css`.
+- The top of the app, the extension's side menu and the top of the website are a band in the colour of a card (`--bg-surface`).
+- On the website, visitors can try the themes and covers on a small page and copy the look as a code (`website/look.js`). Its files load only when that section comes near.
+- Rows sit together in one card with thin lines between them. A deadline's row is the cover, the name and course, and on the right the day over the time; `dueSide()` in `tasks.js` and `Format.dueSide()` in the app write the same words.
+- The typeface is Gabarito (OFL), bundled in `extension/fonts/`, `website/assets/`, `webapp/` and the app's `res/font/`; nothing is loaded from another server. The system font takes over if a page refuses it.
+- A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
+- Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
+- UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+
+## Languages
+
+- The texts in the code are Hungarian, and the Hungarian text is the key: `tr('{1} fájl letöltve', n)`. An entry is `[English, German]`, and each of them is one text or `[for one, for more]`. A text without a translation stays Hungarian, and `scripts/test-i18n.mjs` fails.
+- The setting `language` is `auto`, `hu`, `en` or `de`. `auto` takes the first language of the browser that BetterMoodle speaks, otherwise English. The background script gives `hu` to those who had the extension before it spoke anything else.
+- The language is fixed for the life of a page. Whoever changes it loads the page again; `BetterMoodleI18n.page()` translates what is written in the HTML files.
+- Moodle's own texts are never translated. `content.js` recognises Moodle's pages by their ids and addresses first, and by Hungarian, English and German words only where there is nothing else.
+- The web app has the same `i18n.js` (a copy) and its own `js/words.js`. The Android app has `core/Lang.kt` and `core/Words.kt` ([android.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md#languages)). The website is written in Hungarian; `scripts/covers.mjs` makes `en/` and `de/` from it and stops when a text has no translation in `scripts/site-words.mjs`.
+
+## Shorter names
+
+- A course's name is `courseStyles[id].name`, everything else is in `names` (`{ 'what stands in Moodle': 'what to show' }`). `core/names.js` has the rules: `say(text)` gives a text as the user wants to see it.
+- **A short name is only shown, never stored or compared.** Pictures of covers, sorting, deadlines, file names and what is sent to Moodle go by the original. Whoever reads a text from the page has to use `textOf()` or `pageTitle()`, which give what Moodle wrote.
+- `watch(root)` shows the names in a part of the page, also in what is added later. It changes text nodes only, so links and Moodle's own scripts keep working, and it can take everything back. It leaves out what is typed, code, and parts marked `data-names="own"`, such as the settings.
+- A name counts only as a whole: "Kiss Anna" is not replaced in "Kiss Annának". A course title may be an ordinary word, so it is replaced only where nothing else stands beside it. Two courses with the same title, or one called what another one is short for, can only be told apart where their number is known; elsewhere they stay as they are.
+- The extension gets the teachers from each course's information page (`/course/info.php`), and only when **Nevek** is opened; Moodle does not count that as a visit to the course. The web app and the Android app ask `core_course_get_courses_by_field`.
+- `webapp/js/names.js` is a copy, written by `scripts/covers.mjs`. The Android app has the same rules in `core/Names.kt`; `scripts/test-names.mjs --write` writes the list that both have to pass.
+- The names are not in a shared look, because they may be other people's names. They are in the full backup.
+
+## Notifications
+
+- Moodle's own bell is hidden with the rest of its header, so BetterMoodle draws one. The number comes from Moodle's bell, which the page has already; the list is only asked for when the panel opens. Where a site has no notifications, there is no bell.
+- `content/notices.js` has no page and no `fetch` in it: it gets a function that asks Moodle. The extension gives it the page's own AJAX service, the web app its token client (`webapp/js/notices.js` is a copy, written by `scripts/covers.mjs`). The Android app does the same in `core/Aside.kt` and `NotificationsScreen`.
+- **Moodle's API cannot delete a notification.** Moodle clears them away itself, by default those that were read after a week and all of them after a month. So deleting marks it as read in Moodle and saves here that it is gone: `{ to, ids }`, everything up to the notification `to` and the single `ids`, by site and user. **Összes törlése** moves `to` to the newest one on the list; whatever arrived after the list was read stays and stays unread. When Moodle refuses to mark one as read, it stays on the list.
+- What is in a notification is not trusted: it is shown as text, and only links to the same Moodle open.
+
+## New versions
+
+- The browser updates only what came from a store, and such a copy has an `update_url` in its manifest (`updatesItself()` in `core/state.js`). For a copy from the ZIP `background.js` asks GitHub's API for the latest release: at the start of the browser and with the half-hourly alarm, but at most once a day, and after a failed try again in four hours. The request carries no cookies and nothing about the user. `updateCheck` turns it off.
+- The number is saved as `updateFound`. `newVersion()` compares it with the manifest, so the notice goes away by itself after the update. The dashboard says it once (`updateLeft` is the version the user waved away), the popup and **Névjegy** as long as it is there.
+- After the new files are in the folder, **Újratöltés** calls `chrome.runtime.reload()`, which reads them from the disk. The id of an unpacked extension comes from its folder, so the settings stay as long as the folder does.
+
+## Settings, plugins and codes
+
+- Everything is in `chrome.storage.local`; nothing is synchronised. A new setting needs a line in `SETTINGS` in `core/state.js` and a control in `core/settings-pages.js`; `scripts/verify.mjs` fails when one of the two is missing, or when nothing reads it. `LOOK` lists the settings that go into a shared look; habits stay out of it.
+- What a plugin stores is under its own key, `bm_plugin:<id>`, so that no one else's reading brings it along. Reminders are in `bm_reminders`, and the background script shows them; what was done on which day is in `bm_activity`, for the streak.
+- Any website can look like a Moodle, and the plugins hold personal things. So they only run on the Moodles in `pluginSites`: the first one where the user is signed in goes in by itself, another one needs a real click in **Kiegészítők**.
+- An official plugin runs in the content script. Everyone else's runs in a worker inside `plugins/sandbox.html`, which has its own origin, no extension APIs and a CSP without network access. It talks to `plugin-host.js` through messages, gets only the data named in its `needs`, and never touches the page: it sends a tree of pieces, and `plugin-view.js` draws those it knows. The frame stands in a closed shadow root and answers only on the ports it is given: a script of the Moodle page that got hold of its window could put its own page there and be sent the plugins with their data.
+- A code or a backup never switches on a plugin from someone else. That always takes a click in the settings, after the list of what it can see.
+- Codes are read by `decode()` in `core/themes.js` (extension and web app) and `core/ShareCode.kt` (Android), and what comes out is checked field by field.
+
+## Message contracts
+
+| `type` | From | To | Payload | Response |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET_PAGE_CONTEXT` | popup / side panel | content script | – | `{ ok, origin, wwwroot, hostname, siteTitle, path, overhaulMode, logoutUrl, isLogin, media }` |
+| `PERFORM_SIGN_OUT` | popup / side panel | content script | – | `{ ok: true }` |
+| `TRIGGER_PRIMARY_DOWNLOAD` | popup | content script | – | `{ ok }` |
+| `DOWNLOAD_FILE` | any | background | `{ url, filename }` | `{ ok }` |
+| `DOWNLOAD_DRIVE_VIDEO` | popup / side panel | content script | `{ url, title }` | `{ ok }` |
+| `DOWNLOAD_DRIVE_VIDEO` | content script | background | `{ id, title, original }` | `{ ok, original?, needsPlayer? }` |
+| `DRIVE_STREAMS` | `drive-relay.js` | background | `{ id, title, streams }` | – |
+| `OPEN_SIDE_PANEL` | popup | background | `{ windowId }` | – |
+| `LOOK_FOR_UPDATE` | settings window | background | – | `{ ok, newer }` |
+| `RELOAD_EXTENSION` | settings window | background | – | – |
+
+## Google Drive video download
+
+A Drive file whose owner turned off downloading has no download link, but its player still receives the video. The download button saves what the player is allowed to play:
+
+1. The background asks Drive for the original file. If the owner allows downloading, that is what gets saved.
+2. Otherwise it needs the player's stream list. The embedded player requests this list when it loads; `drive-player.js` copies the **answer** (never the request, which carries the sign-in), and the background keeps it in `chrome.storage.session` for at most 3 hours. If no player is open on the page, `content.js` loads one out of sight.
+3. `download/download.html` opens with the best quality selected. Up to 360p or 720p Google usually has a finished file with sound. Higher qualities come as separate picture and sound, which `mp4.js` joins without re-encoding into one ordinary MP4 with a full index.
+4. Data is written to the extension's private file storage while it downloads (a lecture does not fit in memory), then handed to the browser's download list and deleted from the private storage.
+5. After an error, **Újra** starts again. When the stream list is missing or its links have died, it first reads `chrome.storage.session` again, so it works once the player on the Moodle page has loaded a new one. A format that cannot be saved offers no **Újra**.
+
+Limits: only videos the user can already play; copy-protected (encrypted) streams are refused; a video Google is still processing has no streams yet. YouTube is not covered: its button still points to outside tools. The capture depends on how Google's player works today and may need changes when Google changes it.
+
+
+<!-- Android app: https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md -->
+
+# Android app
+
+`android/` is a native Android app (Kotlin, Jetpack Compose) for any Moodle site. It has its own screens and uses the Moodle mobile web service, the interface the official Moodle app uses. It shares no code with the extension: the version number comes from `extension/manifest.json`, and `scripts/covers.mjs` writes the drawings, themes and icons that both have.
+
+The site must have its mobile service enabled (most do). No school domain is built in, and only HTTPS addresses are accepted.
+
+## Screens
+
+| Tab | What it has |
+| --- | --- |
+| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then what is overdue, due today, tomorrow and later, and a bell with the unread notifications, which can be deleted one by one or all at once |
+| Naptár | Month view, with the chosen day's events |
+| Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
+| Kurzusok | Courses with progress; inside a course its material and grades |
+| Profil | All grades, downloaded files, the Moodle website, settings, developer settings, sign-out |
+
+**Beállítások** (`ui/screens/Settings.kt`) has the theme (one, or one for day and one for night), an editor for own themes, the drawing style and colours of the covers, a different cover for a course, which tab the app opens with, what **Kezdőlap** and the lists show, downloads only on Wi-Fi, the launcher icon, and codes. All of it is one value, `core/Settings.kt`, kept as JSON with the extension's names, so codes from the extension and the web app work here. Plugins, fonts, patterns and wallpapers are the extension's own; the app leaves them out of a code.
+
+- **Nevek** (`ui/screens/Names.kt`) gives courses, teachers and other texts a shorter name; the pencil on a course's page does the same for that one. The rules are in `core/Names.kt` ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#shorter-names)). Every screen uses the `Text` of `ui/Components.kt`, which knows the names; only `Names.kt` has Material's own, as the long ones have to stay there. Where a course's number is known, use `app.names.course(id, name)`.
+- When two courses have the same picture, **Kezdőlap** says so and leads to them (`settings/same`); **Maradjon így** hides the message until another course gets that picture too.
+- `core/Aside.kt` is what an account has put aside: deleted notifications, and courses that may have the same picture. It is not in `Settings`, so a code never carries it, and signing out deletes it. Why notifications are only hidden: [architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#notifications).
+- `core/Themes.kt` and `ui/CoverStyles.kt` do what `themes.js` and `covers-draw.js` do in the extension. `CoreTest` compares them with results that `scripts/covers.mjs` writes from the JavaScript.
+- Each launcher icon is an `activity-alias` in the manifest, and one of them is on. The real activity is `AppActivity`; the usual icon is still called `.MainActivity`, so it stays on home screens after an update. Android closes a task that was opened through an icon that is turned off, so `AppActivity.changeIcon()` first starts one that does not depend on any.
+
+**Fejlesztői beállítások** has one setting, **Kinézet**: **Tankönyv** (the default) or **Eredeti**, the look from before the textbooks. The original look is in `ui/Original.kt` and `ui/screens/Original.kt`; the screens ask `Bm.original` which one to draw.
+
+**Feladatok** (`core/Tasks.kt`, `data/TaskLoader.kt`) reads the assignments of all courses in one call, then the state of each one separately, five at a time, because Moodle has no call for all states. Answers about finished work are kept for six hours; the rest is asked again after a minute. Pulling the list down asks for everything.
+
+Assignments, videos (SuperVideo and video files), files, folders, pages and forums have native screens. Everything else (quizzes, workshops, messages) opens on the Moodle website inside the app, already signed in when the site allows it.
+
+Drive videos play in Google's embedded player. Google does not allow signing in to an account inside an app's web page, so a video shared only with school accounts does not play there; **Megnyitás a Google Drive-ban** opens it in the Drive app or the browser, where you are signed in.
+
+## Notifications on the phone
+
+There is no server that could push, so the phone asks. `data/Watch.kt` plans it, `core/News.kt` decides what is new, `data/Notices.kt` shows it, and `ui/screens/Notify.kt` has the settings. All off until the user turns it on.
+
+- **When:** a `JobService` about every 15 minutes with a network, kept over a restart of the phone. Android moves it to save battery and may skip it for apps that are rarely opened. The bell and the messages are asked for each time, deadlines and results every hour, new material every three hours (`core_course_get_updates_since`, at most 12 courses). Reminders before a deadline do not need the network: an alarm wakes the app for the next one.
+- **What is new:** `News` keeps, for one account, what it has already seen, as JSON in its own preferences. The first look only learns, so turning it on does not send twenty notifications. It never decides from an answer that failed or was cut short, and what was seen counts only after everything that needed Moodle has worked.
+- Looking does not count as a visit in Moodle and marks nothing as read. A notification that is opened is marked as read, like in the list.
+- **Signing in:** the watcher uses the saved token and never the password. When Moodle refuses the token, it says once that the user has to sign in again. Signing out stops it and removes what is on the phone's list.
+- Every kind is an Android notification channel, so its sound and vibration are set in the phone's settings. More than four of a kind become one.
+- The intents of the notifications carry a random key of this installation, so another app cannot make BetterMoodle open an address.
+
+## New versions
+
+`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** opens the page of the release; the app does not download or install anything by itself. While releases are signed with a throwaway key ([Install](#install)), the card says that the old app has to be removed first.
+
+## Languages
+
+`core/Lang.kt` has `tr("…")`; the Hungarian text is the key to `core/Words.kt`, where every text has its English and German. `|` separates the form for one from the form for more in a translation, and a key from its meaning where one Hungarian word stands for two (`"Téma|fórum"`). `Lang` holds the language as Compose state, so the screens change at once. It is the setting `language` (`auto`, `hu`, `en`, `de`), chosen under **Beállítások → Nyelv (Language)** or on the sign-in screen, and a code from someone else never changes it. Whoever used the app before it had languages keeps Hungarian. Error texts that Moodle sends are shown as they come, except for the common ones.
+
+## Handing in an assignment
+
+1. Uploading puts files into a draft area on the server. The submission does not change yet.
+2. After the confirmation the app calls `mod_assign_save_submission`. Moodle replaces the submission's files with the draft's, so files that stay are uploaded again together with the new ones.
+
+Because everything is replaced, the app reads the submission again before the upload and before saving. If it is not the one the user started from (`Edit.rebase`), nothing is saved: the new state is merged into the editor and the user is told. Files go up one per request, because Moodle holds the size of a whole request against its limit for one file.
+
+If the assignment does not use drafts, saving also hands the work in, and the dialog says so. The app never presses the final **submit for grading**: that opens on the website. A submission that already has online text, or files in folders, is edited on the website too, so nothing of it is lost.
+
+## Sign-in and what is stored
+
+- With a username and password: the app gets a token from `login/token.php`.
+- With a school account (Microsoft, Google, ...): the site's sign-in page opens in the browser and returns to the app through `bettermoodle://`. Sites that force another app's address for this cannot be used this way.
+- The site address and the username are remembered, also after signing out.
+- **Jelszó megjegyzése** (on by default) keeps the password, encrypted with an AES key in the Android key store. When Moodle refuses the token, the app signs in again once with it and repeats the request. If Moodle refuses the password, the app deletes it and asks for it. Signing out deletes it too.
+- Backup and phone-to-phone transfer are turned off for all app data.
+- The token is sent only to the chosen site. The Moodle website inside the app is signed in with Moodle's one-time key (`tool_mobile_get_autologin_key`). Moodle gives that key only to clients that name themselves `MoodleMobile`, so the app does so for that one request.
+
+## Build
+
+Requirements: JDK 17+ and an Android SDK with platform 36 (`ANDROID_HOME` set, or `sdk.dir` in `android/local.properties`).
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A debug build scrolls less smoothly than the released one. It is called **BetterMoodle teszt** and installs next to a released app, with its own sign-in.
+
+## Test
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
+The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, `NewsTest` what counts as news and when the phone says so, `LangTest` checks that every text is translated, and `ScreensTest` walks through the real screens, also in English and German, against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
+
+They do not cover when Android really runs the watcher, the WebView screens, video playback, the camera, the file picker, `DownloadManager` or the key store. Those need a phone.
+
+## Install
+
+Download `BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest) and open it on the phone. Android asks you to allow installs from your browser or file manager the first time.
+
+Release APKs are signed with a throwaway key until a release key is stored in the repository secrets ([development.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/development.md#release)). A newer APK then cannot update an older one: uninstall the app first, which also deletes the remembered sign-in.
+
+To install a local build over USB:
+
+1. On the phone: **Settings > About phone > Software information**, tap **Build number** seven times, then turn on **Developer options > USB debugging**.
+2. Plug it in and accept the "Allow USB debugging" prompt.
+3. Install:
+
+```powershell
+adb install -r android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+
+<!-- Web app: https://github.com/CsPS0/BetterMoodle/blob/main/docs/webapp.md -->
+
+# Web app (PWA)
+
+`webapp/` is an installable web app for BetterMoodle. It does not restyle Moodle pages like the extension does. It talks to your own Moodle through the **Moodle mobile web-service API**, the same one the official Moodle app uses, and draws its own interface with the extension's design tokens.
+
+It is plain static files: vanilla JS, no build step and no dependencies.
+
+## Run it
+
+Serve the folder as static files, for example:
+
+```bash
+npx serve webapp          # or any static server
+```
+
+Then open the printed address (for example `http://localhost:3000`). Service workers and installing need a secure context: `https://` or `http://localhost`. A LAN address over plain `http` loads the app, but it cannot work offline or be installed.
+
+### On an Android phone over USB
+
+```bash
+adb reverse tcp:3000 tcp:3000   # the phone's localhost:3000 -> this computer's port 3000
+adb shell am start -a android.intent.action.VIEW -d http://localhost:3000 com.android.chrome
+```
+
+To inspect it, open `chrome://inspect` on the desktop.
+
+### Installing it
+
+A web app is not downloaded like an APK: the browser installs it from the page, after which it has its own home-screen icon and window. The website's **Kezdőképernyőre** button opens `app/#/install`, which shows the start screen plus an install dialog:
+
+- **Android Chrome, desktop Chrome and Edge** offer a one-tap install (`beforeinstallprompt`). The dialog shows a **Telepítés** button that opens the browser's install prompt.
+- **iPhone (Safari)** and other browsers have no such prompt, so the dialog lists the steps for that platform (for example Megosztás → *Főképernyőhöz adás* on iPhone, or ⋮ → *Alkalmazás telepítése* in Chrome).
+
+The install icon in the app's top bar opens the same help and stays there until the app runs installed (`display-mode: standalone`).
+
+## What it does
+
+| Screen | Moodle functions |
+| :--- | :--- |
+| Sign-in | `POST <site>/login/token.php` with `service=moodle_mobile_app`, then `core_webservice_get_site_info` |
+| Dashboard | `core_calendar_get_action_events_by_timesort` (upcoming and recently overdue deadlines), `core_enrol_get_users_courses` |
+| Course | `core_course_get_contents`: sections, activities and files |
+| Assignment | `mod_assign_get_assignments`, `mod_assign_get_submission_status`, upload with `<site>/webservice/upload.php`, then `mod_assign_save_submission` |
+| Video | SuperVideo activities: `mod_supervideo_get_playback_data` (the call the official app uses) gives the source and a player URL, and `mod_supervideo_view_supervideo` records the view. Video files in plain file activities play the same way (`mod_resource_view_resource`). |
+| File download | `GET <site>/webservice/pluginfile.php/...?token=` (fetched as a blob, then saved) |
+
+All of these endpoints send `Access-Control-Allow-Origin: *`, so the app calls the Moodle site straight from the browser, with no proxy. Moodle does not answer CORS preflight requests, so every call is a "simple" request: a `URLSearchParams` or `FormData` POST body and no custom headers. The token goes in the POST body. Only file downloads carry it in the URL, because `pluginfile.php` reads it from there.
+
+### Site address
+
+The address field accepts a bare host (`moodle.iskola.hu`), the site root, or any Moodle page link pasted from the browser. Links like `/my/`, `/course/view.php?id=5` and `/mod/...` are trimmed to the site root, including for sites installed under a path such as `https://iskola.hu/moodle`. Only `https://` is accepted. Plain `http` is allowed only for `localhost`, so a local test server works. The rules match `normaliseSite()` in the Android wrapper.
+
+### Sign-in and sign-out
+
+- The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
+- **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website.
+- Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
+- Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …).
+
+### Themes and covers
+
+**Megjelenés** (top bar) has the themes, cover pictures, drawing styles and cover colours of the extension, a day and a night theme, and the original look. A code made in the extension or the Android app can be pasted there, and the app's own look can be copied as one ([themes.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/themes.md)). Plugins, fonts and backgrounds are for the extension only. The language is chosen there too: Hungarian, English, German, or the browser's. The choices stay in `localStorage` (`bm.style`, `bm.look`, `bm.language`). `js/covers.js`, `js/cover-sets.js`, `js/themes.js` and `js/i18n.js` are copies written by `scripts/covers.mjs`; `js/look.js` is the web app's own.
+
+When two courses have the same picture on their covers, **Kezdőlap** says so. **Lecserélem** opens a list of them with the pictures to choose from; **Maradjon így** hides the message until another course gets that picture too (`bm.sameCovers`). Under **Megjelenés → Kurzusaid egyenként** each course can have another picture and colour at any time.
+
+### Shorter names
+
+The pencil on a course's page, or **Megjelenés → Nevek**, gives a course, a teacher or any other text a shorter name ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#shorter-names)). The teachers come from `core_course_get_courses_by_field`; where the site does not allow it, they can be typed in. The names stay in `localStorage` with the look (`bm.style`), but not in the code of a look.
+
+### Notifications
+
+The bell in the top bar opens `#/notifications`. It needs `message_popup_get_popup_notifications`, which the mobile service has; on a site that does not allow it there is no bell. Deleting works as in the extension ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#notifications)): Moodle marks it as read, and that it is gone stays in `localStorage` (`bm.noticesGone`).
+
+### Submitting an assignment file
+
+The upload has two separate, explicit steps.
+
+1. **Feltöltés piszkozatba**: the chosen files go to a *draft area* on the server (`upload.php` returns an `itemid`). The submission itself does not change.
+2. **Mentés a beadásba…**: after a confirmation dialog, `mod_assign_save_submission` points the submission at that draft area.
+
+Things the app handles because Moodle behaves this way:
+
+- Saving **replaces** the submission's files with the draft's. Files you keep from the current submission are therefore downloaded and re-uploaded into the same draft first. The list shows each file as *megmarad*, *új* or *törlődik*.
+- If the assignment has "require students to click the submit button" turned **off** (`submissiondrafts = 0`), Moodle marks the work *submitted* as soon as it is saved. The confirmation dialog warns about this and the button reads **Mentés és beadás**.
+- The app **never** calls `mod_assign_submit_for_grading`. When the assignment uses drafts, final submission for grading is done on the Moodle website.
+- If the assignment also has an online-text part that already contains text, the app does not save (re-sending the text could lose embedded files) and tells you to edit on the website.
+- The file count, size and type limits from the assignment settings are shown and checked before upload.
+
+## Security
+
+- Moodle names, summaries and descriptions are teacher-authored HTML, and the token lives on the app's origin. The app never injects remote HTML: text is extracted with `DOMParser` and rendered as text nodes. `scripts/verify.mjs` fails if `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` appears in `webapp/`.
+- `index.html` sets a Content-Security-Policy: scripts only from the app itself, no inline script, and connections only to `https:` (plus `http://localhost` for local testing).
+- Links from Moodle are only used if they are `http(s)`.
+
+## Offline shell (service worker)
+
+`sw.js` caches the app shell (HTML, CSS, JS, icons) so the app starts without a network connection. It handles **only same-origin GET requests**. Moodle is a different origin, so API calls, uploads and file downloads, which all carry the token, never pass through the worker or its cache. It fetches from the network first and falls back to the cache, so a new deploy is picked up on the next load without a cache-version bump.
+
+## Files
+
+```text
+webapp/
+├── index.html             # Shell: top bar, view container, dialog; CSP meta tag
+├── app.css                # Design tokens (midnight, oled, catppuccin, light) + layout
+├── manifest.webmanifest   # Installable PWA manifest (relative start_url/scope)
+├── sw.js                  # Offline app shell
+├── js/site.js             # normaliseSite(): address -> site root
+├── js/api.js              # Moodle client: token.php, REST, upload.php, pluginfile.php, error mapping
+├── js/words.js            # The texts in English and German
+├── js/names.js            # The shorter names; a copy of extension/core/names.js
+├── js/notices.js          # The notifications; a copy of extension/content/notices.js
+├── js/app.js              # Views, hash routing (#/, #/course/<id>, #/assign/<courseid>/<cmid>, #/notifications), session
+└── icons/                 # logo.svg, logo-light.svg for light themes + PNG icons generated by scripts/webapp-icons.mjs
+```
+
+To regenerate the PNG icons from the logo geometry, run `node scripts/webapp-icons.mjs`.
+
+The app uses relative paths throughout, so it works at a site root or under a subpath. `pages.yml` publishes it with the website at `https://csps0.github.io/BetterMoodle/app/` on every push to `main` that touches `webapp/`, and each release attaches it as `BetterMoodle-webapp.zip`.
+
+## Limits
+
+- **Single sign-on only sites do not work.** `token.php` needs a Moodle username and password. Schools that only allow Microsoft, Google or other SSO logins hand tokens to the official app through `admin/tool/mobile/launch.php` and a custom URL scheme (`moodlemobile://`), which a web app cannot receive. Such sites show a sign-in error. A manual workaround (pasting a token from the Moodle website's *Security keys* page) is possible but not built.
+- **The site must allow the mobile app.** If an administrator has turned off "Enable web services for mobile devices", sign-in fails with *servicenotavailable*. File downloads and uploads also depend on the service's "download files" and "upload files" settings. When these are off the app hides those buttons.
+- **Videos** play in the app when the site has the SuperVideo plugin with its mobile API (`mod_supervideo_get_playback_data`): Google Drive, YouTube and Vimeo in their own embedded players, uploaded files directly. Google Drive videos only start when the browser is signed in to a Google account that can open the file, the same as on the Moodle website; their **Letöltés** button opens Google's download page. Other sources (for example Panda Video or OTTFlix) open on the Moodle website. Embedded players keep their own controls (they run on the provider's origin, so the app cannot restyle them); the **Teljes képernyő** button shows the player full screen in landscape, the layout those controls are designed for. Drive videos are often `.mkv` screen recordings, which Chrome cannot play in its own `<video>` element, so they cannot be moved to a native player either. The CSP allows frames only from `drive.google.com` (plus `accounts.google.com`, which the Drive player frames to check the Google sign-in), `youtube.com`, `youtube-nocookie.com` and `player.vimeo.com`.
+- **Activities other than files, links, folders, assignments and videos** (quizzes, forums, pages, …) open on the Moodle website, where you need to be signed in separately.
+- **Final submission for grading** happens on the Moodle website (see above).
+- Moodle releases differ in which parameters they accept. The app sends only long-standing parameters, and `returnusercount` only to Moodle 3.11 or later.
+- Data is not cached for offline use: only the app shell works offline.
+
+
+<!-- Development: https://github.com/CsPS0/BetterMoodle/blob/main/docs/development.md -->
+
+# Development
+
+Requirements: a Chromium browser and Node.js 24+ (only for the scripts; the extension itself has no build step).
+
+## Load the extension
+
+1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. After editing files, press the reload button on the BetterMoodle card and refresh the Moodle tab.
+
+## Verify
+
+```bash
+node scripts/verify.mjs
+```
+
+Runs `node --check` on every JS file, validates `extension/manifest.json` (and that every file it references exists), scans for branding leaks and raw emoji, checks that every `content.css` selector is scoped under `html[data-mp-active="true"]`, makes sure no `vX.Y.Z` version strings are hardcoded outside the manifest, compares every copy of the colour palettes with the app's `Theme.kt` and every copy of the course covers, themes and icons with their source (`node scripts/covers.mjs` rewrites them), checks that every setting is read somewhere and has a control, that the sandbox of the plugins cannot load anything, and that the website has a single download linking the latest release. CI runs the same script.
+
+The video joiner has its own test, which needs ffmpeg and ffprobe on the PATH:
+
+```bash
+node scripts/test-video.mjs
+
+# Reading and sorting assignments (extension/content/tasks.js)
+node scripts/test-tasks.mjs
+
+# Which cover a course gets (extension/content/covers.js)
+node scripts/test-covers.mjs
+
+# Themes: readable texts, codes, what a bad code may do (extension/core/themes.js)
+node scripts/test-themes.mjs
+
+# Plugins: descriptions, tools, permissions, and each official one (extension/plugins/)
+node scripts/test-plugins.mjs
+
+# Notifications: pages, deleting, undo, what a bad one may do (extension/content/notices.js)
+node scripts/test-notices.mjs
+
+# Shorter names: what is replaced and what is not (extension/core/names.js); --write also writes the list for the Android app
+node scripts/test-names.mjs
+
+# New versions: which one is later, when GitHub is asked, who is told (extension/background.js)
+node scripts/test-updates.mjs
+
+# Languages: every text of the extension and the web app in English and German
+node scripts/test-i18n.mjs
+```
+
+The video test makes separate picture and sound streams, joins them with `extension/download/mp4.js`, and checks that every packet comes out unchanged, at the right time, in a file ffmpeg reads without a warning.
+
+The Android app's tests are described in [android.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md#test).
+
+## A new text, a new cover
+
+- **Text in the extension or the web app:** write it in Hungarian inside `tr('…')` and add it with its English and German to `extension/core/words.js` (pages, popup, side panel), `words-settings.js`, `words-plugins.js`, `extension/welcome/words.js` or `webapp/js/words.js`. A text that both have must be the same in both.
+- **Text in the Android app:** the same with `tr("…")` and `core/Words.kt`. `LangTest` finds what is missing.
+- **Text on the website:** change `website/index.html` or `website/privacy.html`, add the translation to `scripts/site-words.mjs` and run `node scripts/covers.mjs`. Never edit `website/en/` and `website/de/` by hand.
+- **README or a file in `docs/`:** run `node scripts/covers.mjs` afterwards. They are also in `website/llms-full.txt`, which AI assistants read.
+- **Cover of a subject:** add it to `SUBJECTS` in `scripts/covers-art.mjs` with the beginnings of the words that mean it, its name to the word tables of the extension, the web app and the Android app, a few course names to `scripts/covers-names.txt`, and run `node scripts/covers.mjs`. Order matters: the first subject that fits wins.
+
+## Versioning
+
+`extension/manifest.json` is the only place a version is written (it is the local default; keep it at the latest release so local and Android builds match). The popup, options page and customizer read it at runtime via `chrome.runtime.getManifest().version`. Release builds take the version from the git tag, so the repository never needs a version bump commit.
+
+## Local build
+
+```bash
+node scripts/package.mjs                  # dist/BetterMoodle.zip (+ dist/BetterMoodle-v<version>.zip)
+node scripts/package.mjs --version 1.2.3  # same, with 1.2.3 stamped into the packaged manifest
+```
+
+The ZIP contains a single `BetterMoodle/` folder (extension files plus `LICENSE` and `README.md`).
+
+```bash
+node scripts/package.mjs --target firefox  # dist/BetterMoodle-firefox.zip (+ versioned copy)
+```
+
+The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Firefox has no sandboxed extension pages, so that build only has the official plugins. Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. The Firefox build has not been tested in a real Firefox yet.
+
+```bash
+node scripts/package.mjs --target store    # dist/BetterMoodle-store.zip (+ versioned copy)
+```
+
+The package for the Chrome Web Store, and everything about publishing there, is in [store.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/store.md).
+
+Builds are reproducible: the same sources and version give a byte-identical ZIP. `dist/` is git-ignored; builds are never committed.
+
+## Release
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Before tagging, add a `## 1.1.0`-style section for the new version to [`CHANGELOG.md`](https://github.com/CsPS0/BetterMoodle/blob/main/CHANGELOG.md): the release workflow uses it as the release notes, followed by GitHub's generated list of changes.
+
+`release.yml` verifies, then builds everything with the tag's version (`v1.0.0` -> `1.0.0`) and publishes it to the GitHub release:
+
+| Asset | What it is |
+| :--- | :--- |
+| `BetterMoodle.zip`, `BetterMoodle-v1.0.0.zip` | Chrome / Edge extension |
+| `BetterMoodle-firefox.zip`, `BetterMoodle-firefox-v1.0.0.zip` | Firefox extension |
+| `BetterMoodle-webapp.zip` | The web app (`webapp/`) as static files |
+| `BetterMoodle-android.apk` | Android app (`android/`) |
+| `SHA256SUMS.txt` | Checksums of the above |
+
+The Android APK is signed with the release key when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. Without them (the current setup) it is signed with a throwaway key, so each new APK must replace the old one by uninstalling first. The file name is the same either way, so the website's download link keeps working.
+
+`ci.yml` runs `verify.mjs` and packages both extension builds on every push and pull request. The website's download button always points at `https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip`, so it picks up each new release automatically.
+
+## Website (GitHub Pages)
+
+`pages.yml` publishes the `website/` folder as the site root and the web app (`webapp/`) under `/app/` on every push to `main` that touches either folder. The site only links to release assets; it does not host extension builds.
+
+One-time setup: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**. The site is then served at `https://csps0.github.io/BetterMoodle/`.
+
+`scripts/covers.mjs` also writes `robots.txt`, `sitemap.txt`, `sitemap.xml`, `llms.txt` (a short guide for AI assistants) and `llms-full.txt` (the README and the docs in one file). Crawlers read `robots.txt` only at the root of a domain, so under `/BetterMoodle/` it is there for people and for the day the site gets its own domain; everything is allowed without it. The sitemap can be given to a search engine by hand, for example in Google Search Console.
+
+The picture that Discord and other chats show for a link is `website/assets/link-<language>.png`, made by `node scripts/link-pictures.mjs`. Chats keep it for weeks, so after a change raise the number after `?v=` in the page.
+
+To preview locally: `python -m http.server -d website` (or `npx serve website`). To preview the web app at its published path, copy `webapp/` to `app/` inside a copy of `website/` and serve that.
+
+The pictures in `website/assets/` show a made-up school in both colour modes. The app's come from its screen tests (`android/app/build/screens/`); the extension's, and those for the store in `docs/store/`, are 1280x800 screenshots on a simulated Moodle with the same courses. Never use pictures from a real Moodle.
+
+
+<!-- Chrome Web Store: https://github.com/CsPS0/BetterMoodle/blob/main/docs/store.md -->
+
+# Publishing in the Chrome Web Store
+
+How to put the extension in the [Chrome Web Store](https://chromewebstore.google.com/), with every text that its form asks for. Edge, Brave, Opera and Vivaldi install from the same page. The rules were read on Google's pages in December 2026; links are at the end.
+
+In the store the browser keeps the extension up to date by itself, nobody needs developer mode, and there is no folder that must stay in its place. A copy from the store does not look for new versions on GitHub.
+
+## Before the first upload
+
+You need these once, and only you can do them:
+
+1. **A Google account for this.** Google recommends a separate one, because its email address can never be changed later. Turn on 2-step verification. The agreement is a contract, so the account has to belong to somebody of legal age; if you are younger, a parent can open it.
+2. **Register** at the [developer dashboard](https://chrome.google.com/webstore/devconsole): accept the agreement and pay the one-time fee (5 US dollars).
+3. **On the Account page** write a publisher name and a contact email, and confirm the email with the link that arrives. **Everybody can see both** on the store page, so do not use your private address or, if you do not want it there, your full name.
+4. **Say that you are a non-trader**, if this stays a free hobby project. The European Union asks this. The verified details of a trader are public.
+5. **The website must be live** with the privacy page, because the form asks for its address: <https://csps0.github.io/BetterMoodle/en/privacy.html>.
+
+Read [What may go wrong](#what-may-go-wrong) before you pay.
+
+## Make the package
+
+```bash
+node scripts/package.mjs --target store --version 1.4.0
+```
+
+This writes `dist/BetterMoodle-store.zip`. Use the number of the release you are making; each upload needs a higher one than the last. It differs from the ZIP on GitHub in this: the files are at the root of the ZIP, the short description is in it in English, Hungarian and German, so the store lets you write the page in all three, and it does not ask for `activeTab`, which it does not need.
+
+Try it first: extract it to a new folder and load that at `chrome://extensions`.
+
+## Upload
+
+**Add new item** → choose `dist/BetterMoodle-store.zip` → go through the tabs on the left. Nothing is public until you press **Submit for review**.
+
+### Store listing
+
+| Field | What to give |
+| :--- | :--- |
+| Description | below, one for each language at the top of the page |
+| Category | Education |
+| Language | English |
+| Store icon | `extension/icons/icon-128.png` |
+| Screenshots | the five for each language in [`docs/store/`](https://github.com/CsPS0/BetterMoodle/blob/main/docs/store/), 1280×800: `en-1-dashboard.png` and so on. They show a made-up school |
+| Small promo tile | [`docs/store/tile.png`](https://github.com/CsPS0/BetterMoodle/blob/main/docs/store/tile.png), 440×280 |
+| Marquee promo tile | leave empty |
+| Homepage URL | `https://csps0.github.io/BetterMoodle/` |
+| Support URL | `https://github.com/CsPS0/BetterMoodle/issues` |
+| Mature content | No |
+
+**English**
+
+```text
+BetterMoodle gives your school's Moodle a new look and puts what you have to do in one place.
+
+• All assignments in one list: every course, sorted by deadline, with what is overdue on top. Click one to read the task and see your files without opening it.
+• A calendar and your deadlines on the first page.
+• Every course gets a drawn textbook cover, so you find it at a glance. More than fifty subjects have their own drawing, and you can choose another one or another colour.
+• Light and dark themes, or your own. Fonts, sizes, backgrounds, icons, keyboard shortcuts.
+• Notifications you can delete, not only mark as read.
+• Buttons to open and download the files and videos of a course.
+• Plugins: a timetable, your own to-dos, a focus timer, flashcards, a countdown and more. Turn on only what you want.
+• In English, Hungarian and German.
+
+It works with any Moodle site where you can sign in. Turn it off with one switch and you see Moodle as it was.
+
+It has no server, no ads and no tracking. Your settings stay in your browser. It is free and open source: https://github.com/CsPS0/BetterMoodle
+
+BetterMoodle is an independent project. It is not made or endorsed by Moodle Pty Ltd. Moodle is a registered trademark of Moodle Pty Ltd.
+```
+
+**Hungarian**
+
+```text
+A BetterMoodle új kinézetet ad az iskolád Moodle-oldalának, és egy helyre teszi, amit meg kell csinálnod.
+
+• Minden feladat egy listában: az összes kurzusodé, határidő szerint, legfelül azzal, ami lejárt. Egy kattintással elolvasod a feladatot és látod a fájljait, anélkül hogy megnyitnád.
+• Naptár és határidők rögtön a kezdőlapon.
+• Minden kurzus kap egy rajzolt tankönyvborítót, így egy pillantással megtalálod. Több mint ötven tantárgynak van saját rajza, és választhatsz másikat vagy más színt.
+• Világos és sötét témák, vagy a sajátod. Betűk, méretek, hátterek, ikonok, gyorsbillentyűk.
+• Értesítések, amiket törölni is lehet, nem csak olvasottnak jelölni.
+• Gombok a kurzus fájljainak és videóinak megnyitásához és letöltéséhez.
+• Kiegészítők: órarend, saját teendők, fókuszidő, tanulókártyák, visszaszámláló és mások. Csak azt kapcsolod be, ami kell.
+• Magyarul, angolul és németül.
+
+Bármelyik Moodle-oldalon működik, ahová be tudsz jelentkezni. Egy kapcsolóval kikapcsolod, és a Moodle olyan, mint volt.
+
+Nincs szervere, nincs benne hirdetés és követés. A beállításaid a böngésződben maradnak. Ingyenes és nyílt forráskódú: https://github.com/CsPS0/BetterMoodle
+
+A BetterMoodle független projekt. Nem a Moodle Pty Ltd készíti, és nem is támogatja. A Moodle a Moodle Pty Ltd bejegyzett védjegye.
+```
+
+**German**
+
+```text
+BetterMoodle gibt dem Moodle deiner Schule ein neues Aussehen und bringt alles, was du tun musst, an einen Ort.
+
+• Alle Aufgaben in einer Liste: aus jedem Kurs, nach Termin sortiert, Überfälliges ganz oben. Ein Klick zeigt den Aufgabentext und deine Dateien, ohne die Seite zu öffnen.
+• Kalender und Abgabetermine gleich auf der ersten Seite.
+• Jeder Kurs bekommt ein gezeichnetes Schulbuchcover, damit du ihn auf einen Blick findest. Über fünfzig Fächer haben ein eigenes Bild, und du kannst ein anderes Bild oder eine andere Farbe wählen.
+• Helle und dunkle Designs oder dein eigenes. Schriften, Größen, Hintergründe, Symbole, Tastenkürzel.
+• Benachrichtigungen, die du auch löschen kannst, nicht nur als gelesen markieren.
+• Knöpfe zum Öffnen und Herunterladen der Dateien und Videos eines Kurses.
+• Plugins: Stundenplan, eigene To-dos, Fokuszeit, Lernkarten, Countdown und mehr. Du schaltest nur ein, was du brauchst.
+• Auf Deutsch, Englisch und Ungarisch.
+
+Es funktioniert mit jedem Moodle, bei dem du dich anmelden kannst. Ein Schalter, und Moodle sieht wieder aus wie vorher.
+
+Kein Server, keine Werbung, kein Tracking. Deine Einstellungen bleiben in deinem Browser. Kostenlos und quelloffen: https://github.com/CsPS0/BetterMoodle
+
+BetterMoodle ist ein unabhängiges Projekt. Es wird nicht von Moodle Pty Ltd hergestellt oder unterstützt. Moodle ist eine eingetragene Marke von Moodle Pty Ltd.
+```
+
+### Privacy
+
+**Single purpose**
+
+```text
+Makes the user's own Moodle learning site easier to use: it restyles its pages and gathers the assignments, deadlines, notifications and files of the user's courses in one place.
+```
+
+**Why each permission is needed**
+
+| Permission | Text for the form |
+| :--- | :--- |
+| `storage` | Keeps the user's settings, the names, deadlines and teachers of their courses, and the shorter names the user gave them, so that the popup and the side panel can show them. Everything stays in the browser. |
+| `downloads` | Saves a course file or video when the user presses its download button. |
+| `sidePanel` | Shows the deadlines, courses and media of the open Moodle page in the browser's side panel when the user opens it. |
+| `scripting` | Loads parts of the extension's own packaged code (the settings window, the notification list, a plugin) into the Moodle page only when the user opens them, so that pages load faster. No code from the internet. |
+| `alarms` | Updates the number of tasks due soon on the toolbar button, and wakes the extension for a reminder that the user set. |
+| `notifications` (optional) | Shows the reminders of the Deadline reminder plugin. Asked for only when the user turns that on. |
+| Host permission `*://*/*` | Every school runs Moodle at its own address, and there is no list of them, so the extension cannot name the sites in advance. On each page a small script looks for the marks of Moodle and does nothing if they are missing. On drive.google.com it reads the address of a video that a course embeds, so that the user can save it. |
+
+**Remote code:** choose **No, I am not using remote code**. Everything that runs is in the package.
+
+**Data usage:** leave every kind of data unticked, because nothing is collected: no data reaches you or anyone else. Tick the three statements below it. They are true: nothing is sold, used for anything else, or used to decide about credit.
+
+**Privacy policy:** `https://csps0.github.io/BetterMoodle/en/privacy.html`
+
+### Distribution
+
+Free, all regions. For the first weeks **Unlisted** is a good choice: whoever has the link can install it, but the search does not show it. The review is the same, and you can change it to **Public** later.
+
+### Test instructions
+
+The reviewers need a Moodle to try it on. Moodle runs a public demo school whose accounts are printed on its sign-in page, so you never give anyone your own.
+
+```text
+1. Open https://school.moodledemo.net/ and sign in as "Student". The username and password are printed on the sign-in page. (This is Moodle's public demo. It is reset regularly.)
+2. The dashboard has the new look. "Assignments" in the menu on the left lists the assignments of every course.
+3. Open a course. Files have "Open" and "Download" buttons.
+4. "Customise" at the top right opens the settings. The BetterMoodle switch in the popup turns the new look off.
+
+About "Plugins" in the settings: the plugins listed there are part of the package. A user may also paste the code of a plugin that they wrote. That code is never downloaded by the extension. It runs in a sandboxed page (plugins/sandbox.html) whose policy is default-src 'none', so it cannot reach the network, extension APIs or the page. It can only ask for the few things listed in docs/plugins.md, which the user has to allow.
+```
+
+Try these steps yourself once before you send them: the demo may have changed.
+
+## Submit, and after
+
+**Submit for review**. In the window that opens you can untick automatic publishing; then you press the button yourself when the review is done, within 30 days. The review usually takes a few days, and with access to every site it may take weeks. The answer comes by email.
+
+When it is published, put the store link on the website and in the README, in place of the steps with the ZIP.
+
+**Every new version:** push the release tag as usual, run the command above with the same number, and on the **Package** tab choose **Upload new package** → **Submit for review**. Users get it by themselves within a day or so.
+
+**People who have it from the ZIP** should first save their settings in the settings window (**Save and share**), install from the store, load the settings there, and then remove the old one. To the browser these are two extensions, and with both on the pages would be changed twice.
+
+## What may go wrong
+
+These are not certain. They are the things that a reviewer, or Moodle, may object to. You have to decide about them; nothing was changed because of them.
+
+1. **The name.** Moodle's [trademark rules](https://moodle.com/trademarks/) do not allow "Moodle" in the name of other software. They can ask Google to take the item down. Describing software that works with Moodle is allowed. Ask first at the address given there (trademarks@moodle.com), or publish under another name and say in the description that it is for Moodle.
+2. **Saving videos that the owner did not let people download.** The extension can save a Google Drive video even if its owner turned downloading off. The store forbids helping to get around access limits, so this is the likeliest reason for a refusal. If it happens, a store build that saves only downloadable videos is a small change.
+3. **Access to every site.** The review is longer, and the browser warns at the installation: "Read and change all your data on all websites". The way out would be to ask for each school's address when it is first used.
+4. **Plugins that people paste in.** The store forbids code from outside the package. This code is written by the user and shut in a sandbox, and the test instructions say so, but a reviewer may see it differently. Then the store build has to go without them, as the Firefox build does.
+
+A refusal names the rule and costs nothing: you change the package and send it again, or write an appeal.
+
+## Google's own pages
+
+- [Register](https://developer.chrome.com/docs/webstore/register), [publish](https://developer.chrome.com/docs/webstore/publish), [update](https://developer.chrome.com/docs/webstore/update)
+- [Listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [pictures](https://developer.chrome.com/docs/webstore/images), [privacy tab](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
+- [Program policies](https://developer.chrome.com/docs/webstore/program-policies/policies)
