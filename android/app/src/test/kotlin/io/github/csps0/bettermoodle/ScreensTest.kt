@@ -310,7 +310,7 @@ class ScreensTest {
         tap("Profil"); tap("Beállítások"); waitFor("Rövid név kurzusoknak"); picture("names-in-settings"); tap("Nevek")
         waitFor("A kurzusaid neve"); waitFor(long); picture("names")
         // The teachers come after the courses.
-        rule.waitUntil(10_000) { runCatching { scrollTo(teacher) }.isSuccess }; tap(teacher); waitFor("Rövid név")
+        scrollTo(teacher); tap(teacher); waitFor("Rövid név")
         rule.onNode(hasSetTextAction()).performTextInput("Kati néni"); tap("Mentés"); waitFor("Kati néni")
         assertEquals(mapOf(teacher to "Kati néni"), app.settings.names)
         scrollTo("Hozzáadás"); tap("Hozzáadás"); waitFor("Így áll a Moodle-ban")
@@ -361,7 +361,10 @@ class ScreensTest {
     @Test @Config(qualifiers = "hu-w360dp-h740dp-xhdpi") fun dialogsFitAUsualPhone() = dialogsFit(360)
     @Test @Config(qualifiers = "hu-w320dp-h568dp-xhdpi") fun dialogsFitASmallPhone() = dialogsFit(320)
 
-    private fun scrollTo(text: String) = rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
+    /** Waits as well: parts of a page come from different answers, and one can be later than the others. */
+    private fun scrollTo(text: String) = rule.waitUntil("\"$text\" is on the page", 10_000) {
+        runCatching { rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true)) }.isSuccess
+    }
 
     /** One list of every course's assignments, from which each one opens. */
     @Test fun tasksOfEveryCourse() {
@@ -531,7 +534,7 @@ class ScreensTest {
         go("Kurzusok"); tap("Matematika 11.B"); waitFor(tr("Rajz")); look("settings-course"); back(); back()
         go("Kezdőlap és menü", "Ezzel nyílik meg"); look("settings-home"); back()
         go("Alkalmazásikon"); look("settings-icon"); back()
-        go("Nevek", "A tanáraid neve"); rule.waitUntil(10_000) { runCatching { scrollTo("Tanár Éva") }.isSuccess }; look("settings-names")
+        go("Nevek", "A tanáraid neve"); scrollTo("Tanár Éva"); look("settings-names")
         tap("Matematika 11.B"); waitFor(tr("Rövid név")); look("settings-names-one"); tap(tr("Mégse")); rule.waitForIdle()
         scrollTo(tr("Hozzáadás")); look("settings-names-end"); tap(tr("Hozzáadás")); waitFor(tr("Így áll a Moodle-ban")); look("settings-names-add"); tap(tr("Mégse")); rule.waitForIdle(); back()
         go("Értesítések", "Új változat keresése"); tap(tr("Értesítések a telefonon")); waitFor(tr("Miről szóljon?")); look("settings-notify"); back()
