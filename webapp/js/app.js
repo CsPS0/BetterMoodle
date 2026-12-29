@@ -1165,7 +1165,8 @@
     released: tr('Közzétéve')
   };
 
-  function showAssign(courseid, cmid) {
+  /** [picked] are files that could not be saved a moment ago, because the answer had changed. */
+  function showAssign(courseid, cmid, picked = []) {
     const ticket = ++renderTicket;
     const back = `#/course/${courseid}`;
     setBar({ title: tr('Feladat'), back });
@@ -1190,8 +1191,8 @@
       if (ticket !== renderTicket) return;
       const name = toText(a.name);
       setBar({ title: name, back });
-      renderAssign(courseid, cmid, a, status, course, grading);
-    }, () => showAssign(courseid, cmid));
+      renderAssign(courseid, cmid, a, status, course, grading, picked);
+    }, () => showAssign(courseid, cmid, picked));
   }
 
   function cfg(a, plugin, subtype, name) {
@@ -1199,7 +1200,7 @@
     return c ? c.value : null;
   }
 
-  function renderAssign(courseid, cmid, a, status, course, grading) {
+  function renderAssign(courseid, cmid, a, status, course, grading, picked) {
     const la = status.lastattempt || {};
     // Moodle tells about an attempt only to those who can hand in here. Whoever grades is told how the class stands.
     const own = Boolean(status.lastattempt);
@@ -1261,7 +1262,7 @@
           feedbackText ? h('p', { class: 'text' }, feedbackText) : null,
           feedbackFiles.length ? h('div', { class: 'files card' }, feedbackFiles.map(fileRow)) : null)
         : null,
-      own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer })
+      own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer, picked })
         : grading === null ? h('p', { class: 'note' }, tr('Itt nincs mit beadnod.')) : null
     );
   }
@@ -1279,10 +1280,7 @@
   //      submission at that draft area. Moodle replaces the submission's files with the draft's,
   //      so files the user keeps are re-uploaded into the same draft first.
   // Submit-for-grading is never called by this app.
-  let picked = null; // files that were not saved because the answer had changed: { cmid, files }
-  function submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer }) {
-    const again = picked && picked.cmid === cmid ? picked.files : [];
-    picked = null;
+  function submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer, picked }) {
     const wrap = h('section', { class: 'block' }, h('h2', null, tr('Beadás szerkesztése')));
     const reasons = [];
     if (!fileEnabled) reasons.push(tr('Ennél a feladatnál nincs fájlfeltöltés.'));
@@ -1303,7 +1301,7 @@
     const accept = types.length && types.every((t) => t.startsWith('.')) ? types.join(',') : null;
 
     // items: { kind: 'existing', file, keep } | { kind: 'new', file: File }
-    const items = [...answer.files.map((f) => ({ kind: 'existing', file: f, keep: true })), ...again];
+    const items = [...answer.files.map((f) => ({ kind: 'existing', file: f, keep: true })), ...picked];
     let draft = null; // { itemid, names }
 
     const limits = [
@@ -1442,9 +1440,8 @@
       try {
         // Somebody may have gone on with it on another device since this page was opened.
         if (!sameAnswer(answer, answerOf(a, await client.call('mod_assign_get_submission_status', { assignid: a.id })))) {
-          picked = { cmid, files: items.filter((it) => it.kind === 'new') };
           announce(tr('A beadásod közben megváltozott a Moodle-ben, ezért még nem mentettünk semmit.'), 'error');
-          showAssign(courseid, cmid);
+          showAssign(courseid, cmid, items.filter((it) => it.kind === 'new'));
           return;
         }
         const warnings = await client.call('mod_assign_save_submission', { assignmentid: a.id, plugindata });
