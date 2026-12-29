@@ -421,7 +421,7 @@ BetterMoodleI18n.add({
   'Hogyan mutassa a kurzusok tartalmát és a beadandókat.': ['How it shows the content of courses and what you hand in.', 'Wie Kursinhalte und Abgaben gezeigt werden.'],
   'Tananyagok': ['Materials', 'Materialien'],
   'Videók és mappák kibontása helyben': ['Open videos and folders in place', 'Videos und Ordner direkt öffnen'],
-  'Nem kell külön oldalt nyitni értük.': ['No need to open a separate page for them.', 'Dafür muss keine eigene Seite geöffnet werden.'],
+  'Nem kell külön oldalt nyitni értük. A Moodle ezt megnyitásnak számolhatja.': ['No need to open a separate page for them. Moodle may count them as opened.', 'Dafür muss keine eigene Seite geöffnet werden. Moodle zählt sie dann vielleicht als geöffnet.'],
   'Gombok a tananyagok mellett': ['Buttons next to the materials', 'Knöpfe neben den Materialien'],
   'Letöltés, lejátszás és megnyitás egy kattintással.': ['Download, play and open with one click.', 'Herunterladen, abspielen und öffnen mit einem Klick.'],
   'Képek nagyítása kattintásra': ['Enlarge pictures on click', 'Bilder beim Anklicken vergrößern'],

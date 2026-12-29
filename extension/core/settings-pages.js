@@ -638,7 +638,7 @@
     id: 'tananyag', group: 'Moodle', title: tr('Tananyagok és feladatok'), art: 'tananyag', desc: tr('Hogyan mutassa a kurzusok tartalmát és a beadandókat.'),
     groups: () => [
       { title: tr('Tananyagok'), items: [
-        { key: 'autoUnwrap', type: 'switch', title: tr('Videók és mappák kibontása helyben'), desc: tr('Nem kell külön oldalt nyitni értük.') },
+        { key: 'autoUnwrap', type: 'switch', title: tr('Videók és mappák kibontása helyben'), desc: tr('Nem kell külön oldalt nyitni értük. A Moodle ezt megnyitásnak számolhatja.') },
         { key: 'materialButtons', type: 'switch', title: tr('Gombok a tananyagok mellett'), desc: tr('Letöltés, lejátszás és megnyitás egy kattintással.') },
         { key: 'lightbox', type: 'switch', title: tr('Képek nagyítása kattintásra') },
         { key: 'hideCompletion', type: 'switch', title: tr('Teljesítési feltételek elrejtése') }

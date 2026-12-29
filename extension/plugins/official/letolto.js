@@ -21,7 +21,8 @@ BetterMoodlePlugins.define('letolto', (bm) => {
     const before = new Map((found || []).flatMap((s) => s.items).map((i) => [i.id, i.on]));
     found = [...document.querySelectorAll('#region-main li.section, #region-main .course-section')].map((section) => ({
       section: section.querySelector('.sectionname, [data-for="section_title"] h3, h3, h2')?.textContent.replace(/\s+/g, ' ').trim() || tr('Általános'),
-      items: [...section.querySelectorAll('li.activity')].map((act) => {
+      // What is in a section inside this one is listed there.
+      items: [...section.querySelectorAll('li.activity')].filter((act) => act.closest('li.section, .course-section') === section).map((act) => {
         const type = /modtype_([a-z]+)/.exec(act.className)?.[1];
         const link = BetterMoodleUI.linkOfActivity(act);
         if (!link || !['resource', 'folder'].includes(type)) return null;

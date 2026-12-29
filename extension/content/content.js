@@ -932,7 +932,8 @@
                 url: c.viewurl || `${getWwwroot()}/course/view.php?id=${c.id}`,
                 img: c.courseimage || '',
                 progress: typeof c.progress === 'number' ? Math.round(c.progress) : null,
-                hasprogress: Boolean(c.hasprogress)
+                hasprogress: Boolean(c.hasprogress),
+                end: Number(c.enddate) || 0
               }));
             }
 
@@ -2181,7 +2182,8 @@
     const spot = document.getElementById('mp-dash-grading');
     if (!spot) return;
     const now = Math.floor(Date.now() / 1000);
-    const waiting = (tasks.fresh && !isOriginalLook() && BetterMoodleTasks.parts(tasks.all, now).find((part) => part.key === 'grading')?.tasks) || [];
+    const over = new Set(state.cachedCourses.filter((c) => (c.end > 0 && c.end < now) || state.courseStyles[c.id]?.hidden).map((c) => c.id));
+    const waiting = tasks.fresh && !isOriginalLook() ? BetterMoodleTasks.waiting(tasks.all, now, over) : [];
     spot.hidden = waiting.length === 0;
     spot.innerHTML = waiting.length === 0 ? '' : `
       <h2>${tr('Javításra vár')}</h2>

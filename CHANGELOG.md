@@ -11,7 +11,7 @@ Each release's section below is also used as its GitHub release notes (`release.
 - **Editing.** The **Szerkesztés** switch is back at the top of your courses, and edit mode has BetterMoodle's look: adding, moving, hiding, copying and deleting, the dialogs, and **Tömeges műveletek** for changing several activities at once.
 - **Blocks.** **Blokkok**, beside the bell, opens Moodle's panel on the right, where you can also add blocks.
 - **Grading.** Assignments that you grade have a **Javítás** button in place of **Beadás**, with numbers beside it: "20 / 22 beadva, 5 javításra vár". It opens the list of the works.
-- **Feladatok** starts with what waits for your grades, the earliest deadline first. The first five are on the dashboard as well (in the textbook look, on Moodle 5.1 or newer).
+- **Feladatok** starts with what waits for your grades, the earliest deadline first. The first five are on the dashboard as well (in the textbook look, on Moodle 5.1 or newer), those of courses that have ended last.
 - **Szerepváltás**, at the bottom of the menu, shows a course as a student sees it. **Vissza a szerepembe** brings you back.
 - The table of works, the gradebook, the full-screen grading page, the quiz editor and the quiz results are readable in every theme. The top of the big tables stays in view while you scroll, and in the gradebook the names do too.
 - Plugins such as the reminders only count the assignments that you hand in yourself, not those that you grade.
@@ -67,6 +67,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 - Light boxes had light text on them in the dark themes: the result of a rubric or a marking guide for the student who got it, short messages such as "Mentve", lists of suggestions, the box for dropping files, unread posts in a forum, the buttons for signing in with a Google or Microsoft account, and the text editor of older Moodles.
 - On a phone some pages were wider than the screen: the content bank, forms with a search field in them, and the tables of permissions. Where Moodle has two lists beside each other, for putting people into a group or giving them a role, they now stand under each other.
 - An enlarged picture that has no background of its own is on white.
+- **Kurzusletöltő** listed the files of a section inside a section twice, and saved them twice.
 - When you open one of Moodle's windows with the keyboard, the frame is around the window. It used to reach down to the bottom of the screen.
 - The text editor in full-screen mode really fills the screen. BetterMoodle's menu covered its left side.
 - The small calendar for picking a date has the colours of the theme. It was white in all of them.
@@ -87,6 +88,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 - A grade written in words ("Megfelelt") is shown as it is. It used to be a dash.
 - **Ctrl+K** and the permission for plugins no longer come up where plugins may not run, such as in a quiz's secure window or before signing in.
 - An online lesson that has begun is no longer overdue. This also goes for the Android app and the web app.
+- The setting **Videók és mappák kibontása helyben** now says that Moodle may count these activities as opened, because BetterMoodle reads them when you open the course.
 
 ### For students, and for everybody
 

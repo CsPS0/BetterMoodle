@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import '../extension/core/i18n.js';
 import '../extension/content/tasks.js';
 
-const { stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
+const { stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
 
 // Moodle's own sentences; a course can have another language than the user.
 const names = stateNames([
@@ -62,6 +62,9 @@ assert.ok(read.every((t) => !('grading' in t) && !('hidden' in t)), 'nothing is 
 assert.deepEqual([handedIn(teaching[0].grading), toGrade(teaching[0].grading), handedIn(teaching[6].grading), toGrade(teaching[1].grading)], ['20 / 22 beadva', '5 javításra vár', '3 beadva', '']);
 // What waits for a grade comes first, the oldest deadline first; without a deadline it is last. Somebody can teach one course and learn in another.
 assert.deepEqual(parts(teaching, 1000).map((p) => [p.key, ...p.tasks.map((t) => t.id)]), [['grading', '46', '41', '43', '45'], ['coming', '48', '44'], ['undated', '47'], ['past', '42']]);
+// On the start page the works of last year's courses come after this year's, however old they are.
+assert.deepEqual([new Set(), new Set(['9'])].map((over) => waiting(teaching.map((t) => (t.id === '46' ? { ...t, courseId: '9' } : t)), 1000, over).map((t) => t.id)), [['46', '41', '43', '45'], ['41', '43', '45', '46']]);
+assert.deepEqual(waiting(read, 1000, new Set()), [], 'a student has nothing to grade');
 // An assignment of one's own that nobody waits for is nothing to do.
 assert.deepEqual(teaching.filter((t) => isOpen(t, 1000)).map((t) => t.id), ['41', '43', '45', '46', '48']);
 assert.deepEqual(read.map((t) => isOpen(t, 1000)), read.map((t) => partOf(t, 1000) !== 'past'));

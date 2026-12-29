@@ -90,9 +90,11 @@ delete globalThis.document;
 delete globalThis.window;
 
 // A locked activity has no link of its own. The one in its row leads to what has to be done first, and its state must not be taken for this one's.
-const row = (...links) => { const li = { querySelectorAll: () => links.map(([href, place]) => ({ href, closest: (s) => (s === 'li.activity' ? li : s.split(', ').includes(place)) })) }; return li; };
+const row = (...links) => { const li = { contains: (box) => box?.inside === true, querySelectorAll: () => links.map(([href, place, inside = true]) => ({ href, closest: (s) => (s === 'li.activity' ? li : s.split(', ').includes(place) ? { inside } : null) })) }; return li; };
 assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=12', '.activityname'], ['/mod/assign/view.php?id=11', '.availabilityinfo']))?.href, '/mod/assign/view.php?id=12');
 for (const place of ['.availabilityinfo', '.activity-altcontent', '.activity-description', '.contentafterlink', '.contentwithoutlink']) assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=11', place])), undefined, place);
+// The rows of a subsection stand in the description of the subsection's own row.
+assert.equal(linkOfActivity(row(['/mod/page/view.php?id=13', '.activity-altcontent', false]))?.href, '/mod/page/view.php?id=13');
 
 // Moodle's tabs of the administration keep their words on a phone; those of a course have icons.
 for (const href of ['#linkgrades', 'https://moodle.example.org/admin/search.php#linkusers', '/iskola/admin/search.php?lang=hu#linkcourses']) assert(isAdminTab(href), href);

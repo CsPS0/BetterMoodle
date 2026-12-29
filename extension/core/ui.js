@@ -168,9 +168,12 @@ globalThis.BetterMoodleUI = (() => {
   const staysHere = (a) => a.href.startsWith(`${window.location.origin}/`);
   /** A link in one of them that stays on this site: the ways in and out may never lead anywhere else. */
   const linkOfMoodle = (selector) => partsOfMoodle(selector).find(staysHere);
-  /** The link of an activity in the list of a course. A locked one has none: what its row links to has to be done first, or was written into its description. */
+  /**
+   * The link of an activity in the list of a course. A locked one has none: what its row links to has to be done first, or was written
+   * into its description. Only boxes inside the row count: a subsection's activities stand in the description of the subsection's own row.
+   */
   const linkOfActivity = (row) => [...row.querySelectorAll('a.aal_full, a.activityname, a.stretched-link, a[href*="/mod/"]')]
-    .find((a) => a.closest('li.activity') === row && !a.closest('.availabilityinfo, .activity-altcontent, .activity-description, .contentafterlink, .contentwithoutlink'));
+    .find((a) => a.closest('li.activity') === row && !row.contains(a.closest('.availabilityinfo, .activity-altcontent, .activity-description, .contentafterlink, .contentwithoutlink')));
 
   // ---- Fonts, patterns and keys --------------------------------------------------------------------
   /** Gabarito is what the stylesheets use by themselves. */

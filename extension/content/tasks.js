@@ -208,6 +208,9 @@ globalThis.BetterMoodleTasks = (() => {
     })).filter((p) => p.tasks.length > 0);
   }
 
+  /** What waits for the user's grades, for the start page: the oldest first, but the courses in `over` last. What is left of last year's does not push out this year's. */
+  const waiting = (tasks, now, over) => (parts(tasks, now).find(({ key }) => key === 'grading')?.tasks || []).sort((a, b) => over.has(a.courseId) - over.has(b.courseId));
+
   /** "Holnap", "Dec. 22.", "2025. nov. 3.": the same words as Format.listDay() in the Android app. */
   function dayOf(seconds, now) {
     const date = new Date(seconds * 1000);
@@ -281,5 +284,5 @@ globalThis.BetterMoodleTasks = (() => {
     return row;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
+  return { STATE_STRINGS, stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
 })();
