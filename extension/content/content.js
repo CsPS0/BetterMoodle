@@ -762,6 +762,7 @@
       document.getElementById('mp-cinema-header'),
       document.querySelector('#mp-overhaul-dashboard .mp-tasks-top'),
       document.querySelector('body[data-mp-admin-page] :is(#page-header, .page-header-headings)'), // the administration has nine tabs, which fill their row
+      document.querySelector('body[data-mp-bare] .page-header-headings'),
       document.querySelector('.secondary-navigation'),
       document.querySelector('#mp-course-hero .mp-course-hero-top'),
       document.querySelector('#mp-module-header .mp-course-hero-top'),
@@ -4382,8 +4383,8 @@
       initSuperVideoCinema();
     } else if (isCourseWorkspaceRoute()) {
       initCourseOverhaul();
-    } else if (admin.page) {
-      // Moodle's own page, also when it is the settings of an activity (/mod/) or everybody's dashboard (/my/).
+    } else if (admin.page || admin.bare) {
+      // Moodle's own page, also when it is the settings of an activity (/mod/) or everybody's dashboard (/my/), or a quiz in the secure window.
     } else if (path.includes('/mod/')) {
       initModulePageOverhaul();
     } else if (path.includes('/grade/report/user/')) {

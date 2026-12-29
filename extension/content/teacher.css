@@ -8,195 +8,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
   /* ---- 1. White boxes of Moodle's that hid their own text on a dark page ---- */
 
-  /* Rubrics: the editor, its preview, and where a work is marked with one */
-  & .gradingform_rubric {
-    padding-bottom: 0;
-
-    & .criteria {
-      display: block;
-      overflow-x: auto;
-      border-radius: var(--mp-radius-inner);
-    }
-
-    & .criteria > tbody {
-      display: table;
-      width: 100%;
-    }
-
-    & .criterion {
-      border: 0 solid var(--mp-border);
-    }
-
-    & .criterion > td {
-      border-top: 1px solid var(--mp-border);
-      padding: 12px;
-      background: var(--mp-surface);
-      color: var(--mp-text);
-    }
-
-    & .criterion > td.levels {
-      padding: 0;
-    }
-
-    & .criterion .levels .level {
-      padding: 12px;
-      border: 0 solid var(--mp-border);
-      border-left-width: 1px;
-      max-width: none;
-      min-width: 120px;
-      background: transparent;
-      color: var(--mp-text);
-    }
-
-    & .criterion .levels .level.last {
-      border-right-width: 1px;
-    }
-
-    & .criterion .levels .score,
-    & .criterion .levels .scorevalue {
-      color: var(--mp-text-muted);
-      font-weight: 600;
-    }
-
-    &.evaluate.editable .level {
-      cursor: pointer;
-      transition: background-color 150ms;
-    }
-
-    &.evaluate.editable .level:is(:hover, :focus-visible) {
-      background: var(--mp-surface-hover);
-    }
-
-    & .criterion .levels .level:is(.checked, .currentchecked) {
-      background: var(--mp-accent-tint);
-      box-shadow: inset 0 0 0 2px var(--mp-accent);
-    }
-
-    & .criterion .levels .level:is(.checked, .currentchecked) :is(.score, .scorevalue) {
-      color: var(--mp-accent);
-    }
-
-    & :is(.description, .definition, .score).error {
-      background: var(--mp-danger-tint);
-    }
-
-    & .plainvalue.empty {
-      color: var(--mp-text-muted);
-    }
-
-    & textarea,
-    & input[type="text"] {
-      max-width: 100%;
-    }
-
-    /* Moodle's small black pictures: this grey shows on a light and on a dark page. */
-    & :is(.delete, .duplicate, .moveup, .movedown) input {
-      background-color: transparent;
-      filter: grayscale(1) invert(0.56);
-    }
-
-    & :is(.addcriterion, .addlevel) input {
-      height: auto;
-      min-height: 34px;
-      padding: 5px 12px;
-      background: var(--mp-surface-2);
-      border: 1px solid var(--mp-border-strong);
-      color: var(--mp-text);
-      font-weight: 600;
-    }
-
-    & .addcriterion {
-      margin: 12px 0 24px;
-    }
-
-    & .options .optionsheading {
-      padding-bottom: 8px;
-      font-size: 16px;
-    }
-
-    & .options .option {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      min-height: 32px;
-      padding: 0;
-    }
-
-    & .options .option :is(label, .value) {
-      margin: 0;
-    }
-  }
-
-  /* The marking guide is built the same way. */
-  & .gradingform_guide {
-    & .criterion,
-    & .criterion.even {
-      border-color: var(--mp-border);
-      background: var(--mp-surface);
-      color: var(--mp-text);
-    }
-
-    & .criterion > td {
-      padding: 12px;
-    }
-
-    & .criterion .description.error {
-      background: var(--mp-danger-tint);
-    }
-
-    & .plainvalue.empty {
-      color: var(--mp-text-muted);
-    }
-
-    & :is(.delete, .moveup, .movedown) input {
-      filter: grayscale(1) invert(0.56);
-    }
-
-    & :is(.addcriterion, .addcomment) input {
-      height: auto;
-      min-height: 34px;
-      padding: 5px 12px;
-      background: var(--mp-surface-2);
-      border: 1px solid var(--mp-border-strong);
-      color: var(--mp-text);
-    }
-
-    & .markingguideremark {
-      width: 100%;
-    }
-  }
-
-  & :is(.gradingform_rubric-regrade, .gradingform_guide-regrade) {
-    border-color: var(--mp-danger);
-    border-radius: var(--mp-radius-inner);
-    background: var(--mp-danger-tint);
-    color: var(--mp-text);
-  }
-
-  & :is(.gradingform_rubric-restored, .gradingform_guide-restored) {
-    border-color: var(--mp-warning);
-    border-radius: var(--mp-radius-inner);
-    background: var(--mp-warning-tint);
-    color: var(--mp-text);
-  }
-
-  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status {
-    padding: 3px 8px;
-    border: none;
-    border-radius: var(--mp-radius-small);
-    background: var(--mp-warning-tint);
-    color: var(--mp-warning);
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: none;
-  }
-
-  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status.ready {
-    background: var(--mp-success-tint);
-    color: var(--mp-success);
-  }
-
   /* The frames around the gradebook's setup and its view of one student or one item */
   & :is(.gradetree-wrapper, .reporttable) {
     padding: 0;
@@ -270,8 +81,18 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   }
 
   & .manual-allocator .allocations tbody tr.highlight,
-  & .manual-allocator .allocations .highlight {
+  & .manual-allocator .allocations .highlight,
+  & .manual-allocator .allocations :is(.highlightreviewedby .reviewedby, .highlightreviewerof .reviewerof) {
     background: var(--mp-accent-tint);
+  }
+
+  /* Links to files that could not be restored */
+  &#page-backup-restore .filealiasesfailures {
+    background-color: var(--mp-danger-tint);
+
+    & .aliaseslist {
+      background-color: var(--mp-surface);
+    }
   }
 
   /* Small text on a tinted ground: the accent and the green are a little too light there. */
@@ -496,15 +317,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       margin: 0;
       font-size: 11px;
     }
-  }
-
-  & .help-icon :is(.icon, .fa),
-  & .btn.help-icon {
-    color: var(--mp-text-muted) !important;
-  }
-
-  & .btn.help-icon:is(:hover, :focus-visible) :is(.icon, .fa) {
-    color: var(--mp-accent) !important;
   }
 
   /* ---- 4. Tables ---- */
@@ -881,6 +693,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & ul.slots .section {
       margin: 0;
       padding: 0;
+    }
+
+    /* A question of a kind that is no longer installed */
+    & ul.slots li.section li.activity.qtype_missingtype {
+      background-color: var(--mp-danger-tint);
     }
 
     & .section-heading {

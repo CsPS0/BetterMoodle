@@ -48,6 +48,8 @@ assert(!kind('/my/index.php', 'page-my-index', 'path-my', admin).defaults);
 const update = kind('/admin/index.php', 'page-admin-index', 'pagelayout-maintenance');
 assert(update.bare && update.page && update.sees);
 assert(!kind('/admin/index.php', 'page-admin-index', 'pagelayout-admin', open).bare);
+// A quiz in Moodle's secure window has no menu, and that has nothing to do with rights.
+assert.deepEqual(kind('/mod/quiz/attempt.php', 'page-mod-quiz-attempt', 'path-mod-quiz course-2 pagelayout-secure quiz-secure-window'), { bare: true, defaults: false, page: false, other: false, sees: false });
 
 // Signed in as another user: what belongs to that user is shown, but not kept.
 const other = kind('/my/', 'page-my-index', 'path-my userloggedinas');

@@ -599,6 +599,9 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   border-color: var(--mp-accent-fill) !important;
   color: var(--accent-fg) !important;
 }
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .list-group-item.active :is(a, .text-muted):not(.btn) {
+  color: inherit !important;
+}
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .popover,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .popover-body,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .popover-header {
@@ -963,6 +966,22 @@ html[data-mp-active="true"][data-mp-scaled="true"] body.mp-overhaul-active :is(#
   --bs-link-color: var(--mp-accent);
   --bs-link-hover-color: var(--mp-accent);
   --bs-focus-ring-color: var(--mp-accent-tint);
+  --bs-primary-text-emphasis: var(--mp-accent);
+  --bs-info-text-emphasis: var(--mp-accent);
+  --bs-success-text-emphasis: var(--mp-success);
+  --bs-warning-text-emphasis: var(--mp-warning);
+  --bs-danger-text-emphasis: var(--mp-danger);
+  --bs-secondary-text-emphasis: var(--mp-text-muted);
+  --bs-light-text-emphasis: var(--mp-text-muted);
+  --bs-dark-text-emphasis: var(--mp-text-muted);
+  --bs-primary-bg-subtle: var(--mp-accent-tint);
+  --bs-info-bg-subtle: var(--mp-accent-tint);
+  --bs-success-bg-subtle: var(--mp-success-tint);
+  --bs-warning-bg-subtle: var(--mp-warning-tint);
+  --bs-danger-bg-subtle: var(--mp-danger-tint);
+  --bs-secondary-bg-subtle: var(--mp-surface-2);
+  --bs-light-bg-subtle: var(--mp-surface-2);
+  --bs-dark-bg-subtle: var(--mp-surface-2);
 }
 :where(html[data-mp-active="true"]):has(> body.mp-overhaul-active) {
   background-color: var(--mp-bg) !important;
@@ -1238,13 +1257,13 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 }
 
 /* Secondary buttons inside dialogues & modals (toolbar, view switcher, Mégse) */
-:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.moodle-dialogue-base, .modal) .btn-secondary {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.moodle-dialogue-base, .modal) :is(.btn-secondary, .btn-light, .btn-outline-secondary, .btn-outline-primary) {
   background: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
   color: var(--mp-text) !important;
   box-shadow: none !important;
 }
-:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.moodle-dialogue-base, .modal) .btn-secondary:hover {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active :is(.moodle-dialogue-base, .modal) :is(.btn-secondary, .btn-light, .btn-outline-secondary, .btn-outline-primary):hover {
   background: var(--mp-surface-hover) !important;
   border-color: var(--mp-accent) !important;
 }
@@ -3978,8 +3997,7 @@ html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active.pat
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-heading,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-logo,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-divider {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-logo {
   border-color: var(--mp-border) !important;
 }
 
@@ -4263,7 +4281,7 @@ html[data-mp-login] .login-layout-right {
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .btn-secondary,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders .potentialidp a,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders :is(.potentialidp a, .login-identityprovider-btn),
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] #guestlogin button {
   background: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
@@ -4274,19 +4292,42 @@ html[data-mp-login] .login-layout-right {
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .btn-secondary:hover,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders .potentialidp a:hover {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders :is(.potentialidp a, .login-identityprovider-btn):hover {
   background: var(--mp-surface-hover) !important;
   border-color: var(--mp-accent) !important;
 }
 
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a:not(.btn) {
   font-size: 13.5px !important;
   color: var(--mp-text-muted) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-forgotpassword a:hover,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a:hover {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-signup a:not(.btn):hover {
   color: var(--mp-accent) !important;
+}
+
+/* What can come after the form: signing in with an account from somewhere else, a new account, looking around as a guest. */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] h2.login-heading {
+  font-size: 15px !important;
+  margin-bottom: 10px !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-divider {
+  height: 0 !important;
+  margin: 18px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--mp-border) !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders .login-identityprovider-btn {
+  margin: 0 0 8px !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-separator {
+  margin: 24px 0 !important;
+  color: var(--mp-text-muted) !important;
+}
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-separator::before,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active[data-mp-page="login"] .login-separator::after {
+  border-color: var(--mp-border-strong) !important;
 }
 
 :where(html[data-mp-active="true"]) .mp-hidden,

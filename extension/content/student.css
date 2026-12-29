@@ -135,11 +135,13 @@ html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks ul ul {
 html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks li {
   padding: 4px 0;
 }
-html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .allquestionsononepage,
-html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .qn_buttons {
+html[data-mp-active="true"] body.mp-overhaul-active .qn_buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qn_buttons > h3 {
+  flex: 0 0 100%;
 }
 html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .othernav {
   display: flex;
@@ -225,6 +227,36 @@ html[data-mp-active="true"] body.mp-overhaul-active .qnbutton.flagged .thispageh
   border-bottom-color: transparent;
   border-left-color: transparent;
   background: none;
+}
+
+/* A quiz in Moodle's secure window: no menu, and the numbers beside the questions. */
+html[data-mp-active="true"] body.mp-overhaul-active.pagelayout-secure {
+  & #page-header {
+    min-height: 0;
+    padding-block: 12px !important;
+  }
+  & #page #page-header .page-header-headings {
+    margin: 0;
+  }
+  & #page-header :is(.page-context-header, .py-3) {
+    padding-block: 0 !important;
+  }
+  & [data-region="blocks-column"] {
+    float: none;
+    width: auto;
+  }
+  @media (min-width: 1000px) {
+    & #region-main-box:has(> [data-region="blocks-column"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      column-gap: 20px;
+    }
+    & [data-region="blocks-column"] {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+    }
+  }
 }
 
 /* The buttons that Moodle puts beside the name of an activity, such as the one that marks it as done */
@@ -325,6 +357,16 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
   color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .btn:is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-submit) {
+  border: 1px solid var(--mp-border-strong);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .btn.btn-primary {
+  border-color: var(--mp-accent-fill);
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
 }
 
 /* ---- Moodle's bar at the bottom: the save buttons of a long form, and what can be done with the marked rows ---- */
@@ -812,7 +854,380 @@ html[data-mp-active="true"] body.mp-overhaul-active .mp-hand-in-note {
   font-size: 14px;
 }
 
+/* ---- Rubrics and marking guides ----
+   Those who mark with one and those who read the result look at the same table. The class of the page stands here twice, so that these
+   rules count as much as Moodle's own ones for its grading panel. Nested selectors start with "&": Chrome 114 needs that. */
+html[data-mp-active="true"] body.mp-overhaul-active.mp-overhaul-active {
+  /* The editor, its preview, where a work is marked with one, and what the student sees of it */
+  & .gradingform_rubric {
+    padding-bottom: 0;
+
+    & .criteria {
+      display: block;
+      overflow-x: auto;
+      border-radius: var(--mp-radius-inner);
+    }
+
+    & .criteria > tbody {
+      display: table;
+      width: 100%;
+    }
+
+    & .criterion {
+      border: 0 solid var(--mp-border);
+    }
+
+    & .criterion > td {
+      border-top: 1px solid var(--mp-border);
+      padding: 12px;
+      background: var(--mp-surface);
+      color: var(--mp-text);
+    }
+
+    & .criterion > td.levels {
+      padding: 0;
+    }
+
+    & .criterion .levels .level {
+      padding: 12px;
+      border: 0 solid var(--mp-border);
+      border-left-width: 1px;
+      max-width: none;
+      min-width: 120px;
+      background: transparent;
+      color: var(--mp-text);
+    }
+
+    & .criterion .levels .level.last {
+      border-right-width: 1px;
+    }
+
+    & .criterion .levels .score,
+    & .criterion .levels .scorevalue {
+      color: var(--mp-text-muted);
+      font-weight: 600;
+    }
+
+    &.evaluate.editable .level {
+      cursor: pointer;
+      transition: background-color 150ms;
+    }
+
+    &.evaluate.editable .level:is(:hover, :focus-visible) {
+      background: var(--mp-surface-hover);
+    }
+
+    & .criterion .levels .level:is(.checked, .currentchecked) {
+      background: var(--mp-accent-tint);
+      box-shadow: inset 0 0 0 2px var(--mp-accent);
+    }
+
+    & .criterion .levels .level:is(.checked, .currentchecked) :is(.score, .scorevalue) {
+      color: var(--mp-accent);
+    }
+
+    & :is(.description, .definition, .score).error {
+      background: var(--mp-danger-tint);
+    }
+
+    & .plainvalue.empty {
+      color: var(--mp-text-muted);
+    }
+
+    & textarea,
+    & input[type="text"] {
+      max-width: 100%;
+    }
+
+    /* Moodle's small black pictures: this grey shows on a light and on a dark page. */
+    & :is(.delete, .duplicate, .moveup, .movedown) input {
+      background-color: transparent;
+      filter: grayscale(1) invert(0.56);
+    }
+
+    & :is(.addcriterion, .addlevel) input {
+      height: auto;
+      min-height: 34px;
+      padding: 5px 12px;
+      background: var(--mp-surface-2);
+      border: 1px solid var(--mp-border-strong);
+      color: var(--mp-text);
+      font-weight: 600;
+    }
+
+    & .addcriterion {
+      margin: 12px 0 24px;
+    }
+
+    & .options .optionsheading {
+      padding-bottom: 8px;
+      font-size: 16px;
+    }
+
+    & .options .option {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      min-height: 32px;
+      padding: 0;
+    }
+
+    & .options .option :is(label, .value) {
+      margin: 0;
+    }
+  }
+
+  /* The marking guide is built the same way. */
+  & .gradingform_guide {
+    & .criterion,
+    & .criterion.even {
+      border-color: var(--mp-border);
+      background: var(--mp-surface);
+      color: var(--mp-text);
+    }
+
+    & .criterion > td {
+      padding: 12px;
+    }
+
+    & .criterion .description.error {
+      background: var(--mp-danger-tint);
+    }
+
+    & .plainvalue.empty {
+      color: var(--mp-text-muted);
+    }
+
+    & :is(.delete, .moveup, .movedown) input {
+      filter: grayscale(1) invert(0.56);
+    }
+
+    & :is(.addcriterion, .addcomment) input {
+      height: auto;
+      min-height: 34px;
+      padding: 5px 12px;
+      background: var(--mp-surface-2);
+      border: 1px solid var(--mp-border-strong);
+      color: var(--mp-text);
+    }
+
+    & .markingguideremark {
+      width: 100%;
+    }
+  }
+
+  & :is(.gradingform_rubric-regrade, .gradingform_guide-regrade) {
+    border-color: var(--mp-danger);
+    border-radius: var(--mp-radius-inner);
+    background: var(--mp-danger-tint);
+    color: var(--mp-text);
+  }
+
+  & :is(.gradingform_rubric-restored, .gradingform_guide-restored) {
+    border-color: var(--mp-warning);
+    border-radius: var(--mp-radius-inner);
+    background: var(--mp-warning-tint);
+    color: var(--mp-text);
+  }
+
+  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status {
+    padding: 3px 8px;
+    border: none;
+    border-radius: var(--mp-radius-small);
+    background: var(--mp-warning-tint);
+    color: var(--mp-warning);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+  }
+
+  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status.ready {
+    background: var(--mp-success-tint);
+    color: var(--mp-success);
+  }
+}
+
+/* ---- What Moodle paints for a white page ----
+   Most of it shows only while something is open, dragged or unread. Its light grounds stood under the light text of a dark theme. */
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions,
+html[data-mp-active="true"] body.mp-overhaul-active :is(.filemanager-container, .filepicker-filelist) .dndupload-target {
+  border-color: var(--mp-border-strong);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions {
+  border-radius: var(--mp-radius-inner);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions li {
+  background: none;
+  color: inherit;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions li:hover {
+  background: var(--mp-surface-hover);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions li[aria-selected="true"] {
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions li[aria-disabled="true"] {
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .dndupload-over .dndupload-target {
+  border-color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .block-add {
+  border-color: var(--mp-border-strong);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .block-add:hover {
+  background: var(--mp-surface-hover);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .block-add .pluscontainer {
+  border-color: transparent;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.forumpost.unread .header, span.unread) {
+  border-color: var(--mp-border);
+  background: var(--mp-accent-tint);
+}
+/* The chosen one of a list, such as the group mode in the menu of an activity. */
+html[data-mp-active="true"] body.mp-overhaul-active .bg-primary-light {
+  border-color: color-mix(in srgb, var(--mp-accent) 45%, transparent) !important;
+  background: var(--mp-accent-tint);
+}
+/* What is still to do to complete an activity, and the size of a file. */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.completion-dialog, .completion-dialog .editcompletion a, .resourcelinkdetails, .resourcedetails) {
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .completion-dialog .editcompletion a:hover {
+  background: var(--mp-surface-hover);
+}
+/* Short messages at the edge of the page: "Saved". */
+html[data-mp-active="true"] body.mp-overhaul-active .toast {
+  border: 1px solid var(--mp-border-strong);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .toast .toast-header {
+  border-color: var(--mp-border);
+  background: none;
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .toast.toast-success .toast-body::before {
+  color: var(--mp-success);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .toast.toast-danger .toast-body::before {
+  color: var(--mp-danger);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .toast.toast-warning .toast-body::before {
+  color: var(--mp-warning);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .toast.toast-info .toast-body::before {
+  color: var(--mp-accent);
+}
+/* The students to choose from in the history of grades. */
+html[data-mp-active="true"] body.mp-overhaul-active .gradereport_history_usp :is(.usp-ajax-content, .usp-user, .usp-more-results) {
+  border-color: var(--mp-border);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .gradereport_history_usp :is(.usp-user:nth-child(odd), .usp-loading-lightbox) {
+  background: var(--mp-surface-2);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .gradereport_history_usp input[type="button"] {
+  padding: 6px 14px;
+  border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+  font-weight: 600;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que:is(.calculatedmulti, .multianswer) .answer .specificfeedback * {
+  background: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.formlisting, .formlistingrow, .emoji-auto-complete .emoji-button.active, .que.multianswer .feedbackspan, .submissionhistory, .submissionhistory .cell, .nested-v2-display-mode .rating-aggregate-container, .questionbankloading, .course-summaryitem, .criteria-description, .tool-card-header, .tool-card .overlay-container, .tour-actions > ul > li, .hover-tooltip, .icon-box, .icon-circle, .ai-drawer, .fp-reflist .fp-value, .fitem.disabled :is(.filepicker-filelist, .filemanager-container), table.flexible > tbody > tr.newrow > td, .sortable-list-is-dragged) {
+  background-color: var(--mp-surface-2);
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.sortable-list-current-position, :is([data-region$="linktree"], [data-region$="movetree"], [data-region="plans"], [data-region="managecompetencies"]) ul [aria-selected="true"] > span) {
+  background-color: var(--mp-accent-tint);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .statusbox.active {
+  background-color: var(--mp-success-tint);
+}
+/* The number of a question in the quiz editor, which can be changed on the spot. */
+html[data-mp-active="true"] body.mp-overhaul-active#page-mod-quiz-edit .inplaceeditable {
+  background: none;
+  color: inherit;
+}
+html[data-mp-active="true"] body.mp-overhaul-active#page-mod-quiz-edit .slotnumber .quickeditlink {
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active#page-mod-quiz-edit .slotnumber .quickediticon .icon {
+  color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:is(.pagelayout-secure, .pagelayout-maintenance) .page-header-headings {
+  background: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.formlisting, .formlistingrow) {
+  border-color: var(--mp-border);
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.tool_brickfield_grid_heading, .tool_brickfield_grid_content, .icon-circle .icon, .close) {
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.overriddengrade, .activity-dates .date-item, .nested-v2-display-mode .rating-aggregate-container) {
+  color: var(--mp-text-muted);
+}
+/* Atto, the editor of older Moodles: its bar was light above a dark page. */
+html[data-mp-active="true"] body.mp-overhaul-active :is(div.editor_atto_toolbar, div.editor_atto_toolbar div.atto_group, .editor_atto_content_wrap, .editor_atto_notification > div) {
+  border-color: var(--mp-border-strong);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .editor_atto_toolbar button {
+  background: none;
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .editor_atto_toolbar button:hover {
+  background: var(--mp-surface-hover);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .editor_atto_toolbar button:is(:active, .highlight) {
+  background: var(--mp-accent-tint);
+  color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .editor_atto_toolbar button .icon {
+  color: inherit;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.previousfeedbackwarning, .qbehaviour_deferredcbm_slightlyunderconfident, .qbehaviour_deferredcbm_slightlyoverconfident) {
+  color: var(--mp-danger);
+}
+/* Classes of Bootstrap's that teachers put into what they write, and code in a line of text. */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.text-black, .text-bg-light, .link-dark) {
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .text-black-50 {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .bg-secondary:not(.badge, .progress-bar) {
+  background-color: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .bg-warning:not(.badge, .progress-bar) {
+  background-color: var(--mp-warning-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active code:not(pre *) {
+  padding: 1px 5px;
+  border-radius: var(--mp-radius-small);
+  background: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+
 /* ---- Small things ---- */
+/* The question marks that explain something */
+html[data-mp-active="true"] body.mp-overhaul-active .help-icon :is(.icon, .fa),
+html[data-mp-active="true"] body.mp-overhaul-active .btn.help-icon {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .btn.help-icon:is(:hover, :focus-visible) :is(.icon, .fa) {
+  color: var(--mp-accent) !important;
+}
 /* "Not approved yet" on an entry of a database, for its writer too. Moodle's own rule goes by the id of the page. */
 html[data-mp-active="true"] body.mp-overhaul-active.path-mod-data .notapproved {
   padding: 2px 8px !important;

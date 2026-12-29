@@ -1135,7 +1135,7 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-act
 }
 
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .btn-secondary,
-:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders .potentialidp a,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-identityproviders :is(.potentialidp a, .login-identityprovider-btn),
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #guestlogin button {
   font-size: 12px !important;
 }

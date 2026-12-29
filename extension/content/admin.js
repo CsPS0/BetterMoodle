@@ -17,20 +17,23 @@ globalThis.BetterMoodleAdmin = (() => {
   /**
    * What the page is to an administrator.
    * site: Moodle gave a link to the site administration; own: that link is marked as the open page.
+   * bare is no matter of rights: it says that Moodle left its own menu away, so BetterMoodle must not put one there.
    */
   function kindOf({ path = '', id = '', classes = [], site = false, own = false }) {
     const has = (name) => classes.includes(name);
     // The pages where a new Moodle or a new plugin is installed. They have no menu, and nothing of the site may be asked while they work.
-    const bare = has('pagelayout-maintenance') && id.startsWith('page-admin-');
+    const update = has('pagelayout-maintenance') && id.startsWith('page-admin-');
+    // A quiz in Moodle's secure window has no menu either, so that nobody leaves it by mistake.
+    const bare = update || has('pagelayout-secure');
     // The dashboard and the profile that everybody starts with. They look like one's own.
     const defaults = /\/(my\/indexsys|user\/profilesys)\.php$/.test(path);
     return {
       bare,
       defaults,
       // The rights inside a course are a page of that course, with its tabs.
-      page: bare || defaults || own || (!classes.some((name) => /^course-(?!1$)\d+$/.test(name)) && (PARTS.test(id) || (site && id.startsWith('page-admin-')))),
+      page: update || defaults || own || (!classes.some((name) => /^course-(?!1$)\d+$/.test(name)) && (PARTS.test(id) || (site && id.startsWith('page-admin-')))),
       other: has('userloggedinas'),
-      sees: site || bare
+      sees: site || update
     };
   }
 

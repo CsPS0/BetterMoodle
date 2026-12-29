@@ -169,6 +169,20 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main .
   padding-inline: 16px;
 }
 
+/* What an update says about the plugins */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #plugins-check-page #plugins-check :is(.status-missing, .deprecatedtype, .status-downgrade) td {
+  background-color: var(--mp-danger-tint);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(#plugins-check-page, #plugins-control-panel) .pluginupdateinfo {
+  background-color: var(--mp-accent-tint);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(#plugins-check-page, #plugins-control-panel) .pluginupdateinfo:is(.maturity100, .maturity150) {
+  background-color: var(--mp-warning-tint);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(#plugins-check-page, #plugins-control-panel) .pluginupdateinfo.maturity50 {
+  background-color: var(--mp-danger-tint);
+}
+
 /* ---- Light islands ---- */
 /* Moodle's older tables and tabs (YUI) bring their own colours. */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui3-datatable, .yui-skin-sam) :is(table, thead, tbody, tr, th, td, .yui3-datatable-liner, .yui3-datatable-content),
