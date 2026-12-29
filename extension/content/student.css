@@ -482,6 +482,22 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-nav="topbar"] {
   }
 }
 
+/* ---- Moodle's Classic theme: columns of blocks beside the page instead of a drawer ---- */
+/* Its margins are "auto", so without this the page would shrink to what it holds. */
+html[data-mp-active="true"] body.mp-overhaul-active:not(.path-login, .pagelayout-login) #page.container-fluid {
+  margin-right: 0;
+}
+/* A wide table must not push the page under the blocks. */
+html[data-mp-active="true"] body.mp-overhaul-active #region-main-box.region-main {
+  min-width: 0;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-tasks] .blockcolumn {
+  display: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-tasks] #region-main-box.region-main {
+  flex: 1;
+}
+
 /* ---- Moodle's drawer with the other blocks, opened with the button beside the bell ---- */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
   display: block !important;
@@ -498,6 +514,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
   color: var(--mp-text) !important;
 }
+html[data-mp-active="true"] body.mp-overhaul-active .blockcolumn .btn:is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-submit),
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .btn:is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-submit) {
   border: 1px solid var(--mp-border-strong);
   background: var(--mp-surface-2);

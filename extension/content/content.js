@@ -669,8 +669,10 @@
   /**
    * Moodle's "Edit mode" switch. It stands on everybody's own dashboard and profile too, students' included; there
    * BetterMoodle has nothing to edit. The ones that everybody starts with are Moodle's own, for an administrator to arrange.
+   * The Classic theme has a button in the page's header instead: "Turn editing on", or "off" while editing.
    */
-  const editSwitch = () => (document.body.matches(':is(.path-my, #page-user-profile):not([data-mp-admin-default]), .path-mod-supervideo') ? null : document.querySelector('form.editmode-switch-form input[name="setmode"]'));
+  const editSwitch = () => (document.body.matches(':is(.path-my, #page-user-profile):not([data-mp-admin-default]), .path-mod-supervideo') ? null : document.querySelector('form.editmode-switch-form input[name="setmode"]') || document.querySelector('#page-header form > input[type="hidden"][name="edit"]'));
+  const isEditing = (box) => Boolean(box) && (box.type === 'hidden' ? box.value === 'off' : box.checked);
   const blocksToggle = () => document.querySelector('.drawer-toggles [data-target="theme_boost-drawers-blocks"]');
   /** The settings of the course or the activity in Moodle's tabs: some pages have no switch, such as the list of participants. */
   const SETTINGS_TAB = '.secondary-navigation :is(a[href*="/course/edit.php?"], a[href*="/course/modedit.php?"])';
@@ -702,7 +704,8 @@
     const edit = triggerRoot.getElementById('mp-top-edit');
     edit.hidden = !box;
     edit.disabled = false;
-    edit.setAttribute('aria-checked', String(Boolean(box?.checked)));
+    edit.setAttribute('aria-checked', String(isEditing(box)));
+    if (box?.type === 'hidden') box.form.classList.add('mp-moved');
     const blocks = triggerRoot.getElementById('mp-top-blocks');
     const drawer = document.getElementById('theme_boost-drawers-blocks');
     // While editing, blocks can be added there. Otherwise it may be empty: a book's contents and the like stand beside the page.
@@ -1438,6 +1441,7 @@
 
   function markActiveView() {
     const view = isTasksView() ? 'tasks' : (isDashboardRoute() ? 'dashboard' : '');
+    document.body.toggleAttribute('data-mp-tasks', view === 'tasks');
     document.querySelectorAll('#mp-sidebar [data-mp-view]').forEach((link) => {
       const active = link.dataset.mpView === view;
       link.classList.toggle('active', active);
@@ -3598,7 +3602,8 @@
       const backHref = courseLinkEl?.href || (courseId ? moodleUrl(`/course/view.php?id=${courseId}`) : homePage().url);
       const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
       const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
-      const activityTitle = textOf(document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
+      // In the Classic theme the header names the course, and the activity's own name stands above its contents.
+      const activityTitle = textOf(regionMain.querySelector(':scope > .header-group > .activity-title > h2') || document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
         || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim()
         || tr('Tevékenység');
       const modMatch = path.match(/\/mod\/([a-z0-9_-]+)\//);

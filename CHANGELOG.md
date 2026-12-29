@@ -67,6 +67,8 @@ For those who grade and look after a course but may not edit it, or may do only 
 - Light boxes had light text on them in the dark themes: the result of a rubric or a marking guide for the student who got it, short messages such as "Mentve", lists of suggestions, the box for dropping files, unread posts in a forum, the buttons for signing in with a Google or Microsoft account, and the text editor of older Moodles.
 - On a phone some pages were wider than the screen: the content bank, forms with a search field in them, and the tables of permissions. Where Moodle has two lists beside each other, for putting people into a group or giving them a role, they now stand under each other.
 - An enlarged picture that has no background of its own is on white.
+- In a narrow window, such as on a tablet, the name of a course was squeezed under the buttons beside it. With the blocks open, its tabs ran into the buttons too.
+- On sites with Moodle's Classic theme the pages use the whole width of the window, **Feladatok** is no longer squeezed between two columns of blocks, the top of an activity says its own name and not that of the course, and teachers get the **Szerkesztés** switch: the button for it was hidden.
 - **Kurzusletöltő** listed the files of a section inside a section twice, and saved them twice.
 - When you open one of Moodle's windows with the keyboard, the frame is around the window. It used to reach down to the bottom of the screen.
 - The text editor in full-screen mode really fills the screen. BetterMoodle's menu covered its left side.

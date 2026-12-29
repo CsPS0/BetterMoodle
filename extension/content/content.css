@@ -343,6 +343,9 @@ html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation {
   display: flex !important;
   align-items: center !important;
   position: relative !important;
+  /* The tabs and the buttons beside them go into two rows before they squeeze each other. */
+  flex-wrap: wrap !important;
+  gap: 8px;
 }
 
 
@@ -360,6 +363,9 @@ html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .navig
   min-width: 0 !important;
   width: auto !important;
   height: auto !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation > :is(nav, .moremenu, .navigation) {
+  flex-basis: 360px !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .nav-tabs,
@@ -2921,7 +2927,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] #page
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] #collapsesections,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .collapseall,
 html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #page-header,
-html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header .activity-header [data-region="activity-dates"] {
+html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header .activity-header [data-region="activity-dates"],
+html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #region-main > .header-group > .activity-title,
+html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #region-main > .header-group ~ div > [data-region="activity-dates"],
+html[data-mp-active="true"] body.mp-overhaul-active .mp-moved {
   display: none !important;
 }
 
@@ -2948,6 +2957,13 @@ html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) :is(#mp-course-hero
 html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) .mp-course-hero-name {
   flex: 1;
   min-width: 0;
+}
+
+/* The buttons of a course go under its name before they leave too little room for it. */
+@media (min-width: 601px) {
+  html[data-mp-active="true"] .mp-course-hero-top:has(> .mp-course-hero-tools) > .mp-course-hero-name {
+    flex: 1 1 260px;
+  }
 }
 
 html[data-mp-active="true"] .mp-course-hero-top > .mp-cover {
@@ -4617,18 +4633,6 @@ html[data-mp-active="true"] .mp-just-done [data-toggletype="manual:undo"] {
 /* Tables that are wider than the window scroll sideways. */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   overflow-x: auto !important;
-}
-
-/* A teacher has more tabs and more buttons: they go into a second row before they squeeze each other. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .secondary-navigation {
-  flex-wrap: wrap !important;
-  gap: 8px;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .secondary-navigation > :is(nav, .moremenu, .navigation) {
-  flex: 1 1 360px !important;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .mp-course-hero-top:has(> .mp-course-hero-tools) > .mp-course-hero-name {
-  flex: 1 1 260px;
 }
 
 /* Moodle remembers that the blocks are open. Where they are not shown, nothing may be kept free for them. */
