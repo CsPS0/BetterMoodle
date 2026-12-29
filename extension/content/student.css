@@ -888,6 +888,14 @@ html[data-mp-active="true"] body.mp-overhaul-active .wiki-toc-title {
   background: none !important;
   color: var(--mp-text) !important;
 }
+/* The pages of a wiki and a glossary made for printing: Moodle gives them black links and a black picture of a printer. */
+html[data-mp-active="true"] body.mp-overhaul-active #wiki_printable_content a {
+  color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .printicon {
+  padding-left: 0;
+  background: none;
+}
 html[data-mp-active="true"] body.mp-overhaul-active a.wiki_newentry {
   color: var(--mp-danger) !important;
 }
@@ -1255,6 +1263,121 @@ html[data-mp-active="true"] body.mp-overhaul-active.mp-overhaul-active {
   }
 }
 
+/* ---- Files that were handed in, or came back: a table inside Moodle's table. It needs no lines and no empty column in front, but room between the files. ---- */
+html[data-mp-active="true"] body.mp-overhaul-active [id^="assign_files_tree"] .ygtvcell {
+  padding-bottom: 6px !important;
+
+  &:is(.ygtvtn, .ygtvln) {
+    display: none;
+  }
+
+  #region-main & {
+    border: none !important;
+  }
+}
+
+/* ---- Marks on a PDF: the bar of tools, the room around the page, and the small menus ----
+   What the teacher chose a colour for keeps it: comments, lines, stamps, and the buttons that show the chosen colour. ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .assignfeedback_editpdf_widget {
+  & .pageheader {
+    border-color: var(--mp-border);
+    background: var(--mp-surface);
+
+    & :is(.toolbar, .navigation, .navigation-search, .navigation-expcol),
+    & :is(.toolbar, .navigation) :is(button, select) {
+      border-color: var(--mp-border-strong);
+    }
+
+    & :is(.toolbar, .navigation, .navigation-search, .navigation-expcol) {
+      background: var(--mp-surface-2);
+    }
+
+    & select {
+      background: transparent !important;
+      border-radius: 0 !important;
+      border-block: none !important;
+    }
+
+    & button:is(:hover, :active) {
+      background: var(--mp-surface-hover);
+    }
+
+    & button.assignfeedback_editpdf_selectedbutton {
+      background: var(--mp-accent-tint);
+    }
+
+    & button:not(.commentcolourbutton, .annotationcolourbutton, .currentstampbutton) img {
+      filter: grayscale(1) invert(0.56);
+    }
+  }
+
+  & .drawingregion,
+  & .drawingcanvas {
+    border-color: var(--mp-border);
+    background-color: var(--mp-bg);
+  }
+
+  /* While the pictures of the pages are being made */
+  & .loading .progress .bar {
+    background: var(--mp-accent-fill);
+  }
+
+  /* These lie on the white page: their usual colour lets it through. */
+  & .warningmessages .alert {
+    background-image: linear-gradient(var(--mp-accent-tint), var(--mp-accent-tint)) !important;
+    background-color: var(--mp-surface) !important;
+
+    & .icon {
+      filter: grayscale(1) invert(0.56);
+    }
+  }
+
+  & .warningmessages .alert-warning {
+    background-image: linear-gradient(var(--mp-warning-tint), var(--mp-warning-tint)) !important;
+  }
+}
+/* Black on a dark page and white on a light one can only be seen with an edge. */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.assignfeedback_editpdf_dropdown button, .assignfeedback_editpdf_widget .annotationcolourbutton) img {
+  filter: drop-shadow(0 0 1px var(--mp-text-muted));
+}
+html[data-mp-active="true"] body.mp-overhaul-active .assignfeedback_editpdf_dropdown {
+  & .moodle-dialogue-wrap {
+    border: 1px solid var(--mp-border-strong) !important;
+  }
+
+  & .moodle-dialogue-bd {
+    padding-block: 4px;
+    border-radius: inherit;
+  }
+
+  & button,
+  & hr {
+    border-color: var(--mp-border-strong);
+    opacity: 1;
+  }
+
+  & li a {
+    color: var(--mp-text);
+  }
+
+  & li:hover {
+    background: var(--mp-surface-hover);
+  }
+
+  & .delete_quicklist_comment img {
+    filter: grayscale(1) invert(0.56);
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active .assignfeedback_editpdf_commentsearch pre {
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+
+  &:hover {
+    background: var(--mp-surface-hover);
+  }
+}
+
 /* ---- What Moodle paints for a white page ----
    Most of it shows only while something is open, dragged or unread. Its light grounds stood under the light text of a dark theme. */
 html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestions,
@@ -1618,6 +1741,12 @@ html[data-mp-active="true"] body.mp-overhaul-active.path-admin-roles div:has(> t
   }
   html[data-mp-active="true"] body.mp-overhaul-active :is(.content-bank-container > .d-flex, .cb-toolbar-container) {
     flex-wrap: wrap;
+  }
+  /* What a student handed in and got back: Moodle keeps 300 pixels for the name of a file, and the table was cut off at the edge. */
+  html[data-mp-active="true"] body.mp-overhaul-active :is(.submissionstatustable, .feedback) :is(.fileuploadsubmission, .fileuploadsubmissiontime) {
+    float: none;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   /* Two lists beside each other (members of a group, roles, enrolments) do not fit: they stand under each other, the buttons between them. */
   html[data-mp-active="true"] body.mp-overhaul-active :is(:is(table, tbody, tr):has(#buttonscell), #existingcell, #buttonscell, #potentialcell) {

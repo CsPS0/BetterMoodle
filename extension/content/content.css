@@ -301,6 +301,7 @@ html[data-mp-active="true"] body.mp-overhaul-active.mp-has-background {
   background-color: var(--mp-surface-2) !important;
 }
 
+/* A comment on a PDF keeps the colour that the teacher gave it. */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .form-control,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .custom-select,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active select,
@@ -308,7 +309,7 @@ html[data-mp-active="true"] body.mp-overhaul-active.mp-has-background {
 :where(html[data-mp-active="true"]) body.mp-overhaul-active input[type="password"],
 :where(html[data-mp-active="true"]) body.mp-overhaul-active input[type="email"],
 :where(html[data-mp-active="true"]) body.mp-overhaul-active input[type="search"],
-:where(html[data-mp-active="true"]) body.mp-overhaul-active textarea {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active textarea:where(:not(.commentdrawable *)) {
   background-color: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
   color: var(--mp-text) !important;
@@ -1261,7 +1262,7 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .moodle-dialogue-base :is(.closebutton, .yui3-button.closebutton):hover {
   opacity: 1 !important;
 }
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .moodle-dialogue-base .moodle-dialogue-bd {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .moodle-dialogue-base :is(.moodle-dialogue-bd, .moodle-dialogue-ft) {
   background: var(--mp-surface) !important;
   color: var(--mp-text) !important;
 }
@@ -4867,7 +4868,8 @@ html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *,
 html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *::before,
 html[data-mp-active="true"][data-mp-motion="nincs"] body.mp-overhaul-active *::after {
   animation: none !important;
-  transition: none !important;
+  /* Not "none": a note of Moodle's that stays for some seconds and then fades is a transition with a delay. It would be gone at once. */
+  transition-duration: 0s !important;
 }
 html[data-mp-active="true"]:is([data-mp-motion="keves"], [data-mp-motion="nincs"]) a.mp-shelf-book:is(:hover, :focus-visible) {
   transform: none;

@@ -59,7 +59,8 @@
         "content/student.css",
         "content/eredeti.css",
         "content/teacher.css",
-        "content/admin.css"
+        "content/admin.css",
+        "content/print.css"
       ],
       "js": [
         "core/i18n.js",

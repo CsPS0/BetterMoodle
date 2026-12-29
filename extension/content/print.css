@@ -1,0 +1,61 @@
+/* What comes out of the printer, whatever the theme on the screen: dark text on white paper, and nothing that is only
+   there to be clicked. Moodle leaves its own menus out in the same way.
+   All of it is in a layer: there an !important is stronger than any outside of it, however long that one's selector is. */
+@media print {
+  @layer mp-paper {
+    html[data-mp-active="true"] {
+      --bg-canvas: #ffffff !important; /* !important also against a theme of the user's own, which is written on the element */
+      --bg-surface: #ffffff !important;
+      --bg-elevated: #ffffff !important;
+      --bg-hover: #ffffff !important;
+      --text-primary: #111113 !important;
+      --text-secondary: #3f3f46 !important;
+      --text-muted: #52525b !important;
+      --border-subtle: #c9c9cf !important;
+      --border-strong: #8f8f99 !important;
+      --accent: #1d4ed8 !important;
+      --mp-accent-fill: #dbe6ff !important;
+      --accent-fg: #111113 !important; /* most printers get no backgrounds, and white letters would be left without one */
+      --success: #04684c !important;
+      --warning: #8a3d06 !important;
+      --danger: #b91c1c !important;
+      --mp-text-rgb: 17, 17, 19 !important;
+      --mp-surface-rgb: 255, 255, 255 !important;
+      --mp-ui-scale: 1 !important;
+      color-scheme: light !important;
+    }
+
+    /* ---- Menus, bars and buttons are for the screen ---- */
+    html[data-mp-active="true"] :is(#mp-sidebar, #mp-mobile-topbar, #mp-menu-veil, #mp-background, #mp-trigger-host, #mp-shadow-host, #mp-admin-notice, #mp-page-blocks),
+    html[data-mp-active="true"] body.mp-overhaul-active :is(.mp-btn, .mp-chip, .mp-cat-chips, .mp-rename, .mp-search-wrapper, .mp-course-hero-tools, .mp-course-controls, .mp-activity-actions, .mp-cal-controls, .mp-cal-ext-link, .mp-back-link svg),
+    html[data-mp-active="true"] body.mp-overhaul-active :is(#mp-course-hero, #mp-module-header) .mp-cover,
+    html[data-mp-active="true"] body.mp-overhaul-active :is(.secondary-navigation, .tertiary-navigation, .activity-navigation, .drawer, .drawer-toggles, .stickyfooter, .action-menu, .btn-footer-popover, .toast-wrapper) {
+      display: none !important;
+    }
+
+    /* ---- The place that was kept for them ---- */
+    html[data-mp-active="true"] body.mp-overhaul-active,
+    html[data-mp-active="true"] body.mp-overhaul-active :is(#page-wrapper, #page, #page-content, #topofscroll, #region-main-box, #region-main) {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* ---- A wide table is made smaller to fit, not cut off ---- */
+    html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(.table-responsive, .no-overflow, .gradeparent, .table-dynamic, div:has(> table)) {
+      overflow: visible !important;
+    }
+
+    /* ---- Boxes are told apart by their colour on the screen, and by a line on paper ---- */
+    html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(.card, .generalbox, .generaltable, .forumpost, .que .formulation, .que .outcome) {
+      border: 1px solid var(--mp-border) !important;
+      box-shadow: none !important;
+    }
+    html[data-mp-active="true"] body.mp-overhaul-active :is(h1, h2, h3, h4, h5, h6) {
+      break-after: avoid;
+    }
+    html[data-mp-active="true"] body.mp-overhaul-active :is(img, .activity-item) {
+      break-inside: avoid;
+    }
+  }
+}

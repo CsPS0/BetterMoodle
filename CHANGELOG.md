@@ -73,6 +73,10 @@ For those who grade and look after a course but may not edit it, or may do only 
 - The menu of a row opens whole when its table has only that one row, such as a database with a single field. It was cut off at the edge of the table.
 - Blocks on your own dashboard and profile can be added and moved again: the button for it looks like one, and the menus of the blocks are readable.
 - An assignment that opens only after another one showed the state and the button of that other one on the course's page.
+- **Printing** gives dark text on white paper, with the title of the page. In the dark themes it was pale grey, and the menu was on every sheet. More of a wide table fits, and **Feladatok** can be printed as well.
+- Marking up a student's PDF works in every theme: a comment has the colour that you chose (it was always dark), and the menu of a comment, the saved comments and the search can be read.
+- With less motion, some short messages of Moodle were gone before anybody could read them, such as "A vázlatos annotációk elmentve" while marking up a PDF.
+- On a phone the table about your own hand-in was cut off on the right.
 - "Munkamenet lejárt" also stood on the page for changing your password.
 - The bar in the progress of a course was full at any value on some pages.
 - Marks in Moodle's tables, such as the failed tasks, the newest attempt or what was changed between two versions of a wiki page, had light text on a light ground in the dark themes.

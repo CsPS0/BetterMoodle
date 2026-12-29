@@ -386,6 +386,7 @@ BetterMoodle/
 │   │   ├── student.css     # What everybody meets: activities, messages, dialogs, blocks, the bar at the bottom, the text editor
 │   │   ├── eredeti.css     # The original look: only what differs from content.css
 │   │   ├── teacher.css     # The pages of teachers, every rule under body[data-mp-teacher]
+│   │   ├── print.css       # What comes out of the printer, for every look, theme and role
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
 │   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
 │   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
@@ -442,7 +443,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 
 ## Styling rules
 
-- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), the same in `admin.css`, and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
+- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), the same in `admin.css` and `print.css`, and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
 - The four base palettes are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs. The other themes are in `extension/core/themes.js` with five colours each; `derive()` works out the fifteen that the pages use, with readable texts. `core/Themes.kt` does the same in the app, and its test compares the two.
 - Courses look like school textbooks. The picture on a cover follows the subject in the course's name (a set square for maths, a quill for literature); a name that says no subject gets one of a few neutral pictures. The colours come from the course id, eight sets in all. Because the picture needs the name, a page looks the name up in the stored course list first, so a course has the same cover everywhere.
 - The covers are drawn once, in `scripts/covers-art.mjs`. The other sets of pictures (animals, space, shapes) are in `scripts/covers-sets.mjs`; a Moodle page never loads them all, the settings window saves the chosen one as `coverArt`. The drawing styles are in `scripts/covers-draw.js`, and `ui/CoverStyles.kt` does the same in the app. After changing a drawing, a style, a theme or an icon, run `node scripts/covers.mjs`, which writes `covers.js`, `cover-sets.js`, the web app's and the website's `themes.js`, the plugin list on the website, the app's `CoverArt.kt`, `ThemeList.kt`, `AppIcon.kt` and launcher icons, the files its tests compare with, and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
@@ -455,6 +456,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+- `print.css` is for paper, whatever the theme and the look: its own dark colours on white, no menus, bars or buttons, and lines around boxes, because most printers get no backgrounds. Its rules are in a cascade layer. An `!important` in a layer is stronger than any outside of it, so a rule there needs no long selector. A new bar or button that BetterMoodle puts on a page belongs in its list of what stays off the paper.
 - `:has()` is for the element it stands on: `li:has(> input) { ... }`. When something follows it (`x:has(y) z`), the browser looks through everything below `x` at every change of the page, so `x` has to be a small box and `z` needs a class or an id. With `body` or `#region-main` there, a long page of the administration stood still for minutes. Use a class of Moodle's instead, or let the script mark the box, as with `#region-main[data-mp-own-blocks]` and `#page-header[data-mp-buttons]`. `scripts/verify.mjs` finds the slow ones.
 
 ## Teachers
