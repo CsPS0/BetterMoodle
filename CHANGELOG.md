@@ -26,6 +26,7 @@ Each release's section below is also used as its GitHub release notes (`release.
 - On a phone these pages no longer reach over the edge of the screen; wide tables scroll by themselves.
 - Grading a whole forum fills the screen. The menu on the left covered the students' posts.
 - A grade typed into the table of works and not saved yet is readable: it was white on orange.
+- In Firefox the tabs of a course no longer hide under **Tovább** on narrow screens.
 
 ### Fixed
 

@@ -467,6 +467,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - Moodle grades an assignment on a page of its own, and a whole forum in a layer over the page (`.layout.fullscreen`). Both fill the window, so BetterMoodle's bars are hidden while they are open. Whoever may grade a forum without editing it is known by the button that opens that layer.
 - Rows that belong together are one card with thin lines between them: a form's sections, a table, a list of questions. Selectors and buttons above a table stand in one line and are equally high. Only the main button of a page has the accent colour.
 - The table of works, the gradebook and the list of the question bank may be wider than the window, everything else has to fit. A scrolling box around them would cut off the menus of their rows. Below 768 px a table scrolls inside its own box, and lists that stand beside each other come under each other.
+- Moodle moves tabs that do not fit in one row under "Tovább". In Firefox its script can run before the page is dressed, and it then measured its own, lower row. `unfoldTabs()` lets it measure again.
 
 ## Languages
 
