@@ -92,7 +92,7 @@ globalThis.BetterMoodleAdmin = (() => {
     const from = '#page-header, .block_myoverview, #action_bar';
     const link = [...document.querySelectorAll(`:is(${from}) a[href*="${path}"]`)].find(staysHere);
     if (link) return link.href;
-    const form = document.querySelector(`:is(${from}) form[action*="${path}"]`);
+    const form = [...document.querySelectorAll(`:is(${from}) form[action*="${path}"]`)].find(staysHere);
     if (!form) return '';
     const url = new URL(form.getAttribute('action'), window.location.href);
     for (const { name, value } of form.querySelectorAll('input[type="hidden"]')) if (name !== 'sesskey') url.searchParams.set(name, value);

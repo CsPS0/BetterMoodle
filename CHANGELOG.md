@@ -86,7 +86,9 @@ For those who grade and look after a course but may not edit it, or may do only 
 - More pages no longer reach over the edge of a phone: the templates and presets of a database, the window for a new question, who has not answered a feedback form, a user's activity report, and the lists of permissions and messages in the administration.
 - When you changed **Kinézet** with a page of the gradebook or the participants open, the buttons at its top were gone until you loaded it again.
 - After the browser's back button the **Szerkesztés** switch could show the opposite of what was on.
-- With two Moodles open in two tabs, the courses and deadlines of one no longer turn up in the other.
+- With two Moodles open in two tabs, the courses and deadlines of one no longer turn up in the other, nor do they disappear because the other has none.
+- Where a school has a link to a course in its own menu, every activity had the cover and the name of that course, and its way back led there. In a course that is one activity only, the way back now leads to the dashboard: the course's own page opens the same activity again.
+- If a Moodle does not hand out the list of your courses, a link in a post or in the calendar no longer gets into the menu as one of them.
 - A grade written in words ("Megfelelt") is shown as it is. It used to be a dash.
 - **Ctrl+K** and the permission for plugins no longer come up where plugins may not run, such as in a quiz's secure window or before signing in.
 - An online lesson that has begun is no longer overdue. This also goes for the Android app and the web app.

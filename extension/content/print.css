@@ -42,8 +42,14 @@
     }
 
     /* ---- A wide table is made smaller to fit, not cut off ---- */
-    html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(.table-responsive, .no-overflow, .gradeparent, .table-dynamic, div:has(> table)) {
+    html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(.table-responsive, .no-overflow, .gradeparent, .table-dynamic, div:has(> table), table.generaltable) {
       overflow: visible !important;
+    }
+
+    /* ---- Small pictures were made lighter for a dark page. One that is a background would even come out as a grey square ---- */
+    html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(img:is(.icon, .itemicon):not(.activityiconcontainer *), .activityiconcontainer img[src*="bigbluebuttonbn"]),
+    html[data-mp-active="true"] body.mp-overhaul-active #region-main .foldertree [role="treeitem"] > p::before {
+      filter: none !important;
     }
 
     /* ---- Boxes are told apart by their colour on the screen, and by a line on paper ---- */

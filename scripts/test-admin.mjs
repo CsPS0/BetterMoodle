@@ -69,7 +69,7 @@ for (const visitor of [kind('/', 'page-site-index', 'pagelayout-frontpage notlog
 // The ways in and out come from Moodle's own bar or footer. A post can have the same classes, and a link that leads anywhere.
 const SITE = 'https://moodle.example.org';
 const link = (href, ...within) => ({ href, closest: (places) => places.split(', ').some((place) => within.includes(place)) });
-const { linkOfMoodle, partsOfMoodle, linkOfActivity } = globalThis.BetterMoodleUI;
+const { linkOfMoodle, partsOfMoodle, linkOfActivity, staysHere } = globalThis.BetterMoodleUI;
 const page = (...links) => {
   globalThis.window = { location: new URL(`${SITE}/mod/forum/discuss.php?d=7`) };
   globalThis.document = { querySelectorAll: () => links };
@@ -86,6 +86,12 @@ for (const href of ['https://evil.example/login/index.php', `${SITE}.evil.exampl
   page(link(href), own);
   assert.equal(linkOfMoodle('a'), own, href);
 }
+// The same in a page that BetterMoodle fetched, and for a button that is a form. A form can have a field named "href" or "action": only its attribute counts.
+const written = link(`${SITE}/mod/assign/view.php?id=2&action=grading`, '#region-main');
+assert.deepEqual(partsOfMoodle('a', { querySelectorAll: () => [written, own] }), [own]);
+const form = (action) => ({ tagName: 'FORM', href: own.href, action: own.href, getAttribute: (name) => (name === 'action' ? action : null) });
+assert(staysHere(form(`${SITE}/course/request.php`)));
+for (const action of ['https://evil.example/course/request.php', null]) assert(!staysHere(form(action)), String(action));
 delete globalThis.document;
 delete globalThis.window;
 
@@ -95,6 +101,8 @@ assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=12', '.activityname'],
 for (const place of ['.availabilityinfo', '.activity-altcontent', '.activity-description', '.contentafterlink', '.contentwithoutlink']) assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=11', place])), undefined, place);
 // The rows of a subsection stand in the description of the subsection's own row.
 assert.equal(linkOfActivity(row(['/mod/page/view.php?id=13', '.activity-altcontent', false]))?.href, '/mod/page/view.php?id=13');
+// That own row has none of their links: the subsection would open its first activity.
+assert.equal(linkOfActivity({ contains: () => false, querySelectorAll: () => [{ href: '/mod/page/view.php?id=13', closest: (s) => (s === 'li.activity' ? row() : null) }] }), undefined);
 
 // Moodle's tabs of the administration keep their words on a phone; those of a course have icons.
 for (const href of ['#linkgrades', 'https://moodle.example.org/admin/search.php#linkusers', '/iskola/admin/search.php?lang=hu#linkcourses']) assert(isAdminTab(href), href);

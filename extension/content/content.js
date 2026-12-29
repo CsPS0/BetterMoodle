@@ -165,6 +165,7 @@
   // --------------------------------------------------------------------------
   // 1. Storage Abstraction (chrome.storage.local + localStorage fallback)
   // --------------------------------------------------------------------------
+  let thisMoodle = {}; // the last one that was open, for the popup; saved with the lists, to say whose they are
   let early = {}; // what another tab changed before this page had read its settings; null once it has
   const LISTS = ['cachedCourses', 'cachedDeadlines'];
   async function loadState() {
@@ -182,7 +183,8 @@
   }
 
   /** Gives a promise, for whoever loads the page again after it. */
-  function saveState(patch) {
+  function saveState(changed) {
+    const patch = LISTS.some((key) => key in changed) ? { ...changed, ...thisMoodle } : changed;
     Object.assign(state, patch);
     if (hasChromeStorage) {
       // After an update of the extension this page still has the old one; it goes on working without saving.
@@ -208,9 +210,10 @@
 
   if (hasChromeStorage) {
     const take = (changed) => {
-      // What this page would not keep for others it does not take from them either: another tab can be at another Moodle.
+      // What this page would not keep for others it does not take from them either.
       const fresh = BetterMoodleAdmin.toKeep(changed);
-      for (const key of LISTS) if (fresh[key]?.length && !fresh[key].some(({ url }) => isOnThisMoodle(url))) delete fresh[key];
+      // Another tab can be at another Moodle. An empty list does not say whose it is, but the address that was saved with it does.
+      if ((fresh.lastMoodleWwwroot ?? state?.lastMoodleWwwroot) !== getWwwroot()) for (const key of LISTS) delete fresh[key];
       if (early) { Object.assign(early, fresh); return; }
       const patch = {};
       for (const [key, value] of Object.entries(fresh)) {
@@ -536,7 +539,7 @@
   }
 
   function enhanceCourseSecondaryNav() {
-    document.querySelectorAll('.secondary-navigation').forEach((nav) => {
+    partsOfMoodle('.secondary-navigation').forEach((nav) => {
       nav.setAttribute('data-mp-cnav-enhanced', 'true');
       nav.querySelectorAll('.nav-tabs a.nav-link:not(.dropdown-toggle), .more-nav a.nav-link:not(.dropdown-toggle), ul.nav a.nav-link:not(.dropdown-toggle)').forEach((link) => {
         const rawText = (link.dataset.mpLabel || link.textContent || '').replace(/\s+/g, ' ').trim();
@@ -737,16 +740,15 @@
       if (header) return;
       const icon = document.querySelector('#page-header [class*="modicon_"]')?.className.match(/modicon_(\w+)/)?.[1];
       const heading = main.querySelector('[role="main"] > h2, [role="main"] > .badges-heading > h2');
-      const course = (state.cachedCourses || []).find((c) => String(c.id) === id)?.title
-        || document.querySelector('.breadcrumb a[href*="/course/view.php"]')?.title || (icon ? '' : textOf(native).split(': ')[0].trim());
+      const course = courseTitle(id) || (icon ? '' : textOf(native).split(': ')[0].trim());
       const { title, said } = BetterMoodleTeacher.titleOf({
         activity: icon && textOf(native),
         course,
         h1: textOf(native),
-        tab: textOf(document.querySelector('.secondary-navigation :is(.nav-link, .dropdown-item):is(.active, [aria-current="true"]):not(.dropdown-toggle)')),
+        tab: textOf(partsOfMoodle('.secondary-navigation :is(.nav-link, .dropdown-item):is(.active, [aria-current="true"]):not(.dropdown-toggle)')[0]),
         selector: textOf(main.querySelector('.tertiary-navigation .select-menu .btn')),
         heading: heading?.querySelector('a, button, img') ? '' : textOf(heading),
-        crumb: textOf(document.querySelector('.breadcrumb li:last-child:not(:has(a))'))
+        crumb: textOf(partsOfMoodle('.breadcrumb li:last-child:not(:has(a))')[0])
       });
       heading?.classList.toggle('mp-said', said);
       header = document.createElement('div');
@@ -775,7 +777,7 @@
    * and it counts with its own row then. Here the tabs may take two rows, so let it measure again.
    */
   function unfoldTabs() {
-    if (!state.overhaulMode || !document.querySelector('.secondary-navigation .moremenu.observed [data-region="moredropdown"] > li:not([data-forceintomoremenu="true"])')) return;
+    if (!state.overhaulMode || !partsOfMoodle('.secondary-navigation .moremenu.observed [data-region="moredropdown"] > li:not([data-forceintomoremenu="true"])').length) return;
     window.dispatchEvent(new Event('resize'));
     enhanceCourseSecondaryNav();
   }
@@ -793,7 +795,7 @@
       document.querySelector('#mp-overhaul-dashboard .mp-tasks-top'),
       document.querySelector('body[data-mp-admin-page] :is(#page-header, .page-header-headings)'), // the administration has nine tabs, which fill their row
       document.querySelector('body[data-mp-bare] .page-header-headings'),
-      document.querySelector('.secondary-navigation'),
+      partsOfMoodle('.secondary-navigation')[0],
       document.querySelector('#mp-course-hero .mp-course-hero-top'),
       document.querySelector('#mp-module-header .mp-course-hero-top'),
       // Pages without a course nav row (calendar, profile, reports): header card
@@ -1001,16 +1003,18 @@
     pluginEvent('courses');
   }
 
+  /** Where Moodle lists the courses of a user. One that is linked in a post, in the school's own menu or in another block is not theirs. */
+  const COURSE_LISTS = ':is(.block_myoverview, .block_recentlyaccessedcourses, .block_starredcourses, .block_course_list, .block_navigation) a[href*="/course/view.php?id="]';
+
   function harvestDomCourses(existingList = []) {
     if (!mayHarvest) return existingList.length > 0 ? { courses: existingList, added: 0 } : [];
     const merged = new Map(existingList.map((c) => [String(c.id), c]));
     let added = 0;
-    document.querySelectorAll('a[href*="/course/view.php?id="]').forEach((a) => {
-      if (a.closest('#mp-sidebar, #mp-overhaul-dashboard, #mp-mobile-topbar, #mp-course-hero, .secondary-navigation')) return;
+    [...document.querySelectorAll(COURSE_LISTS), ...partsOfMoodle('.breadcrumb a[href*="/course/view.php?id="]')].forEach((a) => {
       const href = a.href;
-      if (!isOnThisMoodle(href) || /[?&]lang=/.test(href)) return; // somebody's link to another site, or the same page in another language
+      if (!isOnThisMoodle(href)) return;
       const m = href.match(/[?&]id=(\d+)/);
-      const text = textOf(a).replace(/\s+/g, ' ').trim();
+      const text = ((a.closest('.breadcrumb') && a.title) || textOf(a)).replace(/\s+/g, ' ').trim(); // the breadcrumbs only show its short name
       if (m && text && !merged.has(String(m[1]))) {
         merged.set(String(m[1]), {
           id: String(m[1]),
@@ -1420,7 +1424,7 @@
   /** While the menu is open, Tab goes round in it instead of the page behind it. */
   function keepFocusInMenu(e) {
     const menu = document.getElementById('mp-sidebar');
-    const stops = [...menu.querySelectorAll('a[href], button, summary')].filter((el) => el.getClientRects().length);
+    const stops = [...menu.querySelectorAll('a[href], button, summary')].filter((el) => el.checkVisibility()); // what a closed list holds still has a size
     const at = document.activeElement;
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (menu.contains(at) && at !== edge) return;
@@ -1457,6 +1461,12 @@
     const [plate, ink] = (id && BetterMoodleCovers.labelColours(id)) || [];
     const label = labelled && name && state.coverLabels ? `<span class="mp-cover-label"${plate ? ` style="background:${plate};color:${ink}"` : ''}>${escapeHtml(name)}</span>` : '';
     return `<span class="mp-cover" aria-hidden="true">${id ? BetterMoodleCovers.draw(id, title, Boolean(label)).outerHTML : ''}${label}</span>`;
+  }
+
+  /** What a course is called, or nothing. Only the breadcrumbs say it of this very page: every menu has links to other courses. */
+  function courseTitle(id) {
+    const crumb = partsOfMoodle('.breadcrumb a[href*="/course/view.php"]').find((a) => new URL(a.href).searchParams.get('id') === String(id));
+    return (state.cachedCourses || []).find((c) => String(c.id) === String(id))?.title || crumb?.title || textOf(crumb).replace(/\s+/g, ' ').trim();
   }
 
   /** The name the user gave the course in the settings, or its own. */
@@ -3521,7 +3531,7 @@
       return;
     }
     // Only for the staff: a student's button stays, whatever the page of the assignment looks like. The page of one section has no tabs, that of the assignment has.
-    if (!(onStaffPage() || doc.querySelector(STAFF_TAB)) || doc.querySelector('.submissionstatustable, a[href*="action=editsubmission"], [name="action"][value="editsubmission"]')) return;
+    if (!(onStaffPage() || partsOfMoodle(STAFF_TAB, doc).length) || doc.querySelector('.submissionstatustable, a[href*="action=editsubmission"], [name="action"][value="editsubmission"]')) return;
     button.remove();
     closedOfCourse().then((all) => {
       const reason = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
@@ -3570,7 +3580,7 @@
 
     const title = textOf(document.querySelector('#page-header h1')).replace(/\s+/g, ' ').trim() || tr('Kurzus');
     const name = courseName(id, title);
-    const tab = document.querySelector('.secondary-navigation a[href*="/grade/report/"]');
+    const [tab] = partsOfMoodle('.secondary-navigation a[href*="/grade/report/"]');
     const header = document.createElement('div');
     header.id = 'mp-module-header';
     header.dataset.page = 'grades';
@@ -3598,10 +3608,10 @@
 
     if (!document.getElementById('mp-module-header')) {
       const courseId = getCurrentCourseId();
-      const courseLinkEl = courseId ? linkOfMoodle('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]') : null;
-      const backHref = courseLinkEl?.href || (courseId ? moodleUrl(`/course/view.php?id=${courseId}`) : homePage().url);
-      const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
-      const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
+      const course = courseId && courseTitle(courseId);
+      // The page of a course that is a single activity leads right back here.
+      const toCourse = courseId && !document.body.classList.contains('format-singleactivity');
+      const back = toCourse ? { url: moodleUrl(`/course/view.php?id=${courseId}`), name: course || tr('Vissza') } : homePage();
       // In the Classic theme the header names the course, and the activity's own name stands above its contents.
       const activityTitle = textOf(regionMain.querySelector(':scope > .header-group > .activity-title > h2') || document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
         || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim()
@@ -3632,9 +3642,9 @@
       modHdr.id = 'mp-module-header';
       modHdr.innerHTML = `
         <div class="mp-course-hero-top">
-          ${courseId ? courseCover(courseId, courseLinkEl ? backLabel : '') : ''}
+          ${courseId ? courseCover(courseId, course) : ''}
           <div class="mp-course-hero-name" style="min-width:0;flex:1;">
-            <a href="${escapeAttr(backHref)}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(backLabel))}">${svgIcon('arrow-left', 13)}<span${isCourse ? ` data-mp-course-title="${escapeAttr(backLabel)}"` : ''}>${escapeHtml(isCourse ? courseName(getCurrentCourseId(), backLabel) : backLabel)}</span></a>
+            <a href="${escapeAttr(back.url)}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(back.name))}">${svgIcon('arrow-left', 13)}<span${toCourse && course ? ` data-mp-course-title="${escapeAttr(course)}"` : ''}>${escapeHtml(toCourse ? courseName(courseId, back.name) : back.name)}</span></a>
             <div class="mp-mod-title-row">
               <span class="mp-act-icon-badge" data-mod-type="${escapeAttr(modType)}" aria-hidden="true">${svgIcon(getModIconName(modType), 18)}</span>
               <h1 class="mp-course-hero-title">${escapeHtml(activityTitle)}</h1>
@@ -3654,7 +3664,7 @@
           </div>
         ` : ''}
       `;
-      if (courseId) modHdr.querySelector('.mp-cover').dataset.name = courseLinkEl ? backLabel : '';
+      if (courseId) modHdr.querySelector('.mp-cover').dataset.name = course;
       regionMain.insertBefore(modHdr, regionMain.firstChild);
 
       modHdr.querySelectorAll('.mp-mod-quick-dl').forEach((btn) => {
@@ -4424,12 +4434,8 @@
   async function dressPage() {
     await loadState();
 
-    const origin = window.location.origin;
-    const siteLabel = getMoodleSiteLabel();
-    const wwwroot = getWwwroot();
-    if (state.lastMoodleOrigin !== origin || state.lastMoodleTitle !== siteLabel || state.lastMoodleWwwroot !== wwwroot) {
-      saveState({ lastMoodleOrigin: origin, lastMoodleWwwroot: wwwroot, lastMoodleTitle: siteLabel });
-    }
+    thisMoodle = { lastMoodleOrigin: window.location.origin, lastMoodleWwwroot: getWwwroot(), lastMoodleTitle: getMoodleSiteLabel() };
+    if (Object.entries(thisMoodle).some(([key, value]) => state[key] !== value)) saveState(thisMoodle);
 
     const admin = BetterMoodleAdmin.mark();
     if (!isLoginRoute()) try { if (admin.visitor) sessionStorage.setItem('bm_visitor', '1'); else sessionStorage.removeItem('bm_visitor'); } catch (_) {}

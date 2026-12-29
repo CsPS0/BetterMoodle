@@ -9,12 +9,13 @@ import '../extension/content/student.js';
 
 const { handInOf, isDeadline, hasBlocks, KIND_ICONS } = globalThis.BetterMoodleStudent;
 
-// As much of an assignment's page as handInOf() asks for: the classes in the table of states, the buttons, the grade.
-const row = (words) => ({ closest: () => ({ previousElementSibling: words ? { querySelector: () => ({ textContent: words }) } : null }) });
+// As much of an assignment's page as handInOf() asks for: the classes in the table of states, the buttons, the first line of the feedback.
+const comment = (textContent) => ({ textContent, querySelector: (s) => (s === '.plugincontentsummary' ? {} : null) }); // Moodle puts what a teacher wrote into this box
+const row = (words) => ({ textContent: ' Graded ', closest: () => ({ previousElementSibling: words ? { querySelector: () => ({ textContent: words }) } : null }) });
 const page = (states, buttons = [], grade = '', words = '') => ({
   querySelector(selector) {
     if (selector === '.submissionstatustable') return { querySelector: (s) => (states.includes(s.slice(1)) ? row(words) : null) };
-    if (selector.startsWith('.feedback')) return grade ? { textContent: grade } : null;
+    if (selector.startsWith('.feedback')) return grade.textContent ? grade : grade ? { textContent: grade, querySelector: () => null } : null;
     return buttons.some((action) => selector.includes(`"${action}"`)) ? {} : null;
   }
 });
@@ -38,6 +39,9 @@ assert.deepEqual(said(['submissionstatusreopened', 'submissionnotgraded'], ['edi
 // A grade can be a word. A dash is none.
 assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], ' Kiválóan megfelelt '), ['', '', 'Kiválóan megfelelt']);
 for (const none of ['-', ' – ', '—', '']) assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], none), ['', '', 'Beadva'], none);
+// Where there are no grades, the feedback begins with the teacher's comment. That is no grade.
+assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], comment('Szép munka, de hiányzik a forrás.')), ['', '', 'Beadva']);
+assert.deepEqual(said(['submissiongraded'], [], comment('Szép munka, de hiányzik a forrás.')), ['', '', 'Graded']);
 // --- A page without the table (a teacher's, or a site that says it differently) leaves the button as it was ---
 assert.equal(handInOf({ querySelector: () => null }), null);
 

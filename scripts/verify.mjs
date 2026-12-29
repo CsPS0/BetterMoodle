@@ -187,9 +187,13 @@ for (const [name, scope] of [
   if (slow.length) fail(`${slow.length} selector(s) with :has() in extension/content/${name} make long pages slow:\n  ${slow.join('\n  ')}`);
 }
 // Moodle leaves classes and links in a post, so one can look like a part of Moodle's bar. Found all over the page, its link would become BetterMoodle's own button for signing in.
-const BAR = /document\.querySelector(?:All)?\([^;]*?(?:\.usermenu|\.logininfo|\.primary-navigation|\.langmenu|#user-action-menu|#page-footer|\ba\[href\*="\/(?:login|course\/(?:loginas|switchrole)))/;
-for (const file of walk(join(EXT, 'content')).filter((p) => p.endsWith('.js'))) {
-  readFileSync(file, 'utf8').split('\n').forEach((line, i) => { if (BAR.test(line)) fail(`${rel(file)}:${i + 1} takes a part of Moodle's bar from anywhere on the page: use partsOfMoodle() or linkOfMoodle() (core/ui.js)`); });
+const BAR = /\.usermenu|\.logininfo|\.(?:primary|secondary)-navigation|\.breadcrumb|\.langmenu|#user-action-menu|#page-footer|header-actions-container|\ba\[href\*="\/(?:login|course\/(?:loginas|switchrole))/;
+for (const file of ['content', 'core', 'plugins/official'].flatMap((folder) => walk(join(EXT, folder))).filter((p) => p.endsWith('.js'))) {
+  const source = readFileSync(file, 'utf8');
+  const named = Object.fromEntries([...source.matchAll(/\bconst ([A-Z_]+) = (['"`])(.*?)\2;/g)].map(([, name, , text]) => [name, text]));
+  for (const call of source.matchAll(/\b(?:document|doc)\.querySelector(?:All)?\(\s*(?:(['"`])(.*?)\1|([A-Z_]+))/g)) {
+    if (BAR.test(call[2] ?? named[call[3]])) fail(`${rel(file)}:${source.slice(0, call.index).split('\n').length} takes a part of Moodle's bar from anywhere on the page: use partsOfMoodle() or linkOfMoodle() (core/ui.js)`);
+  }
 }
 
 // 5. Website download ---------------------------------------------------

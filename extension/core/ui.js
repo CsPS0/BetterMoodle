@@ -164,8 +164,9 @@ globalThis.BetterMoodleUI = (() => {
   /** Where people write. Moodle leaves classes and links in that, so a post can be made to look like a part of Moodle's own bar. */
   const WRITTEN = '#region-main, .block, .modal, .popover-region, [data-region="message-drawer"]';
   /** Parts of Moodle's bar, tabs and footer. Only from there may anything go into the menu and the buttons of BetterMoodle. */
-  const partsOfMoodle = (selector) => [...document.querySelectorAll(selector)].filter((el) => !el.closest(WRITTEN));
-  const staysHere = (a) => a.href.startsWith(`${window.location.origin}/`);
+  const partsOfMoodle = (selector, page = document) => [...page.querySelectorAll(selector)].filter((el) => !el.closest(WRITTEN));
+  /** A link or a form that leads to nowhere else. */
+  const staysHere = (el) => String(el.tagName === 'FORM' ? el.getAttribute('action') : el.href).startsWith(`${window.location.origin}/`);
   /** A link in one of them that stays on this site: the ways in and out may never lead anywhere else. */
   const linkOfMoodle = (selector) => partsOfMoodle(selector).find(staysHere);
   /**

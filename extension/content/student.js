@@ -7,7 +7,7 @@ globalThis.BetterMoodleStudent = (() => {
   'use strict';
 
   const { tr } = BetterMoodleI18n;
-  const { partsOfMoodle } = BetterMoodleUI;
+  const { partsOfMoodle, linkOfMoodle, staysHere } = BetterMoodleUI;
   const make = (tag, props = {}, ...children) => {
     const el = Object.assign(document.createElement(tag), props);
     el.append(...children);
@@ -54,8 +54,8 @@ globalThis.BetterMoodleStudent = (() => {
 
   /** "Request a course" is a button in the list of courses, which is hidden. Before Moodle 5.2 it was a link in the header. */
   function requestPage() {
-    const form = document.querySelector('.block_myoverview form[action*="/course/request.php"]');
-    if (!form) return [...document.querySelectorAll('[data-region="header-actions-container"] a[href*="/course/request.php"]')];
+    const form = [...document.querySelectorAll('.block_myoverview form[action*="/course/request.php"]')].find(staysHere);
+    if (!form) return [linkOfMoodle('[data-region="header-actions-container"] a[href*="/course/request.php"]')].filter(Boolean);
     const url = new URL(form.getAttribute('action'), location.href);
     const category = form.querySelector('input[name="category"]')?.value;
     if (category) url.searchParams.set('category', category);
@@ -158,7 +158,7 @@ globalThis.BetterMoodleStudent = (() => {
     // The header that held them is gone when the original look was chosen on a page that has none in it.
     for (const [node, home] of homes) if (!node.isConnected) { home.replaceWith(node); homes.delete(node); }
     const top = document.querySelector('#mp-module-header .mp-course-hero-top');
-    const actions = document.querySelector('#page-header [data-region="header-actions-container"]');
+    const [actions] = partsOfMoodle('#page-header [data-region="header-actions-container"]');
     if (top && actions?.children.length) top.insertBefore(borrow(actions), top.querySelector(':scope > #mp-trigger-host'));
   }
 
@@ -234,7 +234,8 @@ globalThis.BetterMoodleStudent = (() => {
     const draft = Boolean(table.querySelector('.submissionstatusdraft'));
     const graded = Boolean(table.querySelector('.submissiongraded'));
     const again = Boolean(table.querySelector('.submissionstatusreopened'));
-    const grade = plain(doc.querySelector('.feedback table tr:first-child td:last-child'));
+    const first = doc.querySelector('.feedback table tr:first-child td:last-child');
+    const grade = first?.querySelector('.plugincontentsummary') ? '' : plain(first); // without grades it is what the teacher wrote
     const note = (graded || again) && /[^\s–—-]/.test(grade) ? grade : sent ? tr('Beadva') : draft ? tr('Piszkozat') : ''; // a dash is no grade
     if (draft && can('submit')) return { label: tr('Beadás'), icon: 'upload', action: '', note };
     if (can('editsubmission')) {
@@ -243,7 +244,7 @@ globalThis.BetterMoodleStudent = (() => {
     // No button: the row above the grading has Moodle's own words for it. An oral exam has nothing to hand in, others are closed or locked.
     const waits = !graded && table.querySelector('.submissionnotgraded');
     const why = waits && plain(waits.closest('tr')?.previousElementSibling?.querySelector('td:last-child'));
-    return { label: '', icon: '', action: '', note: note || (waits ? why || tr('Most nem adható be') : '') };
+    return { label: '', icon: '', action: '', note: note || (waits ? why || tr('Most nem adható be') : plain(table.querySelector('.submissiongraded'))) };
   }
 
   /** The button and the note of handInOf() in the row of the assignment. */
