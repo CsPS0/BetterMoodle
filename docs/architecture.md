@@ -114,8 +114,9 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 
 - `teacher.css` draws them, in one block under `body[data-mp-teacher]`. It comes after `eredeti.css`, so it holds for both looks; what is only for the textbook look stands under `html[data-mp-look="tankonyv"] &`. What makes edit mode work at all is still in `content.css`.
 - In the textbook look every one of these pages has the same low header: the cover, the way back to the course, and the name of the page. `syncTeacherHeader()` in `content.js` builds it where the page has none (`data-page="teacher"`), and `titleOf()` in `teacher.js` says what to call the page. A heading that would say the same again gets `mp-said` and is hidden. The page of an activity itself keeps the tall header that students see (`isWorkPage()`).
+- Moodle grades an assignment on a page of its own, and a whole forum in a layer over the page (`.layout.fullscreen`). Both fill the window, so BetterMoodle's bars are hidden while they are open. Whoever may grade a forum without editing it is known by the button that opens that layer.
 - Rows that belong together are one card with thin lines between them: a form's sections, a table, a list of questions. Selectors and buttons above a table stand in one line and are equally high. Only the main button of a page has the accent colour.
-- The table of works and the gradebook may be wider than the window, everything else has to fit. Below 768 px a table scrolls inside its own box, and lists that stand beside each other come under each other.
+- The table of works, the gradebook and the list of the question bank may be wider than the window, everything else has to fit. A scrolling box around them would cut off the menus of their rows. Below 768 px a table scrolls inside its own box, and lists that stand beside each other come under each other.
 
 ## Languages
 

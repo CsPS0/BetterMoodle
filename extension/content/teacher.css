@@ -205,8 +205,8 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   }
 
   /* The questions of a feedback activity */
-  &#page-mod-feedback-edit .feedback_itemlist.fitem {
-    margin: 0;
+  &#page-mod-feedback-edit #region-main form.mform .fitem:is(.feedback_itemlist, :has(.feedback_itemlist)) {
+    margin: 0 !important;
     padding: 12px 16px;
     border: 0 solid var(--mp-border);
     border-top-width: 1px;
@@ -648,6 +648,13 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & .overduesubmission {
       background: transparent;
       color: var(--mp-danger);
+    }
+
+    /* A grade that is typed in but not saved yet */
+    & .quickgrademodified {
+      border-radius: var(--mp-radius-small);
+      background: var(--mp-warning-tint);
+      color: var(--mp-text);
     }
   }
 
@@ -1221,6 +1228,56 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
   }
 
+  /* The list of questions: a heading's own menu stands in its corner, and only when it is pointed at. */
+  & #question_table {
+    & th {
+      padding: 10px 12px !important;
+      font-size: 14px;
+      vertical-align: bottom !important;
+    }
+
+    & th .header-text {
+      display: block;
+    }
+
+    & th .title {
+      margin: 0 !important;
+    }
+
+    & th .sorters {
+      font-weight: 400;
+    }
+
+    & th .action-menu {
+      position: absolute;
+      inset-block-start: 4px;
+      inset-inline-end: 2px;
+      margin: 0;
+      border-radius: var(--mp-radius-small);
+      background: var(--mp-surface-2);
+    }
+
+    & th .action-menu .dropdown-toggle::after {
+      display: none;
+    }
+
+    & td {
+      padding: 8px 12px !important;
+      vertical-align: middle;
+    }
+
+    @media (hover: hover) {
+      & th .action-menu:not(:has(.show)) {
+        opacity: 0;
+        transition: opacity 150ms ease-out;
+      }
+
+      & th:is(:hover, :focus-within) .action-menu {
+        opacity: 1;
+      }
+    }
+  }
+
   /* A database: the view on the left, the buttons on the right, and what to show in one card */
   &.path-mod-data .tertiary-navigation > .row {
     display: flex;
@@ -1437,6 +1494,71 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & .has-popout .col-form-label {
       border-color: var(--mp-border) !important;
     }
+  }
+
+  /* A whole forum is graded in a layer over the page: BetterMoodle's own bars step aside, as with an assignment. */
+  &:has(> .layout.fullscreen) :is(#mp-sidebar, #mp-mobile-topbar, #mp-trigger-host) {
+    display: none !important;
+  }
+
+  & > .layout.fullscreen {
+    background: var(--mp-bg);
+    color: var(--mp-text);
+
+    & .grader-grading_navigation {
+      border-bottom: 1px solid var(--mp-border);
+      background: var(--mp-surface);
+    }
+
+    & .grader-grading_navigation :is(h5, a, button) {
+      font-size: 15px;
+    }
+
+    & :is(.grader-grading-panel, .grader-grading-panel .bg-white, .header-container) {
+      border-color: var(--mp-border) !important;
+      background: var(--mp-surface) !important;
+    }
+
+    & .btn-primary {
+      border-color: transparent;
+      background: var(--mp-accent-fill);
+      color: var(--accent-fg);
+    }
+
+    & .btn-secondary {
+      border: 1px solid var(--mp-border-strong);
+      background: var(--mp-surface-2);
+      color: var(--mp-text);
+    }
+
+    & .drawer-button {
+      border: none;
+      border-radius: var(--mp-radius-inner);
+
+      &::after {
+        display: none;
+      }
+
+      &.active {
+        background: var(--mp-accent-tint);
+      }
+    }
+
+    & .drawer-button :is(img, svg) {
+      filter: grayscale(1) invert(0.56);
+    }
+
+    & hr {
+      margin: 0;
+      border-color: var(--mp-border);
+    }
+  }
+
+  /* The cross of the blocks panel */
+  & #theme_boost-drawers-blocks .drawertoggle {
+    border-radius: var(--mp-radius-inner);
+    background: transparent;
+    color: var(--mp-text-muted);
   }
 
   /* ---- 12. Edit mode: the empty strips between the rows were taller than the rows ---- */

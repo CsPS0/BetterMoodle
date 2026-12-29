@@ -24,6 +24,8 @@ Each release's section below is also used as its GitHub release notes (`release.
 - Rubrics and marking guides are drawn as tables that you can read, on their own page and beside the work you are grading.
 - The quiz editor, the question bank, the window for choosing a question type, groups, badges, reports and **Szerepváltás** were redesigned the same way, in both looks.
 - On a phone these pages no longer reach over the edge of the screen; wide tables scroll by themselves.
+- Grading a whole forum fills the screen. The menu on the left covered the students' posts.
+- A grade typed into the table of works and not saved yet is readable: it was white on orange.
 
 ### Fixed
 

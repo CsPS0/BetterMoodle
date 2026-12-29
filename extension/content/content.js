@@ -654,7 +654,7 @@
   const blocksToggle = () => document.querySelector('.drawer-toggles [data-target="theme_boost-drawers-blocks"]');
   /** The settings of the course or the activity in Moodle's tabs: some pages have no switch, such as the list of participants. */
   const SETTINGS_TAB = '.secondary-navigation :is(a[href*="/course/edit.php?"], a[href*="/course/modedit.php?"])';
-  /** Pages that only those see who grade, also without the right to edit. */
+  /** Pages that only those see who grade, also without the right to edit. A forum graded as a whole is known by its button. */
   const GRADERS_PAGES = '#page-mod-assign-grading, #page-mod-assign-grader, #page-mod-quiz-report, #page-mod-quiz-comment, .path-question-bank-previewquestion, .path-grade-report-grader, .path-grade-report-singleview, .path-grade-report-summary';
 
   function switchEditing(e) {
@@ -668,7 +668,7 @@
   /** The switch and the blocks beside the bell, for whoever may edit the page. */
   function showTeacherTools() {
     const box = editSwitch();
-    const teaches = Boolean(box || document.querySelector(SETTINGS_TAB)) || document.body.matches(GRADERS_PAGES);
+    const teaches = Boolean(box || document.querySelector(`${SETTINGS_TAB}, [data-grade-action="launch"]`)) || document.body.matches(GRADERS_PAGES);
     document.body.toggleAttribute('data-mp-teacher', teaches);
     const host = ensureTriggerHost();
     const edit = triggerRoot.getElementById('mp-top-edit');
