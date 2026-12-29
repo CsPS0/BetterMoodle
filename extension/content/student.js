@@ -44,10 +44,20 @@ globalThis.BetterMoodleStudent = (() => {
     });
   }
 
-  /** The links that the school put into Moodle's bar and footer, and "Request a course" from the list of courses that is hidden. */
+  /** "Request a course" is a button in the list of courses, which is hidden. Before Moodle 5.2 it was a link in the header. */
+  function requestPage() {
+    const form = document.querySelector('.block_myoverview form[action*="/course/request.php"]');
+    if (!form) return [...document.querySelectorAll('[data-region="header-actions-container"] a[href*="/course/request.php"]')];
+    const url = new URL(form.getAttribute('action'), location.href);
+    const category = form.querySelector('input[name="category"]')?.value;
+    if (category) url.searchParams.set('category', category);
+    return [make('a', { href: url.href, textContent: plain(form) })];
+  }
+
+  /** The links that the school put into Moodle's bar and footer, and the one for requesting a course. */
   function sitePages(known) {
     const seen = new Set(known.map((a) => a.href));
-    return [...document.querySelectorAll('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a, .block_myoverview a[href*="/course/request.php"], #page-footer a')]
+    return [...document.querySelectorAll('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a'), ...requestPage(), ...document.querySelectorAll('#page-footer a')]
       .filter((a) => isPage(a) && plain(a) && !a.closest('.logininfo, .footer-content-debugging, [data-key="siteadminnode"]') && !seen.has(a.href) && seen.add(a.href))
       .map(menuLink);
   }

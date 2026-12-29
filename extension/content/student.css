@@ -739,9 +739,9 @@ html[data-mp-active="true"] body.mp-overhaul-active .foldertree [role="treeitem"
 html[data-mp-active="true"] body.mp-overhaul-active .activityiconcontainer.other:not(.isbranded) img.activityicon {
   filter: grayscale(1) invert(0.56);
 }
-/* Moodle draws this row over the edges of the page, which would scroll sideways here. */
+/* Moodle draws this row over the edges of the page, which would scroll sideways here. 12px is the edge on a phone; the search needs it to stay in the row. */
 html[data-mp-active="true"] body.mp-overhaul-active #region-main .tertiary-navigation.full-width-bottom-border {
-  width: 100%;
+  width: calc(100% + 12px);
 }
 /* The knob of a switch is black in Moodle. */
 html[data-mp-active="true"] body.mp-overhaul-active .form-switch .form-check-input:not(:checked) {

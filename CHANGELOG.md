@@ -34,12 +34,14 @@ What Moodle has in its own top bar and side panels is there again, and every kin
 - New filters on a course's page: **Tesztek**, **Fórumok** and **Oldalak**, when the course has any.
 - **Blokkok** is there for students too, if the page has blocks.
 - The text editor, the file picker and Moodle's dialogs follow the theme. Dialogs no longer open under the menu, and the bar with the save button fits on a phone.
+- Switches, the tabs inside a page on a phone, the arrows in a folder and the icon of unusual activities are visible in the dark themes. The names in a section stand in one line.
+- Where Moodle lets you request a course, the link is in the menu under your name, on the page with your courses.
 
 Fixed: something that had opened was listed as overdue on the dashboard, and choosing a filter hid the activities inside subsections. While Moodle is being maintained, its message is there in place of the dashboard.
 
 ### Firefox
 
-BetterMoodle has now been run in a real Firefox (162): the pages of a student in both looks, the popup, the sidebar, the settings, the welcome page, the plugins, reminders and downloads. Three things were wrong there:
+BetterMoodle has now been run in a real Firefox (162): the pages of a student in both looks, the popup, the sidebar, the settings, the welcome page, the plugins and downloads. Three things were wrong there:
 
 - The ZIP of a folder was called `download_folder.php`, and a file could be called `view.php`. Downloads have their real names now.
 - A school whose Moodle has a plain `http` address could not be found on the welcome page.
