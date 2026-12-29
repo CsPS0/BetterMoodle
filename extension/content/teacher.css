@@ -1014,6 +1014,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
   /* ---- 8. Badges ---- */
   &.path-badges #region-main {
+    & [role="main"] > h2 .activatebadge,
+    & dl .activatebadge {
+      max-width: 72px;
+      max-height: 72px;
+    }
+
     & [role="main"] :is(h3, h4):not(:first-child),
     & fieldset > legend {
       margin: 24px 0 8px;
@@ -1021,8 +1027,9 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       font-weight: 600;
     }
 
-    & dl.row,
-    & .badge-overview dl {
+    & dl {
+      display: grid;
+      grid-template-columns: minmax(120px, 220px) 1fr;
       margin: 0;
       padding: 4px 16px;
       border-radius: var(--mp-radius);
@@ -1030,13 +1037,407 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
 
     & dl > :is(dt, dd) {
+      float: none;
+      width: auto;
+      min-width: 0;
       margin: 0;
-      padding-block: 8px;
+      padding: 8px 0;
+      overflow-wrap: anywhere;
+    }
+
+    & dl > dt {
+      color: var(--mp-text-muted);
+      font-weight: 500;
     }
 
     & .generalbox {
       padding: 12px 16px;
       text-align: start;
+    }
+  }
+
+  /* A calculation: the names of the items and their fields */
+  &#page-grade-edit-tree-calculation #region-main [role="main"] ul {
+    margin: 0;
+    padding-inline-start: 20px;
+    list-style: none;
+
+    & li {
+      padding: 3px 0;
+    }
+
+    & li:has(> input, > .fitem > input) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  /* ---- 9. Single pages ---- */
+  &.pagelayout-popup #page-content {
+    width: auto;
+    margin-inline: 0;
+  }
+
+  &.pagelayout-popup #region-main-box {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  /* Names on the left, values beside them */
+  &#page-mod-quiz-report #region-main table.generaltable:not(#attempts) td {
+    text-align: start;
+  }
+
+  /* Advanced grading: two large tiles were two links */
+  &#page-grade-grading-manage {
+    & #region-main .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 20px;
+      text-align: start;
+    }
+
+    & #region-main .actions .action.btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      min-height: 34px;
+      margin: 0;
+      padding: 5px 14px;
+      border: 1px solid var(--mp-border-strong);
+      border-radius: var(--mp-radius-inner);
+      background: var(--mp-surface-2);
+      color: var(--mp-text) !important;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    & #region-main .actions .action.btn:is(:hover, :focus-visible) {
+      background: var(--mp-surface-hover);
+    }
+
+    & #region-main .actions .action .icon {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    & #region-main .definition-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 4px;
+      font-size: 17px;
+    }
+
+    & .definition-preview {
+      padding: 0;
+      border: none;
+      background: transparent;
+    }
+
+    & .gradingform_rubric-description {
+      padding: 0;
+      background: transparent;
+      color: var(--mp-text-muted);
+    }
+
+    & .options {
+      margin-top: 16px;
+    }
+  }
+
+  /* The categories of the question bank */
+  & .questioncategories {
+    padding: 0;
+    background: transparent;
+
+    & .qbank_managecategories-categorylist {
+      margin: 0;
+      padding: 0;
+      border: none !important;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+      list-style: none;
+    }
+
+    & .qbank_managecategories-categorylist .qbank_managecategories-categorylist {
+      margin-inline-start: 24px;
+    }
+
+    & .qbank_managecategories-item {
+      padding: 8px 12px;
+      border: 0 solid var(--mp-border) !important;
+      border-top-width: 1px !important;
+    }
+
+    & .qbank_managecategories-categorylist > .qbank_managecategories-item:first-child {
+      border-top-width: 0 !important;
+    }
+  }
+
+  /* What stands above the questions of the question bank */
+  & #questionscontainer > .d-flex:first-child {
+    align-items: center;
+    margin-bottom: 12px;
+
+    & .singlebutton {
+      margin: 0 !important;
+    }
+
+    & .input-group {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    & .input-group-text {
+      border: none;
+      background: transparent !important;
+      color: var(--mp-text-muted) !important;
+      font-size: 14px;
+    }
+  }
+
+  /* A database: the view on the left, the buttons on the right, and what to show in one card */
+  &.path-mod-data .tertiary-navigation > .row {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    & > .col {
+      flex: 0 1 auto;
+      width: auto;
+      padding: 0;
+    }
+
+    & > .col.d-flex {
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  & .datapreferences {
+    margin: 0 0 12px;
+
+    & > form {
+      padding: 12px 16px;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+    }
+
+    & .d-flex {
+      align-items: center;
+      gap: 8px !important;
+    }
+
+    & label {
+      margin: 0;
+    }
+  }
+
+  & .defaulttemplate-listentry.card {
+    margin: 0 0 12px;
+    padding: 16px;
+    border: none;
+  }
+
+  /* The pages of a lesson, one under the other: the links between them say what can be put there */
+  & .addlinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 8px 0;
+    color: var(--mp-border-strong);
+    font-size: 14px;
+  }
+
+  /* A line is a line, not a white bar. */
+  & #region-main hr {
+    border-color: var(--mp-border);
+    background-color: transparent;
+    color: var(--mp-border);
+    opacity: 1;
+  }
+
+  & #region-main table:is(.analysis, .table-reboot) {
+    border-color: var(--mp-border);
+
+    & :is(tr, th, td) {
+      border-color: var(--mp-border);
+    }
+  }
+
+  /* A strip of text on its own ground needs room around the text. */
+  & #region-main [role="main"] > .box.generalbox:not(:empty, .questioncategories, .gradetreebox, .plugincontentsummary) {
+    padding: 12px 16px;
+    border: none;
+    border-radius: var(--mp-radius-inner);
+  }
+
+  & .quizattemptcounts,
+  & .resettable {
+    margin: 0 0 8px;
+    font-size: 14px;
+  }
+
+  & .dataformatselector {
+    margin: 0 0 8px;
+
+    & .d-flex {
+      align-items: center;
+      gap: 8px;
+    }
+
+    & label {
+      margin: 0;
+      color: var(--mp-text-muted);
+      font-size: 14px;
+    }
+
+    & select {
+      width: auto;
+    }
+  }
+
+  /* ---- 10. The kinds of questions to choose from ---- */
+  & .choosercontainer {
+    background: var(--mp-surface);
+    color: var(--mp-text);
+
+    & #chooseform :is(.alloptions, .option, .options) {
+      background: transparent;
+      color: var(--mp-text);
+    }
+
+    & #chooseform :is(.instruction, .typesummary) {
+      padding: 16px;
+      background: var(--mp-surface-2);
+      color: var(--mp-text-muted);
+    }
+
+    & #chooseform .alloptions {
+      scrollbar-width: thin;
+    }
+
+    & #chooseform .option {
+      margin: 0;
+      padding: 0;
+      border: 0 solid var(--mp-border);
+      border-radius: var(--mp-radius-small);
+    }
+
+    & #chooseform .options {
+      border-color: var(--mp-border);
+    }
+
+    & #chooseform .option .icon {
+      padding: 0;
+    }
+
+    & #chooseform .option label {
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    & #chooseform .option:is(:hover, .selected) {
+      background: var(--mp-surface-hover);
+    }
+
+    & #chooseform .option:is(.selected, :has(input:checked)) {
+      background: var(--mp-accent-tint);
+    }
+
+    & #chooseform :is(.separator, hr) {
+      height: 1px;
+      margin: 4px 0;
+      border: none;
+      background: var(--mp-border);
+    }
+
+    & #chooseform .option .typename {
+      font-size: 14px;
+    }
+
+    & .moduletypetitle {
+      color: var(--mp-text-muted);
+      font-size: 13.5px;
+      text-transform: none;
+    }
+  }
+
+  /* ---- 11. Grading one work: the rubric takes the whole width of the panel ---- */
+  & [data-region="grade-panel"] {
+    & .fitem:has(.gradingform_rubric, .gradingform_guide) > [class*="col-"] {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+
+    & :is(.gradingform_rubric-description, .gradingform_guide-description) {
+      flex: 1 0 100%;
+      margin: 0 0 8px;
+      padding: 0;
+      background: transparent;
+      color: var(--mp-text-muted);
+    }
+
+    & :is(.gradingform_rubric, .gradingform_guide) {
+      flex: 1 0 100%;
+      max-width: 100%;
+    }
+
+    & .gradingform_rubric .remark textarea {
+      width: 100%;
+      min-width: 140px;
+      height: 72px;
+      margin: 0;
+    }
+
+    & .has-popout {
+      border-color: var(--mp-border);
+    }
+
+    & .has-popout .col-form-label {
+      border-color: var(--mp-border) !important;
+    }
+  }
+
+  /* ---- 12. Edit mode: the empty strips between the rows were taller than the rows ---- */
+  &.editing[data-mp-page="course"] {
+    & .course-section .content > div:first-child {
+      margin-block: 0 !important;
+    }
+
+    & .course-section .mp-activity-actions:not(:has(*)) {
+      display: none;
+    }
+
+    & .course-section .content > .divider {
+      margin-block: 6px 0 !important;
+    }
+
+    & .course-section li.activity > .activity-item {
+      padding-block: 6px !important;
+    }
+
+    & .changenumsections.disabled {
+      margin-top: -4px;
     }
   }
 }
