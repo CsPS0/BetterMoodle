@@ -54,6 +54,9 @@ jobs:
       - name: Test the notifications
         run: node scripts/test-notices.mjs
 
+      - name: Test the loading screen
+        run: node scripts/test-loader.mjs
+
       - name: Test what administrators see
         run: node scripts/test-admin.mjs
 

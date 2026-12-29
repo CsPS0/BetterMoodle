@@ -113,12 +113,12 @@ globalThis.BetterMoodleLoader = (() => {
   // ---- Covering the page -------------------------------------------------------------------------
   let cover = null;
 
-  function show({ bg, text, fill, style, still }) {
+  function show({ bg, text, fill, style, still, label }) {
     if (cover || !document.documentElement) return;
     cover = document.createElement('div');
     cover.id = 'mp-loader';
     cover.setAttribute('role', 'status');
-    cover.setAttribute('aria-label', boot.label || 'Betöltés');
+    cover.setAttribute('aria-label', label || 'Betöltés');
     cover.style.cssText = `all: initial; position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center; background: ${bg}; --bml-text: ${text}; --bml-fill: ${fill};`;
     const root = cover.attachShadow({ mode: 'closed' });
     const css = document.createElement('style');

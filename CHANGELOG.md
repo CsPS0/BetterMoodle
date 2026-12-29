@@ -57,6 +57,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 
 ### Fixed
 
+- The loading screen of 1.4.0 never came, so the old Moodle still flashed up while a page loaded. Now it does. If you would rather not have it, it can be turned off in the settings.
 - The **Tovább** menu of a course was open all the time.
 - An empty strip stayed on the right side of the page for those who had left Moodle's blocks open.
 - On a profile, Moodle's button for resetting the page was under the bell.

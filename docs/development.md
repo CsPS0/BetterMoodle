@@ -43,6 +43,9 @@ node scripts/test-plugins.mjs
 # Notifications: pages, deleting, undo, what a bad one may do (extension/content/notices.js)
 node scripts/test-notices.mjs
 
+# The loading screen: when it comes, and that it always goes (extension/content/loader.js)
+node scripts/test-loader.mjs
+
 # What administrators see
 node scripts/test-admin.mjs
 

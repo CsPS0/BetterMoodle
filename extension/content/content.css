@@ -3073,7 +3073,7 @@ html[data-mp-active="true"] .mp-rename {
 }
 
 html[data-mp-active="true"] .mp-rename:hover {
-  background: var(--mp-hover);
+  background: var(--mp-surface-hover);
   color: var(--mp-text);
 }
 
