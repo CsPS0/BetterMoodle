@@ -281,6 +281,22 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     background: var(--mp-accent-tint);
   }
 
+  /* Small text on a tinted ground: the accent and the green are a little too light there. */
+  & #region-main .badge.bg-primary,
+  & .status.ready {
+    color: var(--mp-text) !important;
+  }
+
+  &#page-mod-quiz-edit #region-main :is(.alert, .statusdisplay, .box) p > a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  /* The row and its cells were tinted one over the other. */
+  &#page-mod-quiz-report tr.gradedattempt {
+    background: transparent !important;
+  }
+
   /* ---- 2. The top of the page ---- */
 
   /* Moodle lets this row reach over the edges of its column, which made the whole page scroll sideways. */
@@ -574,7 +590,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
     & .page-item.active .page-link {
       background: var(--mp-accent-tint) !important;
-      color: var(--mp-accent) !important;
+      color: var(--mp-text) !important;
       font-weight: 600;
     }
   }
@@ -1655,9 +1671,23 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       max-width: 100%;
     }
 
-    & #questionscontainer .question-text-format .input-group {
+    & #questionscontainer > .d-flex:first-child {
+      align-items: flex-start !important;
+    }
+
+    & #questionscontainer > .d-flex:first-child .question-text-format .input-group {
       flex-wrap: wrap;
       margin: 0;
+    }
+
+    & #question-text-format {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    /* A menu of a row would be cut off by the box that scrolls. */
+    & #region-main table.generaltable:has(tbody .dropdown-menu.show) {
+      padding-bottom: 300px;
     }
 
     /* Tables that Moodle put into no box of their own scroll by themselves. */
