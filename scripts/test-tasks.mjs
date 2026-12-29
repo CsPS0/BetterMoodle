@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import '../extension/core/i18n.js';
 import '../extension/content/tasks.js';
 
-const { stateNames, fromOverview, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
+const { stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
 
 // Moodle's own sentences; a course can have another language than the user.
 const names = stateNames([
@@ -66,6 +66,18 @@ assert.deepEqual(parts(teaching, 1000).map((p) => [p.key, ...p.tasks.map((t) => 
 assert.deepEqual(teaching.filter((t) => isOpen(t, 1000)).map((t) => t.id), ['41', '43', '45', '46', '48']);
 assert.deepEqual(read.map((t) => isOpen(t, 1000)), read.map((t) => partOf(t, 1000) !== 'past'));
 
+// --- Substitutes ---
+// Whoever may neither grade an assignment nor hand it in gets only its name and its date: that is nobody's to-do.
+const looking = (cmid) => ({ ...taught(cmid, 2000, 9, '9, összesen 22', 9), items: taught(cmid, 2000, 9, '', 9).items.slice(0, 2) });
+assert.deepEqual(fromOverview(course, { activities: [looking(51), taught(52, 2000, 1, '1, összesen 2', 1), activity(53, 1500, 'Nincs leadott munka')] }, names, text).map((t) => t.id), ['52', '53']);
+// In separate groups Moodle names the assignments to somebody who is in no group, and says only why there is nothing more.
+const shut = (cmid) => ({ cmid, name: `Zárt ${cmid}`, url: 'x', haserror: true, items: [item('name', { activityname: `Zárt ${cmid}`, errormessages: ['Ön nem tagja  egy csoportnak sem'] }, 'Név')] });
+assert.deepEqual(fromOverview(course, { activities: [shut(54)] }, names, text), []);
+assert.deepEqual(closedIn(course, { activities: [shut(54), taught(55, 2000, 1, '1, összesen 2', 1), { cmid: 56, haserror: true }] }, text), [
+  { id: '54', courseId: '7', courseName: 'Fizika', reason: 'Ön nem tagja egy csoportnak sem' }, { id: '56', courseId: '7', courseName: 'Fizika', reason: '' }
+]);
+assert.deepEqual([closedIn(course, null, text), closedIn(course, { activities: [] }, text)], [[], []]);
+
 // --- Older Moodle: written dates ---
 const at = (...date) => new Date(...date).getTime() / 1000;
 assert.equal(readDate('2027. március 5., péntek, 23:59', 'hu'), at(2027, 2, 5, 23, 59));
@@ -116,6 +128,9 @@ assert.deepEqual(numbersOf(fromPage(course, page(
   [linkCell(33, 'Teszt', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Teszt' }), marked('duedate', 'Holnap', 1500), marked('submissions', '20 / 22', 20), cell('Értékelés 5', { 'data-mdl-overview-item': 'actions', 'data-mdl-overview-value': 'Értékelés', 'data-mdl-overview-alertcount': '5' })],
   [linkCell(34, 'Új', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Új' }), marked('duedate', '-'), marked('submissions', '0 / 22', 0), marked('actions', 'Értékelés', 'Értékelés')]
 ), names, 'hu')), [['33', 20, 22, 5, `${url}33&action=grading`, 'unknown', ''], ['34', 0, 22, 0, `${url}34&action=grading`, 'unknown', '']]);
+
+// 5.0 marks neither a state nor a number for whoever may only look.
+assert.deepEqual(fromPage(course, page([linkCell(35, 'Nézni', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Nézni' }), marked('duedate', 'Holnap', 1500)]), names, 'hu'), []);
 
 // Where months are only numbers, Moodle's own text is shown instead of a guess.
 assert.deepEqual(['zh', 'ja'].map((l) => readDate('2027年3月5日 星期五 23:59', l)), [0, 0]);

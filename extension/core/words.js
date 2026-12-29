@@ -163,6 +163,9 @@ BetterMoodleI18n.add({
   'és még {1} feladat': [['and {1} more assignment', 'and {1} more assignments'], ['und {1} weitere Aufgabe', 'und {1} weitere Aufgaben']],
   'rejtett': ['hidden', 'verborgen'],
   'Javítás': ['Grade', 'Bewerten'],
+  // For substitutes
+  'Leadott munkák': ['Submissions', 'Abgaben'],
+  'A Moodle itt nem mutatja a feladatokat, mert egyik csoportban sem vagy benne: {1}.': ['Moodle does not show the assignments here, because you are not in any group: {1}.', 'Moodle zeigt die Aufgaben hier nicht, weil du in keiner Gruppe bist: {1}.'],
   'Ennek a feladatnak nincs leírása.': ['This assignment has no description.', 'Diese Aufgabe hat keine Beschreibung.'],
   'A feladatok listáját most nem adja a Moodle.': ['Moodle is not giving the list of assignments right now.', 'Moodle gibt die Liste der Aufgaben gerade nicht heraus.'],
 

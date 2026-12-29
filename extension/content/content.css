@@ -4846,6 +4846,43 @@ html[data-mp-active="true"] #mp-dash-grading p {
   color: var(--mp-text-muted);
 }
 
+/* ==========================================================================
+   Substitutes: who grades but may not edit (section 8A in content.js)
+   ========================================================================== */
+/* Grading one answer of a quiz opens in a small window of its own, and closes after saving: the menu has no place there. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].pagelayout-popup :is(#mp-sidebar, #mp-mobile-topbar, #mp-trigger-host) {
+  display: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-nav].pagelayout-popup:not(.path-login) #page {
+  margin: 0 !important;
+  padding-top: 0 !important;
+}
+/* Its header finds no course on the page, only the first one of the menu. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].pagelayout-popup #mp-module-header :is(.mp-cover, .mp-back-link) {
+  display: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].pagelayout-popup #mp-module-header .mp-course-hero-title {
+  overflow-wrap: anywhere;
+}
+/* It is opened small, and on a phone it is smaller: only the table of the steps may be wider, and that scrolls. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-nav].pagelayout-popup:not(.path-login) #region-main-box {
+  min-width: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].pagelayout-popup :is(.que .history, .que .content, .que .comment) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].pagelayout-popup .que textarea {
+  max-width: 100%;
+}
+/* Moodle keeps a button for browsers without JavaScript, and hides it from the others. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #region-main .btn[hidden] {
+  display: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Less motion, when the settings or the system ask for it (BetterMoodleState.motionOf)
    -------------------------------------------------------------------------- */

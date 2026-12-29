@@ -669,7 +669,7 @@
   /** The switch and the blocks beside the bell, for whoever may edit the page. */
   function showTeacherTools() {
     const box = editSwitch();
-    const teaches = Boolean(box || document.querySelector(`${SETTINGS_TAB}, [data-grade-action="launch"]`)) || document.body.matches(GRADERS_PAGES);
+    const teaches = Boolean(box || document.querySelector(`${SETTINGS_TAB}, [data-grade-action="launch"]`) || onStaffPage()) || document.body.matches(GRADERS_PAGES);
     document.body.toggleAttribute('data-mp-teacher', teaches);
     const host = ensureTriggerHost();
     const edit = triggerRoot.getElementById('mp-top-edit');
@@ -829,8 +829,8 @@
     return null;
   }
 
-  // The links on a page are a poor list of courses, so they count only when Moodle answers without one. No answer is not that:
-  // in Firefox every request fails when its page is being left.
+  // The links on a page are a poor list of courses, so they count only when Moodle answers without one: a link to a course does
+  // not make it the user's. No answer is not that: in Firefox every request fails when its page is being left.
   let mayHarvest = false;
 
   async function fetchMoodleData() {
@@ -1336,7 +1336,7 @@
 
   /** A teacher can look at the course as a student sees it, and go back. The link is in Moodle's own menu, which is hidden, and only on pages of a course. */
   function switchRoleHtml() {
-    const link = document.querySelector('.usermenu a[href*="/course/switchrole.php?"]');
+    const link = document.querySelector('.usermenu a[href*="/course/switchrole.php?"]:not([href*="lang="])'); // the languages lead to the same page
     if (!link) return '';
     const back = new URL(link.href).searchParams.get('switchrole') === '0';
     return `<a href="${escapeAttr(link.href)}" class="mp-nav-link" id="mp-sb-role">${svgIcon('users', 16)}<span>${back ? tr('Vissza a szerepembe') : tr('Szerepváltás')}</span></a>`;
@@ -2516,6 +2516,7 @@
     const noteEl = document.getElementById('mp-tasks-note');
     noteEl.textContent = note;
     noteEl.hidden = !note;
+    showClosedCourses();
 
     list.innerHTML = BetterMoodleTasks.parts(shown, now).map((part) => `
       <section class="mp-tasks-part" data-part="${part.key}">
@@ -2757,6 +2758,7 @@
         tasks.all = saved.all;
         tasks.at = saved.at || 0;
         tasks.failed = saved.failed || [];
+        tasks.closed = saved.closed || [];
       }
     } catch (_) {}
   }
@@ -2779,7 +2781,7 @@
     const got = await fetchTasks((state.cachedCourses || []).map((c) => ({ id: c.id, title: c.title })), true).catch(() => undefined);
     if (got === null) sessionStorage.setItem('bm_one_by_one', '1'); // an older Moodle; it need not be asked again in this tab
     if (!got || got.failed.length || tasks.fresh || tasks.running) return;
-    Object.assign(tasks, { all: got.found, failed: [], fresh: true, at: Date.now() });
+    Object.assign(tasks, { all: got.found, failed: [], closed: got.closed, fresh: true, at: Date.now() });
     sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: tasks.at, all: tasks.all, failed: [] }));
     renderSidebarCourses();
     markShelf();
@@ -2794,12 +2796,13 @@
     try {
       await coursesLoaded;
       const courses = (state.cachedCourses || []).map((c) => ({ id: c.id, title: c.title }));
-      const { found, failed } = await fetchTasks(courses);
+      const { found, failed, closed } = await fetchTasks(courses);
       tasks.failed = failed;
+      tasks.closed = closed;
       // What failed now may have worked a moment ago.
       const missing = new Set(failed);
       tasks.all = [...found, ...(tasks.all || []).filter((t) => missing.has(t.courseName))];
-      if (found.length > 0 || failed.length === 0) sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: Date.now(), all: tasks.all, failed }));
+      if (found.length > 0 || failed.length === 0) sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: Date.now(), all: tasks.all, failed, closed }));
     } catch (_) {
       tasks.failed = [tr('a feladatok listája')];
       tasks.lost = Date.now();
@@ -2836,6 +2839,7 @@
     const lang = document.documentElement.lang || 'en';
     const found = [];
     const failed = [];
+    const closed = [];
     // English too: a course can have a language of its own. It goes first, because Moodle stops at a
     // language it does not have, and <html lang> is not always the name Moodle gives the language.
     const strings = await askMoodle(['en', getMoodleLanguage() || lang.replace('-', '_')].map((l) => ['core_get_strings', {
@@ -2850,7 +2854,10 @@
       for (const answer of answers) {
         const course = waiting.shift();
         if (answer.error) failed.push(course.title);
-        else found.push(...BetterMoodleTasks.fromOverview(course, answer.data, names, htmlToText));
+        else {
+          found.push(...BetterMoodleTasks.fromOverview(course, answer.data, names, htmlToText));
+          closed.push(...BetterMoodleTasks.closedIn(course, answer.data, htmlToText));
+        }
       }
     }
 
@@ -2868,7 +2875,7 @@
         failed.push(course.title);
       }
     }), 4);
-    return { found, failed };
+    return { found, failed, closed };
   }
 
   // --------------------------------------------------------------------------
@@ -3347,12 +3354,13 @@
         `).join('')}
         <a href="${escapeAttr(actionUrl)}" class="mp-btn" data-mp-hand-in>${svgIcon(grades ? 'check' : 'upload', 13)}<span>${grades ? tr('Javítás') : tr('Beadás')}</span></a>
       `;
+      limitAssignmentButton(doc, actionsBar, actionsBar.lastElementChild, href);
       const handIn = !grades && BetterMoodleStudent.handInOf(doc);
       if (handIn) BetterMoodleStudent.showHandIn(actionsBar, handIn, href);
       if (grades) {
         gradingOfCourse().then((all) => {
           const grading = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
-          if (!grading) return;
+          if (!grading || !takesWorks(doc)) return;
           const waits = BetterMoodleTasks.toGrade(grading);
           actionsBar.insertAdjacentHTML('beforeend', `<span class="mp-grading-note tabular">${escapeHtml(BetterMoodleTasks.handedIn(grading))}${waits ? `, <b>${escapeHtml(waits)}</b>` : ''}</span>`);
         });
@@ -3381,6 +3389,65 @@
         mainLink.rel = 'noopener noreferrer';
       }
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // 8A. Substitutes: who grades and looks after a course but may not edit it, and who may do only a part of that
+  // --------------------------------------------------------------------------
+  /**
+   * Somebody who may not edit has no switch and no settings among the tabs. The reports, the log, the works, the
+   * results of a quiz and the permissions are there for them, and never for a student.
+   */
+  const STAFF_TAB = '.secondary-navigation :is(a[href*="/report/view.php?"], a[href*="/report/log/index.php?"], a[href*="action=grading"], a[href*="/mod/quiz/report.php?"], a[href*="/admin/roles/permissions.php?"])';
+  /** Grading one answer of a quiz, and one step of its history: small windows without tabs. Only the staff finds a link to them. */
+  const onStaffPage = () => Boolean(document.querySelector(STAFF_TAB)) || document.body.matches('#page-mod-quiz-comment, #page-mod-quiz-reviewquestion');
+
+  /**
+   * The page of an assignment has a list of numbers for whoever sees the works. Where nothing can be handed in (an oral
+   * exam, being there) the number of people is the only one in it.
+   */
+  function takesWorks(doc) {
+    const numbers = [...doc.querySelectorAll('.gradingsummary td')].filter((td) => /^\d+$/.test(td.textContent.trim()));
+    return numbers.length !== 1;
+  }
+
+  let closedHere = null;
+  /** Why Moodle shows nothing of an assignment, by its number: in separate groups it is closed to those who are in none. */
+  function closedOfCourse() {
+    closedHere ??= fetchTasks([{ id: getCurrentCourseId(), title: '' }], true)
+      .then((got) => new Map((got?.closed || []).map((t) => [t.id, t.reason])))
+      .catch(() => new Map());
+    return closedHere;
+  }
+
+  /**
+   * The button of an assignment promises only what its page allows. Who sees the works without grading them can open the
+   * list; who can neither see them nor hand one in gets Moodle's reason in place of the button.
+   */
+  function limitAssignmentButton(doc, actionsBar, button, href) {
+    if (isGraded(doc)) {
+      if (doc.querySelector('a[href*="action=grader"]')) return;
+      button.innerHTML = `${svgIcon('file', 13)}<span>${tr('Leadott munkák')}</span>`;
+      return;
+    }
+    // Only for the staff: a student's button stays, whatever the page of the assignment looks like. The page of one section has no tabs, that of the assignment has.
+    if (!(onStaffPage() || doc.querySelector(STAFF_TAB)) || doc.querySelector('.submissionstatustable, a[href*="action=editsubmission"], [name="action"][value="editsubmission"]')) return;
+    button.remove();
+    closedOfCourse().then((all) => {
+      const reason = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
+      if (reason) actionsBar.insertAdjacentHTML('beforeend', `<span class="mp-grading-note">${escapeHtml(reason)}</span>`);
+    });
+  }
+
+  /** Feladatok also says which courses it can tell nothing about, and why. */
+  function showClosedCourses() {
+    const spot = document.getElementById('mp-tasks-closed') || document.createElement('p');
+    spot.id = 'mp-tasks-closed';
+    spot.className = 'mp-cal-empty-note';
+    const courses = new Map((tasks.closed || []).map((t) => [t.courseId, courseName(t.courseId, t.courseName)]));
+    spot.textContent = courses.size ? tr('A Moodle itt nem mutatja a feladatokat, mert egyik csoportban sem vagy benne: {1}.', [...courses.values()].join(', ')) : '';
+    spot.hidden = courses.size === 0;
+    document.getElementById('mp-tasks-note')?.after(spot);
   }
 
   // --------------------------------------------------------------------------
@@ -4349,7 +4416,7 @@
       }
       if (state.overhaulMode) BetterMoodleStudent.dressNewEditors();
       syncTopRightTriggerPosition();
-      if ((state.cachedCourses || []).length < 4) {
+      if (mayHarvest && (state.cachedCourses || []).length < 4) {
         const result = harvestDomCourses(state.cachedCourses || []);
         if (result.added > 0) {
           saveState({ cachedCourses: result.courses });

@@ -132,6 +132,14 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - An event that says when something opens is not shown as overdue once it has opened (`isDeadline()`).
 - `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody.
 
+## Substitutes
+
+- Who grades but may not edit has no edit switch and no settings among the tabs. `onStaffPage()` (section 8A of `content.js`) looks for the tabs that they do have and a student never has: reports, the log, the works, the results of a quiz, the permissions. So `body[data-mp-teacher]` means "looks after this course", not "may edit it". For editing, ask `editSwitch()`.
+- Rights can be given and taken one by one, in one course or one activity. So a button follows what the assignment's own page offers: a link to the grader (`action=grader`) means **Javítás**, only the list of works (`action=grading`) means **Leadott munkák**, and nothing at all means no button (`limitAssignmentButton()`). A student's **Beadás** is never taken away by this: it asks for the staff's tabs first, on the page itself or on the assignment's, because the page of one section has no tabs.
+- In Moodle's overview, `submissions` is there for whoever may grade and `submissionstatus` for whoever may hand in. An assignment with neither is nobody's to-do and is left out. One with `haserror` is closed to the user, who is in no group while the groups are separate: `closedIn()` keeps it, with Moodle's reason, for the line above the list in Feladatok.
+- The numbers are Moodle's own. With separate groups they are of one's own group. With visible groups they are of the whole course, while the list of works opens on one's own group, so it can hold fewer.
+- Small windows (`body.pagelayout-popup`) have no menu and no buttons on top.
+
 ## Languages
 
 - The texts in the code are Hungarian, and the Hungarian text is the key: `tr('{1} fájl letöltve', n)`. An entry is `[English, German]`, and each of them is one text or `[for one, for more]`. A text without a translation stays Hungarian, and `scripts/test-i18n.mjs` fails.
