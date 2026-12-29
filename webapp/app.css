@@ -336,6 +336,7 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
   border-radius: var(--radius);
   padding: 10px 12px;
 }
+.note.is-trouble { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 /* The band runs to both edges of the window; its content stays in the column. */
 .hello {
@@ -440,7 +441,8 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
 a.row:hover,
 summary.row:hover { background: var(--bg-elevated); }
 a.row:active { background: var(--bg-hover); }
-.row.is-locked { opacity: 0.55; }
+.row.is-locked :is(.row-icon, .row-title) { opacity: 0.55; }
+.row.is-locked .row-meta { white-space: normal; } /* what opens it */
 
 .row-icon {
   display: grid;
@@ -538,6 +540,7 @@ details > summary::-webkit-details-marker { display: none; }
 .section-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .section > .list { border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; }
 .section-summary { padding: 0 12px 10px; color: var(--text-secondary); }
+.section-summary.is-locked { font-size: 13.5px; }
 /* A section inside a section. */
 .list > .section { border: 0; border-radius: 0; }
 .list > * + .section { border-top: 1px solid var(--border-subtle); }

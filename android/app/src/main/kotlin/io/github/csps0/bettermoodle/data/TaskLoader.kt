@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.util.Collections
 
 /**
  * Every assignment of every course with the user's own state. Moodle lists the assignments in one
@@ -22,6 +23,9 @@ import kotlinx.coroutines.withContext
  *
  * Whoever grades gets numbers in place of a state. Moodle 5.1 has them for a whole course at once, and those are the right
  * ones: an older one counts a person in two groups twice, no groups that hand in together, and also for those who only look.
+ *
+ * What Moodle refuses to tell stands, and is not asked for again for hours. After any other trouble the older answers stay,
+ * what has none is unknown and not nothing, and the caller gets the error once everything else is there.
  */
 class TaskLoader(private val repo: Repo, private val session: Session) {
     private val overviews = session.has(Queries.OVERVIEW)
@@ -36,12 +40,19 @@ class TaskLoader(private val repo: Repo, private val session: Session) {
     fun inMemory(a: Assignment): Submission? = state(a) { repo.inMemory(it) }
     suspend fun saved(a: Assignment): Submission? = withContext(Dispatchers.Default) { state(a) { repo.saved(it) } }
 
-    suspend fun load(a: Assignment, force: Boolean): Submission? = withContext(Dispatchers.Default) {
+    /** Calls [show] with what Moodle tells about one assignment, and then throws what went wrong. */
+    suspend fun load(a: Assignment, force: Boolean, show: (Submission?) -> Unit): Unit = withContext(Dispatchers.Default) {
         // Whoever grades may be coming back from the website, where the numbers have just changed.
-        val age = if (force || saved(a)?.grading != null) 0 else MINUTE
-        ask(a, age)
-        if (overviews && inMemory(a)?.simple == false) askOverview(a.courseId, listOf(a), age)
-        inMemory(a)
+        val age = ages(force || saved(a)?.grading != null)
+        var failure: MoodleException? = null
+        try {
+            ask(a, age(MINUTE))
+            if (overviews && first(a) { repo.inMemory(it) }?.simple == false && !askOverview(a.courseId, age(MINUTE), force)) askNumbers(a, age(MINUTE))
+        } catch (e: MoodleException) {
+            failure = e
+        }
+        inMemory(a).let { withContext(Dispatchers.Main) { show(it) } }
+        failure?.let { throw it }
     }
 
     /**
@@ -51,52 +62,64 @@ class TaskLoader(private val repo: Repo, private val session: Session) {
      */
     suspend fun load(force: Boolean, toGrade: Boolean = false, show: (List<Task>) -> Unit): Unit = withContext(Dispatchers.Default) {
         val list = Queries.allAssignments()
-        fun mayGrade(t: Task) = if (t.submission == null) !repo.everyTaskAsked else !t.submission.simple
+        fun refused(a: Assignment) = repo.refused(Queries.submission(a.id), SETTLED)
+        fun mayGrade(t: Task) = if (t.submission == null) !refused(t.assignment) else !t.submission.simple
         repo.saved(list)?.let { saved ->
             val tasks = Parse.assignments(saved.data).map { a -> Task(a, state(a) { repo.saved(it) }) }
             if (whole(tasks)) withContext(Dispatchers.Main) { show(tasks) }
             // Somebody can start to teach at any time, so the list itself is not good for ever.
             if (toGrade && !force && System.currentTimeMillis() - saved.time < SETTLED && tasks.none(::mayGrade)) return@withContext
         }
-        val fresh = repo.get(list, if (force) 0 else MINUTE)
+        val age = ages(force)
+        val fresh = repo.get(list, age(MINUTE))
         val lines = Semaphore(5)
         val now = Format.now()
+        fun good(t: Task) = age(goodFor(t, now))
         var failure: MoodleException? = null
         suspend fun <T> all(things: Collection<T>, ask: suspend (T) -> Unit) = coroutineScope {
             things.map { thing ->
                 async {
                     lines.withPermit {
                         try {
-                            if (failure == null) ask(thing)
+                            // Without a connection the rest would only wait for the same failure.
+                            if (failure?.network != true) ask(thing)
                         } catch (e: MoodleException) {
                             if (e.auth) throw e
-                            // Without a connection the rest would only wait for the same failure.
-                            if (e.network) failure = e
+                            if (!e.refused && failure?.network != true) failure = e
                         }
                     }
                 }
             }.awaitAll()
         }
         all(Parse.assignments(fresh.data)) { a ->
-            val saved = state(a) { repo.saved(it) }
+            val first = first(a) { repo.saved(it) }
             when {
-                toGrade && saved?.simple == true -> Unit
-                force -> ask(a, 0)
-                saved == null -> ask(a, MINUTE)
+                first == null && !force && refused(a) -> Unit
+                toGrade && first?.simple == true -> Unit
                 // Its numbers come with those of the course.
-                overviews && !saved.simple -> ask(a, SETTLED)
-                else -> ask(a, goodFor(Task(a, saved), now))
+                overviews && first?.simple == false && (toGrade || !force) -> ask(a, SETTLED)
+                else -> ask(a, good(Task(a, state(a) { repo.saved(it) })))
             }
         }
-        if (overviews) all(tasks(fresh).filter { it.submission?.simple == false }.groupBy { it.assignment.courseId }.entries) { (course, tasks) ->
-            // A new assignment is not among those of an old answer.
-            val known = repo.saved(Queries.overview(course))?.data
-            val whole = known != null && tasks.all { Parse.inOverview(known, it.assignment.cmid) != null }
-            askOverview(course, tasks.map { it.assignment }, if (force) 0 else if (whole) tasks.minOf { goodFor(it, now) } else MINUTE)
+        if (overviews) {
+            val alone = Collections.synchronizedList(mutableListOf<Task>())
+            all(tasks(fresh).filter { t -> first(t.assignment) { repo.inMemory(it) }?.simple == false }.groupBy { it.assignment.courseId }.entries) { (course, tasks) ->
+                // A new assignment is not among those of an old answer.
+                val known = repo.saved(Queries.overview(course))?.data
+                val whole = known != null && tasks.all { Parse.inOverview(known, it.assignment.cmid) != null }
+                if (!askOverview(course, if (whole) tasks.minOf(::good) else age(MINUTE), force)) alone += tasks
+            }
+            all(alone) { askNumbers(it.assignment, good(it)) }
         }
-        if (failure == null) repo.everyTaskAsked = true
+        if (failure?.network != true) repo.everyTaskAsked = true
         tasks(fresh).let { withContext(Dispatchers.Main) { show(it) } }
         failure?.let { throw it }
+    }
+
+    /** How old an answer may be. When all have to be fresh, those of this very look are: nothing is asked twice. */
+    private fun ages(fresh: Boolean): (Long) -> Long {
+        val began = System.currentTimeMillis()
+        return { age -> if (fresh) System.currentTimeMillis() - began else age }
     }
 
     private suspend fun ask(a: Assignment, age: Long) {
@@ -104,40 +127,59 @@ class TaskLoader(private val repo: Repo, private val session: Session) {
         if (!overviews && first.empty) askGroups(a, age)
     }
 
-    private suspend fun askOverview(course: Long, assignments: List<Assignment>, age: Long) {
-        if (unlessRefused { repo.get(Queries.overview(course), age) } != null) return
-        for (a in assignments) if (unlessRefused { Parse.submission(repo.get(Queries.submission(a.id), age).data, a.team) }?.empty == true) askGroups(a, age)
+    /** The numbers of a whole course. False where Moodle does not want to tell them: then each assignment is asked about, as before 5.1. */
+    private suspend fun askOverview(course: Long, age: Long, force: Boolean): Boolean {
+        val query = Queries.overview(course)
+        if (!force && repo.refused(query, SETTLED)) return false
+        if (unlessRefused { repo.get(query, age) } != null) return true
+        repo.forget(query)
+        return false
+    }
+
+    private suspend fun askNumbers(a: Assignment, age: Long) {
+        if (Parse.submission(repo.get(Queries.submission(a.id), age).data, a.team).empty) askGroups(a, age)
     }
 
     private suspend fun askGroups(a: Assignment, age: Long) {
-        if (!session.has("core_group_get_activity_allowed_groups")) return
-        val groups = unlessRefused { repo.get(Queries.groups(a.cmid), if (age == 0L) 0 else SETTLED) }?.let { Parse.groups(it.data) }.orEmpty()
+        if (!session.has(Queries.GROUPS)) return
+        val groups = unlessRefused { repo.get(Queries.groups(a.cmid), if (age < MINUTE) age else SETTLED) }?.let { Parse.groups(it.data) }.orEmpty()
         for (group in groups) unlessRefused { repo.get(Queries.submission(a.id, group), age) }
     }
 
-    /** Null when Moodle does not want to tell: what it told already stands. */
+    /** Null when Moodle does not want to tell. */
     private suspend fun <T> unlessRefused(ask: suspend () -> T): T? = try {
         ask()
     } catch (e: MoodleException) {
-        if (e.auth || e.network) throw e else null
+        if (e.refused) null else throw e
     }
 
     private fun tasks(list: Repo.Entry) = Parse.assignments(list.data).map { Task(it, inMemory(it)) }
 
+    /** What Moodle says about the user's own part. For those who grade it is nothing, or the numbers of an older Moodle. */
+    private inline fun first(a: Assignment, answer: (Query) -> Repo.Entry?) = answer(Queries.submission(a.id))?.let { Parse.submission(it.data, a.team) }
+
     /**
-     * What the answers at hand say. Without the course's overview: where groups are separate, whoever may see only their own
-     * is told nothing until Moodle is asked about one of them, so those answers are added up.
+     * What the answers at hand say, or null when one is missing. Without the course's overview: where groups are separate, whoever
+     * may see only their own is told nothing until Moodle is asked about one of them, so those answers are added up.
      */
     private inline fun state(a: Assignment, answer: (Query) -> Repo.Entry?): Submission? {
-        val first = answer(Queries.submission(a.id))?.let { Parse.submission(it.data, a.team) } ?: return null
+        val first = first(a, answer) ?: return null
         if (first.simple) return first
-        val overview = if (overviews) answer(Queries.overview(a.courseId))?.let { Parse.inOverview(it.data, a.cmid) } else null
-        if (overview != null) return first.copy(grading = Parse.grading(overview)?.let { if (it.total > 0) it else it.copy(total = first.grading?.total ?: 0) })
-        val groups = if (first.empty) answer(Queries.groups(a.cmid))?.let { Parse.groups(it.data) }.orEmpty() else emptyList()
-        val grading = first.grading ?: groups.mapNotNull { group -> answer(Queries.submission(a.id, group))?.let { Parse.submission(it.data, a.team).grading } }.reduceOrNull { x, y -> x + y }
+        val overview = if (overviews) answer(Queries.overview(a.courseId)) else null
+        val row = overview?.let { Parse.inOverview(it.data, a.cmid) }
+        if (row != null) return first.copy(grading = Parse.grading(row)?.let { if (it.total > 0) it else it.copy(total = first.grading?.total ?: 0) })
+        if (first.empty && overview != null) return first
+        val grading = if (!first.empty) first.grading else {
+            val groups = answer(Queries.groups(a.cmid)) ?: return first.takeIf { silent(Queries.overview(a.courseId)) && silent(Queries.groups(a.cmid)) }
+            Parse.groups(groups.data).map { Queries.submission(a.id, it) }.filter { !repo.refused(it) }
+                .mapNotNull { Parse.submission((answer(it) ?: return null).data, a.team).grading }.reduceOrNull { x, y -> x + y }
+        }
         // Without a grade to give, nothing waits for one. Moodle counts it all the same.
         return first.copy(grading = if (a.graded) grading else grading?.copy(waiting = 0))
     }
+
+    /** Asking would bring nothing: the site does not offer it, or Moodle refused it. */
+    private fun silent(query: Query) = !session.has(query.function) || repo.refused(query)
 
     private companion object {
         const val MINUTE = 60_000L
@@ -150,7 +192,7 @@ class TaskLoader(private val repo: Repo, private val session: Session) {
 
         /** How long an answer can be used without asking again. */
         fun goodFor(t: Task, now: Long) = when {
-            t.work.open || t.waiting > 0 -> MINUTE
+            t.submission == null || t.work.open || t.waiting > 0 -> MINUTE
             // The class can hand in at any time, also late.
             t.work == Work.Grading && (t.due == 0L || t.due > now - 14 * 86400) -> 10 * MINUTE
             // Finished work hardly changes, and there can be a year of it.

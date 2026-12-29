@@ -53,25 +53,59 @@ assert.ok(!(await failure('something')).auth);
 delete answers.core_webservice_get_site_info;
 assert.ok((await failure('something')).auth);
 
-// What was asked is not asked again for a few minutes. Then it is, and only without a connection does the old answer have to do.
+// Moodle's own "no" stands. Trouble on the way does not, and neither does a "not now" of Moodle.
+answers.core_webservice_get_site_info = {};
+answers.busy = refusal('sitemaintenance');
+answers.broken = refusal('dmlreadexception');
+answers.closed = refusal('nopermissions');
+answers.first = refusal('sitepolicynotagreed');
+assert.deepEqual(await Promise.all(['something', 'closed', 'busy', 'broken', 'first'].map(async (name) => (await failure(name)).refused)), [true, true, false, false, false]);
+const works200 = globalThis.fetch;
+const troubles = { network: async () => { throw new TypeError('offline'); }, http503: async () => ({ ok: false, status: 503 }), invalidresponse: async () => ({ ok: true, text: async () => '<html>' }) };
+for (const [code, answer] of Object.entries(troubles)) {
+  globalThis.fetch = answer;
+  const err = await failure('something');
+  assert.deepEqual([err.errorcode, err.refused, err.network], [code, false, code === 'network']);
+}
+globalThis.fetch = works200;
+
+// What was asked is not asked again for a few minutes. Then it is, and the old answer only has to do while there is trouble: it says so.
 const realNow = Date.now;
 let clock = realNow();
 Date.now = () => clock;
-const memory = createMemory();
+const olds = [];
+const memory = createMemory((err) => olds.push(err.message));
 let times = 0;
-const ask = (answer) => memory.ask('courses', async () => { times++; if (answer instanceof Error) throw answer; return answer; });
+const ask = (answer, must) => memory.ask('courses', async () => { times++; if (answer instanceof Error) throw answer; return answer; }, must);
 assert.deepEqual([await ask(1), await ask(2), times], [1, 1, 1]);
 clock += 6 * 60000;
 assert.deepEqual([await ask(3), times], [3, 2]);
 clock += 6 * 60000;
 const offline = Object.assign(new Error('no connection'), { network: true });
-assert.deepEqual([await ask(offline), await ask(4), times], [3, 4, 4]);
+assert.deepEqual([await ask(offline), await ask(new Error('busy')), await ask(4), times], [3, 3, 4, 5]);
+assert.deepEqual(olds.splice(0), ['no connection', 'busy']);
 clock += 6 * 60000;
-await assert.rejects(ask(new Error('refused')), /refused/);
-assert.equal(await ask(5), 5);
-memory.drop('courses');
-await assert.rejects(ask(offline), /no connection/);
-assert.equal(memory.has('courses'), false);
+for (const kind of ['refused', 'auth', 'onSite']) await assert.rejects(ask(Object.assign(new Error(kind), { [kind]: true })), new RegExp(kind));
+assert.deepEqual([await ask(5), olds.length], [5, 0]);
+// Asking for everything again loses nothing without a connection.
+memory.expire();
+assert.deepEqual([await ask(offline), olds.splice(0).length, await ask(6), await ask(7)], [5, 1, 6, 6]);
+memory.expire('people');
+assert.equal(await ask(8), 6);
+memory.expire('courses');
+assert.equal(await ask(9), 9);
+// Where only a fresh answer will do, an old one is no help, and it is not lost either.
+await assert.rejects(ask(offline, true), /no connection/);
+assert.deepEqual([await ask(10), await ask(11, true), olds.length], [9, 11, 0]);
+await assert.rejects(createMemory().ask('courses', async () => { throw offline; }), /no connection/);
+// What is not in an answer from memory can be new: it is asked again, once.
+const look = (answer, wanted) => { times = 0; return memory.look('courses', async () => { times++; if (answer instanceof Error) throw answer; return answer; }, (known) => known === wanted && `found ${known}`); };
+assert.deepEqual([await look(12, 11), times], ['found 11', 0]);
+assert.deepEqual([await look(12, 12), times], ['found 12', 1]);
+assert.deepEqual([await look(12, 13), times], [false, 1]);
+await assert.rejects(look(offline, 13), /no connection/);
+memory.expire();
+assert.deepEqual([await look(offline, 12), olds.splice(0).length], ['found 12', 1]);
 Date.now = realNow;
 
 // What opens or begins is not late afterwards. "… is due" and half a sentence about a lesson are not names.
@@ -79,12 +113,12 @@ assert.deepEqual([['open', 100], ['openattempts', 100], ['meeting_start', 100], 
 const named = (eventtype) => eventName({ eventtype, activityname: 'Óra', name: 'Óra is scheduled for' });
 assert.deepEqual(['due', 'close', 'meeting_start', '', undefined, 'gradingdue', 'open'].map(named), ['Óra', 'Óra', 'Óra', 'Óra', 'Óra', 'Óra is scheduled for', 'Óra is scheduled for']);
 
-// A section inside a section comes at the end of the course and belongs to a row. A locked one has only the row, with the reason.
+// A section inside a section comes at the end of the course and belongs to a row. Of a locked one Moodle sends only the description.
 const row = (instance, uservisible = true) => ({ id: 10 + instance, modname: 'subsection', instance, uservisible });
 const inner = (itemid) => ({ name: `inside ${itemid}`, component: 'mod_subsection', itemid, modules: [{ id: 90 + itemid, modname: 'page' }] });
-const placed = sectionsOf([{ name: 'first', component: null, modules: [{ id: 1, modname: 'page', instance: 1 }, row(1), row(2, false)] }, { name: 'second', modules: [] }, inner(1), inner(3)]);
+const placed = sectionsOf([{ name: 'first', component: null, modules: [{ id: 1, modname: 'page', instance: 1 }, row(1), row(2, false)] }, { name: 'second', modules: [] }, inner(1), { ...inner(2), modules: [], uservisible: false, summary: 'Next week.' }, inner(3)]);
 assert.deepEqual(placed.map((s) => s.name), ['first', 'second', 'inside 3']);
-assert.deepEqual(placed[0].modules.map((m) => m.section?.name), [undefined, 'inside 1', undefined]);
+assert.deepEqual(placed[0].modules.map((m) => m.section?.name), [undefined, 'inside 1', 'inside 2']);
 
 // Works to grade. The numbers of the course's overview win, and whoever may only look gets none.
 const OVERVIEW = 'core_courseformat_get_overview_information';
@@ -111,11 +145,12 @@ assert.deepEqual(await grade({ grade: -2 }, {}, [GROUPS]), { submitted: 6, total
 assert.equal(await grade({}, {}, []), null);
 answers[GROUPS] = refusal('nopermissions');
 assert.equal(await grade({}, {}, [GROUPS]), null);
-// Without a connection nothing is known, and that must not look like nothing to do.
-const reach = globalThis.fetch;
-globalThis.fetch = async () => { throw new TypeError('offline'); };
-await assert.rejects(grade({}, own), (err) => err.network);
-globalThis.fetch = reach;
+// After trouble nothing is known, and that must not look like nothing to do.
+for (const [code, answer] of Object.entries(troubles)) {
+  globalThis.fetch = answer;
+  await assert.rejects(grade({}, own), (err) => err.errorcode === code);
+}
+globalThis.fetch = works200;
 
 // Another Moodle has other courses under the same numbers. The first one's names and covers come back with it.
 const { courseName, useSite, renameCourse } = globalThis.BMLook;

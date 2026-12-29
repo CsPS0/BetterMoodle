@@ -175,7 +175,7 @@ fun rememberSubmission(session: Session, a: Assignment?): Loaded<Submission> {
         if (a == null) return@rememberLoaded
         if (self.data == null) self.data = loader.saved(a)
         self.refreshing = force
-        self.data = loader.load(a, force)
+        loader.load(a, force) { self.data = it }
     }
 }
 
@@ -234,13 +234,15 @@ fun LoadedList(
         modifier = modifier.fillMaxSize(),
     ) {
         val error = main.error
+        // What Moodle only refuses to tell for another part of the screen is no news: that part is not there.
+        val trouble = error ?: sources.firstNotNullOfOrNull { source -> source.error?.takeIf { !it.refused } }
         val nav = LocalNav.current
         val session = LocalApp.current.session
-        val toSite = if (error?.onSite == true && session != null) ({ nav.go(webRoute("${session.site}/my/", session.siteName)) }) else null // Moodle leads on to the right page
+        val toSite = if (trouble?.onSite == true && session != null) ({ nav.go(webRoute("${session.site}/my/", session.siteName)) }) else null // Moodle leads on to the right page
         Column {
             // Above the list, not in it: a list keeps its place when something is added at the top, out of sight.
-            if (main.data != null && error != null) {
-                val notice = @Composable { Notice(if (error.network) tr("Nincs kapcsolat. A legutóbb mentett adatokat látod.") else error.message.orEmpty(), toSite = toSite) }
+            if (main.data != null && trouble != null) {
+                val notice = @Composable { Notice(if (trouble.network) tr("Nincs kapcsolat. A legutóbb mentett adatokat látod.") else "${trouble.message.orEmpty()} ${tr("A legutóbb mentett adatokat látod.")}", toSite = toSite) }
                 if (band) OnShell { Box(Modifier.background(Bm.colors.canvas)) { notice() } } else notice()
             }
             // Room below the last item, so a message at the bottom of the screen never hides a button there.

@@ -15,8 +15,10 @@
   const { tr } = BetterMoodleI18n;
   const SERVICE = 'moodle_mobile_app';
 
+  const TROUBLE = /^(sitemaintenance|upgraderunning|dbconnectionfailed|dml.*)$/; // Moodle's own words for "not now"
+
   class MoodleError extends Error {
-    constructor(errorcode, message, { auth = false, network = false } = {}) {
+    constructor(errorcode, message, { auth = false, network = false, told = false } = {}) {
       super(message || errorcode || tr('Ismeretlen hiba'));
       this.name = 'MoodleError';
       this.errorcode = errorcode || '';
@@ -24,6 +26,8 @@
       this.network = network;
       // Until the user has done what the message says on Moodle's website, Moodle refuses everything with this.
       this.onSite = ['forcepasswordchangenotice', 'usernotfullysetup', 'sitepolicynotagreed'].includes(this.errorcode);
+      // Moodle itself said no to this one question, and would say it again. Everything else is trouble that passes.
+      this.refused = told && !auth && !this.onSite && !TROUBLE.test(this.errorcode);
     }
   }
 
@@ -103,7 +107,7 @@
     if (data.exception || data.error) {
       const code = data.errorcode || '';
       const raw = data.message || data.error || '';
-      return new MoodleError(code, messageFor(code, raw), { auth: code === 'invalidtoken' });
+      return new MoodleError(code, messageFor(code, raw), { auth: code === 'invalidtoken', told: true });
     }
     return null;
   }
@@ -232,26 +236,37 @@
   const FRESH = 5 * 60000;
   /**
    * Moodle's answers in memory, so that going back and forth asks nothing twice. The app can stay open for days: after
-   * a few minutes a question is asked again, and only when Moodle cannot be reached does the older answer have to do.
+   * a few minutes a question is asked again. When there is trouble, the older answer has to do.
+   * @param {(err: Error) => void} [onOld] is told about it, so that the page can say so
    */
-  function createMemory() {
+  function createMemory(onOld = () => {}) {
     const kept = new Map(); // question -> { at, answer }
     return {
-      has: (key) => kept.has(key),
-      drop: (key) => kept.delete(key),
-      ask(key, loader) {
+      /** Asks this question again next time, or every one. Without a connection the answers are still there. */
+      expire(key) {
+        for (const [one, answer] of kept) if (key === undefined || one === key) answer.at = 0;
+      },
+      /** `must`: only a fresh answer will do. */
+      ask(key, loader, must = false) {
         const old = kept.get(key);
-        if (old && Date.now() - old.at < FRESH) return old.answer;
+        if (old && !must && Date.now() - old.at < FRESH) return old.answer;
         const answer = loader().catch((err) => {
           if (kept.get(key)?.answer === answer) {
             if (old) kept.set(key, old);
             else kept.delete(key);
           }
-          if (old && err.network) return old.answer;
-          throw err;
+          if (!old || must || err.auth || err.onSite || err.refused) throw err;
+          onOld(err);
+          return old.answer;
         });
         kept.set(key, { at: Date.now(), answer });
         return answer;
+      },
+      /** What `find` looks for in an answer. What is new since that answer is found by asking again. */
+      async look(key, loader, find) {
+        const known = kept.has(key);
+        const found = find(await this.ask(key, loader));
+        return found || !known ? found : find(await this.ask(key, loader, true));
       }
     };
   }
@@ -294,9 +309,10 @@
   }
 
   /**
-   * How the class stands with an assignment, or null for whoever does not grade it. The overview of the course has the
-   * right numbers. An older Moodle has only those of the assignment's own answer: it counts a person in two groups twice,
-   * no groups that hand in together, and tells them also to whoever may only look.
+   * How the class stands with an assignment, or null for whoever does not grade it. When there is trouble it fails, for
+   * that is not the same as null. The overview of the course has the right numbers. An older Moodle has only those of the
+   * assignment's own answer: it counts a person in two groups twice, no groups that hand in together, and tells them also
+   * to whoever may only look.
    * @param {{ call: Function }} client
    * @param {(name: string) => boolean} has whether the site offers a function
    * @param {object} status the answer of mod_assign_get_submission_status
@@ -305,7 +321,7 @@
     const own = status.gradingsummary;
     if (status.lastattempt && !own) return null; // hands it in and does not grade it
     const unlessRefused = (answer) => answer.catch((err) => {
-      if (err.auth || err.network) throw err;
+      if (!err.refused) throw err;
       return null;
     });
     if (has(OVERVIEW)) {
@@ -329,10 +345,10 @@
 
   /**
    * The sections of a course. A section inside a section comes at the end of Moodle's answer, and where it belongs there is a row that
-   * leads nowhere: here the section hangs on that row. A locked one has only the row, which says what opens it.
+   * leads nowhere: here the section hangs on that row.
    */
   function sectionsOf(answer) {
-    const rows = new Map(answer.flatMap((s) => s.modules || []).filter((m) => m.modname === 'subsection' && m.uservisible !== false).map((m) => [m.instance, m]));
+    const rows = new Map(answer.flatMap((s) => s.modules || []).filter((m) => m.modname === 'subsection').map((m) => [m.instance, m]));
     return answer.filter((s) => {
       const row = s.component === 'mod_subsection' && rows.get(s.itemid);
       if (row) row.section = s;

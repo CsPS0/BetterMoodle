@@ -32,6 +32,7 @@ internal val words: Map<String, List<String>> = mapOf(
     "Nem érem el a Moodle-t" to listOf("Moodle cannot be reached", "Moodle ist nicht erreichbar"),
     "Ezt nem sikerült betölteni" to listOf("This could not be loaded", "Das ließ sich nicht laden"),
     "Nincs kapcsolat. A legutóbb mentett adatokat látod." to listOf("No connection. You are seeing what was saved last.", "Keine Verbindung. Du siehst die zuletzt gespeicherten Daten."),
+    "A legutóbb mentett adatokat látod." to listOf("You are seeing what was saved last.", "Du siehst die zuletzt gespeicherten Daten."),
     "Megnyitás képekkel és táblázatokkal" to listOf("Open with pictures and tables", "Mit Bildern und Tabellen öffnen"),
     "Beágyazott tartalom megnyitása" to listOf("Open embedded content", "Eingebetteten Inhalt öffnen"),
 

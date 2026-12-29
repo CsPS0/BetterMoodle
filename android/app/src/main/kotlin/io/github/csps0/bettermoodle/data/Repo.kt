@@ -1,11 +1,14 @@
 package io.github.csps0.bettermoodle.data
 
 import io.github.csps0.bettermoodle.core.MoodleApi
+import io.github.csps0.bettermoodle.core.MoodleException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -31,7 +34,10 @@ class Repo(private val api: MoodleApi, private val dir: File) {
 
     private val memory = ConcurrentHashMap<Query, Entry>()
 
-    /** Moodle was asked about every assignment since the app started: one without a state is one it does not tell about. */
+    /** What Moodle did not want to tell, and when. Kept only while the app runs: the user can get other rights. */
+    private val refusals = ConcurrentHashMap<Query, Long>()
+
+    /** Moodle was asked about every assignment since the app started: waiting for those without a state would bring nothing. */
     @Volatile var everyTaskAsked = false
 
     fun inMemory(query: Query): Entry? = memory[query]
@@ -46,15 +52,25 @@ class Repo(private val api: MoodleApi, private val dir: File) {
     suspend fun get(query: Query, maxAge: Long): Entry =
         saved(query)?.takeIf { System.currentTimeMillis() - it.time <= maxAge } ?: fetch(query)
 
+    /** Moodle refused this, not longer than [maxAge] milliseconds ago. */
+    fun refused(query: Query, maxAge: Long = Long.MAX_VALUE) = refusals[query]?.let { System.currentTimeMillis() - it <= maxAge } == true
+
     suspend fun fetch(query: Query): Entry {
-        val entry = Entry(api.call(query.function, query.params), System.currentTimeMillis())
+        val data = try {
+            api.call(query.function, query.params)
+        } catch (e: MoodleException) {
+            if (e.refused) refusals[query] = System.currentTimeMillis()
+            throw e
+        }
+        refusals.remove(query)
+        val entry = Entry(data, System.currentTimeMillis())
         memory[query] = entry
         withContext(Dispatchers.IO) {
             runCatching {
                 dir.mkdirs()
                 val tmp = File.createTempFile("answer", null, dir)
                 tmp.writeText(if (entry.data is String) JSONObject.quote(entry.data) else entry.data.toString())
-                tmp.renameTo(file(query))
+                Files.move(tmp.toPath(), file(query).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             }
         }
         return entry
@@ -63,6 +79,12 @@ class Repo(private val api: MoodleApi, private val dir: File) {
     /** Marks matching answers as old: they still show, but the next look fetches again. */
     fun expire(vararg functions: String) {
         memory.keys.filter { it.function in functions }.forEach { q -> memory.computeIfPresent(q) { _, e -> Entry(e.data, 0) } }
+    }
+
+    /** As if Moodle had never told it. */
+    suspend fun forget(query: Query) {
+        memory.remove(query)
+        withContext(Dispatchers.IO) { file(query).delete() }
     }
 
     private fun file(query: Query): File {

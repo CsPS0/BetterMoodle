@@ -191,9 +191,13 @@ private fun LazyListScope.section(courseId: Long, section: Section, open: Boolea
         if (Bm.original) Line(0)
         Spacer(Modifier.height(12.dp))
         CardRow(last = !summary && modules.isEmpty()) {
-            Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) tr("Becsukás") else tr("Kinyitás"), onClick = onToggle).padding(horizontal = Bm.inset, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(section.name.ifEmpty { tr("Szakasz") }, Modifier.weight(1f), style = Bm.type.titleMedium, color = Bm.colors.text)
-                Icon(if (open) Icons.Down else Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
+            val fold = if (section.locked) Modifier else Modifier.clickable(onClickLabel = if (open) tr("Becsukás") else tr("Kinyitás"), onClick = onToggle)
+            Row(Modifier.fillMaxWidth().then(fold).padding(horizontal = Bm.inset, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(section.name.ifEmpty { tr("Szakasz") }, style = Bm.type.titleMedium, color = Bm.colors.text)
+                    if (section.locked) Text(section.lockedReason.ifEmpty { tr("Jelenleg nem elérhető") }, Modifier.padding(top = 2.dp), style = Bm.type.bodySmall, color = Bm.colors.secondary)
+                }
+                Icon(if (section.locked) Icons.Lock else if (open) Icons.Down else Icons.Right, null, Modifier.size(18.dp), tint = Bm.colors.muted)
             }
         }
     }
@@ -214,16 +218,13 @@ private fun ModuleRow(courseId: Long, m: Module) {
         RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = Bm.inset, vertical = 10.dp))
         return
     }
-    if (m.isText) {
-        Text(m.name, Modifier.semantics { heading() }.padding(start = Bm.inset, end = Bm.inset, top = 14.dp, bottom = 10.dp), style = Bm.type.titleMedium, color = Bm.colors.text)
-        if (Html.toText(m.description).isNotEmpty() || Html.hasMedia(m.description)) RichText(m.description, m.name, Modifier.padding(start = Bm.inset, end = Bm.inset, bottom = 10.dp))
+    if (m.isText || m.locked) {
+        if (m.locked) ItemRow(m.name, subtitle = m.lockedReason.ifEmpty { tr("Jelenleg nem elérhető") }, icon = Icons.Lock, enabled = false)
+        else Text(m.name, Modifier.semantics { heading() }.padding(start = Bm.inset, end = Bm.inset, top = 14.dp, bottom = 10.dp), style = Bm.type.titleMedium, color = Bm.colors.text)
+        if (m.type == "subsection" && (Html.toText(m.description).isNotEmpty() || Html.hasMedia(m.description))) RichText(m.description, m.name, Modifier.padding(start = Bm.inset, end = Bm.inset, bottom = 10.dp))
         return
     }
     val dates = m.dates.map { (label, time) -> "${label.trimEnd(':')}: ${Format.dateTime(time)}" }
-    if (m.locked) {
-        ItemRow(m.name, subtitle = m.lockedReason.ifEmpty { tr("Jelenleg nem elérhető") }, icon = Icons.Lock, enabled = false)
-        return
-    }
     val file = m.files.singleOrNull()
     if (m.type == "resource" && file != null && !file.isPlayable) {
         FileRow(file, dates.joinToString("\n").ifEmpty { null }, title = m.name) { CompletionMark(m) }

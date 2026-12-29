@@ -379,6 +379,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         }
         Session.clear(prefs)
         session = null
+        courseNames = emptyMap()
         signInMessage = message
         going = null
         Watch.plan(context, settings, false)

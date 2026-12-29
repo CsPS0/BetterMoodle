@@ -44,6 +44,11 @@ BetterMoodleI18n.add({
   'A jelszavad csak a Moodle-oldalhoz kerül; az alkalmazás csak a kapott belépési kulcsot tárolja ezen az eszközön. ': ['Your password goes to your Moodle only; on this device the app keeps just the key it gets in return. ', 'Dein Passwort geht nur an dein Moodle; die App speichert auf diesem Gerät nur den Schlüssel, den sie dafür bekommt. '],
   'Ha az iskolád csak külső (például Microsoft vagy Google) bejelentkezést használ, ez a mód nem működik.': ['If your school only signs in through another service, such as Microsoft or Google, this does not work.', 'Wenn man sich an deiner Schule nur über einen anderen Dienst anmeldet, etwa Microsoft oder Google, funktioniert das hier nicht.'],
 
+  // ---- Trouble ---------------------------------------------------------------------------------
+  'Nincs kapcsolat. A legutóbb mentett adatokat látod.': ['No connection. You are seeing what was saved last.', 'Keine Verbindung. Du siehst die zuletzt gespeicherten Daten.'],
+  'A legutóbb mentett adatokat látod.': ['You are seeing what was saved last.', 'Du siehst die zuletzt gespeicherten Daten.'],
+  'A leadott munkák számát most nem sikerült lekérdezni.': ['How many works were handed in could not be looked up just now.', 'Die Zahl der abgegebenen Arbeiten ließ sich gerade nicht abfragen.'],
+
   // ---- Dashboard -------------------------------------------------------------------------------
   'Haladás: {1}%': ['Progress: {1}%', 'Fortschritt: {1} %'],
   'Szia, {1}!': ['Hi {1}!', 'Hallo {1}!'],

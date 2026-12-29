@@ -45,7 +45,7 @@ The install icon in the app's top bar opens the same help and stays there until 
 
 All of these endpoints send `Access-Control-Allow-Origin: *`, so the app calls the Moodle site straight from the browser, with no proxy. Moodle does not answer CORS preflight requests, so every call is a "simple" request: a `URLSearchParams` or `FormData` POST body and no custom headers. The token goes in the POST body. Only file downloads carry it in the URL, because `pluginfile.php` reads it from there.
 
-Answers stay in memory for five minutes (`createMemory()` in `js/api.js`). After that they are asked for again, and the old one is only used when Moodle cannot be reached. What is not found in an answer from memory, such as an assignment that is new since then, is looked for once more in a fresh one. Coming back to the start page after a while does the same as **Frissítés**.
+Answers stay in memory for five minutes (`createMemory()` in `js/api.js`). After that they are asked for again. When there is trouble, such as no connection, an HTTP error or maintenance, the old one has to do, and a line on the page says so, with a button that tries again. When Moodle itself refuses an answer, the old one is not used ([android.md](android.md#screens) has the difference). What is not found in an answer from memory, such as an assignment that is new since then, is looked for once more in a fresh one. **Frissítés** asks for everything again and keeps the old answers until the new ones are there. Coming back to the start page after a while does the same, and so does the return of the connection.
 
 ### Site address
 
@@ -53,7 +53,7 @@ The address field accepts a bare host (`moodle.iskola.hu`), the site root, or an
 
 ### Sign-in and sign-out
 
-- The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
+- The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away. What Moodle says about itself (its name, its version and the functions it offers) is asked for again whenever the app starts.
 - **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website. The other open tabs of the app follow: they belong to the same person.
 - Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
 - Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …). Three of them (`forcepasswordchangenotice`, `usernotfullysetup`, `sitepolicynotagreed`) stay until the user has done something on Moodle's website, so their message has a link there. The sign-in stays valid meanwhile.

@@ -44,7 +44,9 @@
   let session = store.get(SESSION_KEY);
   if (!session || !session.site || !session.token) session = null;
   let client = session ? createClient(session.site, session.token) : null;
-  let memo = createMemory(); // dropped on sign-out
+  let trouble = null; // why the page shows older answers than it should
+  const newMemory = () => createMemory((err) => (trouble = err));
+  let memo = newMemory(); // dropped on sign-out
   if (session) BMLook.useSite(session.site);
   let renderTicket = 0;
 
@@ -97,6 +99,7 @@
     upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M5 21h14'],
     install: ['M12 3v12', 'M7 10l5 5 5-5', 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2'],
     clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
+    lock: ['M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z', 'M8 11V7a4 4 0 0 1 8 0v4'],
     alert: ['M12 3l9.5 17h-19z', 'M12 10v4', 'M12 17h.01'],
     check: ['M5 12l5 5L20 7'],
     x: ['M6 6l12 12', 'M18 6L6 18'],
@@ -228,6 +231,7 @@
   }
 
   function loading(text = tr('Betöltés…')) {
+    trouble = null;
     fill(view, h('div', { class: 'state', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), text));
   }
 
@@ -241,10 +245,23 @@
     );
   }
 
+  const troubleNote = (text, retry) => h('div', { class: 'note is-trouble', role: 'status' },
+    h('span', null, text),
+    h('button', { class: 'btn', type: 'button', onclick: retry }, icon('refresh'), tr('Újra')));
+
+  /** On a page whose answers are older than they should be: what it shows can have changed since. */
+  function sayOld(retry) {
+    const note = troubleNote(trouble.network ? tr('Nincs kapcsolat. A legutóbb mentett adatokat látod.') : `${trouble.message} ${tr('A legutóbb mentett adatokat látod.')}`, retry);
+    const head = view.querySelector(':scope > :is(.hello, .course-head)');
+    if (head) head.after(note);
+    else view.prepend(note);
+  }
+
   // Runs a view; an invalid token sends the user back to login with a message.
   async function guard(ticket, fn, retry) {
     try {
       await fn();
+      if (trouble && ticket === renderTicket) sayOld(retry);
     } catch (err) {
       if (ticket !== renderTicket) return;
       if (err instanceof MoodleError && err.auth) {
@@ -257,14 +274,7 @@
   }
 
   const cached = (key, loader) => memo.ask(key, loader);
-  /** What `find` looks for in an answer. What is new since that answer is found by asking again. */
-  async function lookFor(key, loader, find) {
-    const known = memo.has(key);
-    const found = find(await cached(key, loader));
-    if (found || !known) return found;
-    memo.drop(key);
-    return find(await cached(key, loader));
-  }
+  const lookFor = (key, loader, find) => memo.look(key, loader, find);
 
   // ---------------------------------------------------------------- dialogs
   const dialog = document.getElementById('dialog');
@@ -294,7 +304,7 @@
     if (store.get(SESSION_KEY)?.token === session?.token) store.remove(SESSION_KEY); // or else another tab has signed in since
     session = null;
     client = null;
-    memo = createMemory();
+    memo = newMemory();
     unread = 0;
     // The next one to sit here must not find these under "Megjelenés".
     shownCourses = [];
@@ -440,21 +450,9 @@
         passInput.value = '';
         const c = createClient(site, token);
         const info = await c.call('core_webservice_get_site_info');
-        session = {
-          site,
-          token,
-          userid: info.userid,
-          sitename: toText(info.sitename),
-          fullname: toText(info.fullname),
-          firstname: toText(info.firstname),
-          version: String(info.version || ''),
-          release: String(info.release || ''),
-          uploadfiles: info.uploadfiles !== 0 && info.uploadfiles !== false,
-          downloadfiles: info.downloadfiles !== 0 && info.downloadfiles !== false,
-          functions: Array.isArray(info.functions) ? info.functions.map((f) => f.name) : null
-        };
+        session = { site, token, ...aboutSite(info) };
         client = c;
-        memo = createMemory();
+        memo = newMemory();
         BMLook.useSite(site);
         store.set(SESSION_KEY, session);
         store.set(LAST_SITE_KEY, site);
@@ -496,6 +494,27 @@
   }
 
   // ---------------------------------------------------------------- data
+  /** What Moodle says about itself and the user. */
+  const aboutSite = (info) => ({
+    userid: info.userid,
+    sitename: toText(info.sitename),
+    fullname: toText(info.fullname),
+    firstname: toText(info.firstname),
+    version: String(info.version || ''),
+    release: String(info.release || ''),
+    uploadfiles: info.uploadfiles !== 0 && info.uploadfiles !== false,
+    downloadfiles: info.downloadfiles !== 0 && info.downloadfiles !== false,
+    functions: Array.isArray(info.functions) ? info.functions.map((f) => f.name) : null
+  });
+  /** Moodle can have got newer since the sign-in, or allow more or less than it did. */
+  async function checkSite() {
+    const asked = client;
+    const info = await asked.call('core_webservice_get_site_info').catch(() => null); // the page meets the same trouble, and says so
+    if (!info || client !== asked) return;
+    Object.assign(session, aboutSite(info));
+    if (store.get(SESSION_KEY)?.token === session.token) store.set(SESSION_KEY, session);
+    renderActions();
+  }
   const hasFn = (name) => !session.functions || session.functions.includes(name);
   const versionAtLeast = (v) => Number(session.version || 0) >= v;
 
@@ -679,7 +698,7 @@
 
   // ---------------------------------------------------------------- dashboard
   let shownCourses = []; // { id, title }, the ones on the shelf
-  let start = null; // { ticket, at }: the page of the start screen, and when it was drawn
+  let start = null; // { ticket, at }: the page of the start screen, and when Moodle was asked for it
 
   /** Says once that some courses have the same picture. Another one can be chosen, or they stay so. */
   function sameCovers() {
@@ -710,7 +729,7 @@
   function showDashboard(afresh = false) {
     const ticket = ++renderTicket;
     if (afresh) {
-      memo = createMemory(); // also for what is inside the courses
+      memo.expire(); // also what is inside the courses
       countNotices();
     }
     setBar({ title: session.sitename || 'BetterMoodle' });
@@ -722,7 +741,7 @@
         getCourses()
       ]);
       if (ticket !== renderTicket) return;
-      start = { ticket, at: Date.now() };
+      start = { ticket, at: trouble ? 0 : Date.now() };
       const now = Math.floor(Date.now() / 1000);
       const events = asked && asked.filter((ev) => !isOver(ev, now));
       const list = Array.isArray(courses) ? courses.slice() : [];
@@ -899,7 +918,7 @@
       const title = course ? nameOf(course) : tr('Kurzus');
       setBar({ title, back: '#/' });
 
-      const visible = sectionsOf(sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
+      const visible = sectionsOf(sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary) || isLocked(s));
       fill(view, 
         courseHead(courseid, title, course && course.shortname ? toText(course.shortname) : '', course && (() => renameCourse(courseid, toText(course.fullname)))),
         visible.length
@@ -907,10 +926,14 @@
           : h('p', { class: 'empty' }, tr('Ez a kurzus üres.'))
       );
     }, () => {
-      memo.drop(`course:${courseid}`);
+      memo.expire(`course:${courseid}`);
       showCourse(courseid);
     });
   }
+
+  // A section or an activity that is still closed to the user. Moodle says what opens it, and of a section also what it is about.
+  const isLocked = (thing) => thing.uservisible === false;
+  const whyLocked = (thing) => toText(thing.availabilityinfo) || tr('Jelenleg nem elérhető');
 
   const shownIn = (section) => (section.modules || []).filter((m) => m.visible !== 0 || m.uservisible);
   const countIn = (section) => shownIn(section).reduce((n, m) => n + (m.section ? countIn(m.section) : m.modname === 'label' ? 0 : 1), 0);
@@ -918,12 +941,14 @@
   function sectionBlock(courseid, section, open) {
     const mods = shownIn(section);
     const summary = toText(section.summary);
-    return h('details', { class: 'section', open },
+    const locked = isLocked(section);
+    return h('details', { class: 'section', open: open || locked },
       h('summary', null,
         h('span', { class: 'section-name', title: toText(section.name) }, toText(section.name) || tr('Szakasz')),
-        h('span', { class: 'count num' }, String(countIn(section)))),
+        locked ? icon('lock', 'icon icon-dim') : h('span', { class: 'count num' }, String(countIn(section)))),
+      locked ? h('p', { class: 'section-summary is-locked' }, whyLocked(section)) : null,
       summary ? h('p', { class: 'section-summary text' }, summary) : null,
-      h('div', { class: 'list' }, mods.map((m) => moduleRow(courseid, m))));
+      mods.length || !locked ? h('div', { class: 'list' }, mods.map((m) => moduleRow(courseid, m))) : null);
   }
 
   function moduleRow(courseid, m) {
@@ -935,12 +960,12 @@
     }
     const files = (m.contents || []).filter((c) => c.type === 'file');
     const done = m.completiondata && (m.completiondata.state === 1 || m.completiondata.state === 2);
-    const locked = m.uservisible === false;
+    const locked = isLocked(m);
     const meta = [];
     if (Array.isArray(m.dates)) {
       for (const d of m.dates) meta.push(`${toText(d.label)} ${fullFmt.format(new Date(d.timestamp * 1000))}`);
     }
-    if (locked) meta.push(tr('Jelenleg nem elérhető'));
+    if (locked) meta.push(whyLocked(m));
     if (m.modname === 'resource' && files[0]) meta.push(fileSize(files[0].filesize));
 
     const head = [
@@ -1158,7 +1183,10 @@
       if (!found) throw new MoodleError('notfound', tr('A feladat nem található, vagy nincs hozzá hozzáférésed.'));
       const { course, a } = found;
       const status = await client.call('mod_assign_get_submission_status', { assignid: a.id });
-      const grading = await gradingOf(client, hasFn, courseid, a, status);
+      const grading = await gradingOf(client, hasFn, courseid, a, status).catch((err) => {
+        if (err.auth) throw err;
+        return undefined; // the rest of the page is there without them
+      });
       if (ticket !== renderTicket) return;
       const name = toText(a.name);
       setBar({ title: name, back });
@@ -1220,7 +1248,7 @@
       h('section', { class: 'card' }, meta),
       grading
         ? h('div', { class: 'actions' }, h('a', { class: 'btn', href: `${session.site}/mod/assign/view.php?id=${cmid}&action=grading`, target: '_blank', rel: 'noopener' }, icon('external'), tr('Leadott munkák')))
-        : null,
+        : grading === undefined ? troubleNote(tr('A leadott munkák számát most nem sikerült lekérdezni.'), () => showAssign(courseid, cmid)) : null,
       intro || introFiles.length
         ? h('section', { class: 'block' },
           h('h2', null, tr('Leírás')),
@@ -1241,7 +1269,7 @@
           feedbackFiles.length ? h('div', { class: 'files card' }, feedbackFiles.map(fileRow)) : null)
         : null,
       own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText })
-        : grading ? null : h('p', { class: 'note' }, tr('Itt nincs mit beadnod.'))
+        : grading === null ? h('p', { class: 'note' }, tr('Itt nincs mit beadnod.')) : null
     );
   }
 
@@ -1416,7 +1444,7 @@
           return;
         }
         announce(tr('A beadás mentve.'), 'success');
-        memo.drop('events'); // what is handed in is no deadline any more
+        memo.expire('events'); // what is handed in is no deadline any more
         showAssign(courseid, cmid);
       } catch (err) {
         if (err.auth) return signOut(err.message);
@@ -1474,11 +1502,13 @@
     history.replaceState(null, '', location.pathname + location.search);
     location.reload();
   });
-  // Whoever comes back after a while must not see the deadlines of yesterday.
-  document.addEventListener('visibilitychange', () => {
+  // Whoever comes back after a while must not see the deadlines of yesterday. They are also asked for as soon as there is a connection again.
+  function lookAgain() {
     const waits = document.visibilityState === 'visible' && start?.ticket === renderTicket && Date.now() - start.at > FRESH;
     if (waits && !dialog.open && !view.querySelector('.search')?.value) route();
-  });
+  }
+  document.addEventListener('visibilitychange', lookAgain);
+  window.addEventListener('online', lookAgain);
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installEvent = event;
@@ -1490,6 +1520,7 @@
   });
 
   route();
+  if (session) checkSite();
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker registration failed', err));

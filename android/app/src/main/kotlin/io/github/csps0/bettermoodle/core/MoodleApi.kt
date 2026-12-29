@@ -26,9 +26,21 @@ class MoodleException(
     message: String,
     val auth: Boolean = false,
     val network: Boolean = false,
+    /** Moodle itself said no to this one question, and would say it again. Everything else is trouble that passes. */
+    val refused: Boolean = false,
 ) : Exception(message) {
     /** Until the user has done what [message] says on Moodle's website, Moodle refuses everything with this. */
-    val onSite get() = code in setOf("forcepasswordchangenotice", "usernotfullysetup", "sitepolicynotagreed")
+    val onSite get() = code in ON_SITE
+
+    companion object {
+        private val ON_SITE = setOf("forcepasswordchangenotice", "usernotfullysetup", "sitepolicynotagreed")
+        private val TROUBLE = setOf("sitemaintenance", "upgraderunning", "dbconnectionfailed")
+
+        /** Moodle's own words for what went wrong. */
+        fun told(code: String, message: String) = MoodleException(
+            code, message, auth = code == "invalidtoken", refused = code != "invalidtoken" && code !in ON_SITE && code !in TROUBLE && !code.startsWith("dml"),
+        )
+    }
 }
 
 class Tokens(val token: String, val privateToken: String?)
@@ -347,7 +359,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
         private fun errorIn(data: Any?): MoodleException? {
             if (data !is JSONObject || (!data.has("exception") && data.text("error") == null)) return null
             val code = data.optString("errorcode")
-            return MoodleException(code, messageFor(code, data.text("message") ?: data.text("error").orEmpty()), auth = code == "invalidtoken")
+            return MoodleException.told(code, messageFor(code, data.text("message") ?: data.text("error").orEmpty()))
         }
 
         private val messages = mapOf(

@@ -140,7 +140,9 @@ Fixed: some dates that Moodle sends are no deadlines. The day by which the teach
 
 The web app now asks Moodle again after five minutes. It showed the deadlines of the morning until you closed it, and an assignment that was new since then could not be opened. If you sign out in one tab, the other tabs sign out too.
 
-A section inside a section stands where the teacher put it. In both apps its name led nowhere, and its activities were at the very end of the course.
+Without a connection, or while Moodle is being maintained, the web app says that what you see was saved earlier, and asks again by itself when the connection is back. It used to show old deadlines without a word, and **Frissítés** threw them away. In the Android app **Feladatok** says it too when Moodle answers only some of its questions.
+
+A section inside a section stands where the teacher put it. In both apps its name led nowhere, and its activities were at the very end of the course. A section that is still locked says what opens it; without a description it was missing from the course. The web app says it for locked activities as well.
 
 The short names and covers that you gave to courses stay with their Moodle in both apps. If you signed in to another school's, its courses with the same numbers had them too.
 

@@ -29,10 +29,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -40,6 +42,7 @@ import io.github.csps0.bettermoodle.core.CourseCovers
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Lang
 import io.github.csps0.bettermoodle.core.MoodleApi
+import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Settings
 import io.github.csps0.bettermoodle.core.Tokens
 import io.github.csps0.bettermoodle.core.builtInThemes
@@ -112,13 +115,13 @@ class ScreensTest {
 
     private fun account() = Session.from(moodle.site, Tokens("good", "private"), JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap())))
 
-    /** What the app was told when it was open some time ago. */
+    /** What the app was told when it was open some time ago. If Moodle broke off, that much less. */
     private fun told(minutesAgo: Long) {
         val dir = File(RuntimeEnvironment.getApplication().filesDir, "answers")
         val repo = Repo(MoodleApi(moodle.site, "good"), dir)
         val reads = CoroutineScope(Dispatchers.Default).launch {
             for (query in listOf(Queries.courses(account()), Queries.deadlines())) repo.fetch(query)
-            TaskLoader(repo, account()).load(true) {}
+            try { TaskLoader(repo, account()).load(true) {} } catch (_: MoodleException) {}
         }
         until(20) { reads.isCompleted }
         for (f in dir.listFiles()!!) assertTrue(f.setLastModified(System.currentTimeMillis() - minutesAgo * 60_000))
@@ -551,6 +554,45 @@ class ScreensTest {
         assertTrue("only about those it does not know, ${asked() - before}", asked() - before <= 8)
     }
 
+    /** Moodle has everything for the first screen but the states of the assignments, about which it only says [code]. */
+    private fun homeWhenMoodleSays(code: String) {
+        moodle.answers["mod_assign_get_submission_status"] = { """{"exception":"moodle_exception","errorcode":"$code","message":"No."}""" }
+        open()
+        waitFor("Matematika 11.B")
+        until(20) { moodle.calls.count { it.function == "mod_assign_get_submission_status" } == 11 }
+        rule.waitForIdle(); Thread.sleep(300); rule.waitForIdle()
+    }
+
+    /** What the first screen does not know about works to grade, it says. */
+    @Test fun homeSaysWhenMoodleBreaksOff() {
+        homeWhenMoodleSays("sitemaintenance")
+        waitFor("A Moodle-oldal karbantartás alatt áll. A legutóbb mentett adatokat látod.")
+    }
+
+    /** What Moodle does not want to tell is no trouble: nobody can do anything about it. */
+    @Test fun homeIsSilentAboutRefusals() {
+        homeWhenMoodleSays("nopermissions")
+        for (text in listOf("Ehhez nincs jogosultságod.", "A legutóbb mentett adatokat látod.", "Javításra vár")) assertFalse(text, shows(text))
+    }
+
+    /** When Moodle breaks off in the middle, the page of an assignment does not claim that there is nothing to do. */
+    @Test fun assignmentWithoutItsNumbers() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        val info = moodle.answers.getValue(MoodleApi.SITE_INFO)
+        moodle.answers[MoodleApi.SITE_INFO] = { JSONObject(info(it)).apply { getJSONArray("functions").put(JSONObject("""{"name":"core_courseformat_get_overview_information","version":"1"}""")) }.toString() }
+        moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] == "2") "{}" else states(it) }
+        var overview = "<html>"
+        moodle.answers["core_courseformat_get_overview_information"] = { overview }
+        open()
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); waitFor("A Moodle-oldal nem a várt választ adta.")
+        tap("Mind (11)"); scrollTo("Packet Tracer labor"); tap("Packet Tracer labor"); waitFor("Az állapot nem elérhető"); waitFor("A Moodle-oldal nem a várt választ adta.")
+        assertFalse(shows("Itt nincs mit beadnod")); picture("assignment-unknown")
+        overview = """{"courseid":24,"activities":[{"cmid":102,"haserror":false,"items":[]}]}"""
+        rule.onRoot().performTouchInput { swipeDown(startY = height * 0.4f) }
+        waitFor("Itt nincs mit beadnod")
+        assertFalse(shows("A Moodle-oldal nem a várt választ adta."))
+    }
+
     /** What is left of last year's courses does not push this year's works off the first screen. */
     @Test fun worksOfPastCoursesComeLast() {
         val states = moodle.answers.getValue("mod_assign_get_submission_status")
@@ -913,6 +955,23 @@ class ScreensTest {
         assertTrue(rule.onAllNodesWithText("Nehezebb feladat").fetchSemanticsNodes().isEmpty())
     }
 
+    /** A section that is locked says what opens it, also inside another one. */
+    @Test fun lockedSections() {
+        moodle.answers["core_course_get_contents"] = {
+            """[{"id":1,"name":"1. hét","summary":"","modules":[{"id":51,"name":"Bevezető","modname":"page","instance":1,"uservisible":true,"visible":1},
+                {"id":52,"name":"Gyakorlás otthonra","modname":"subsection","instance":9,"uservisible":false,"availabilityinfo":"Elérhető <strong>január 7-től</strong>","visible":1}]},
+                {"id":2,"name":"2. hét","summary":"<p>A rétegekről lesz szó.</p>","uservisible":false,"availabilityinfo":"Elérhető <strong>január 12-től</strong>","modules":[]},
+                {"id":3,"name":"3. hét","summary":"","uservisible":false,"availabilityinfo":"Elérhető <strong>január 19-től</strong>","modules":[]},
+                {"id":4,"name":"Gyakorlás otthonra","summary":"<p>Aki szeretne többet.</p>","component":"mod_subsection","itemid":9,"uservisible":false,"availabilityinfo":"Elérhető <strong>január 7-től</strong>","modules":[]}]"""
+        }
+        open()
+        tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat"); waitFor("Bevezető"); picture("course-locked")
+        fun top(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().single().boundsInRoot.top
+        val order = listOf("1. hét", "Bevezető", "Gyakorlás otthonra", "Elérhető január 7-től", "Aki szeretne többet.", "2. hét", "Elérhető január 12-től", "A rétegekről lesz szó.", "3. hét", "Elérhető január 19-től")
+        assertEquals(order, order.sortedBy(::top))
+        rule.runOnIdle { app.chooseLook(Look.Eredeti) }; rule.waitForIdle(); picture("course-locked-Eredeti")
+    }
+
     @Test fun courseAndGrades() {
         open()
         tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat")
@@ -1210,13 +1269,14 @@ class ScreensTest {
         rule.onNode(hasText("Jelszó") and hasSetTextAction()).performTextInput("jo")
         rule.onNode(hasText("Bejelentkezés") and hasClickAction()).performScrollTo().performClick()
         waitFor("Matematika 11.B")
-        until { app.login.password() == "jo" }
+        until { app.login.password() == "jo" && app.courseNames.isNotEmpty() }
         tap("Profil"); tap("Kijelentkezés")
         waitFor("Kijelentkezel?")
         rule.onAllNodes(hasText("Kijelentkezés") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
         waitFor("anna")
         assertNull(app.login.password())
         assertNull(app.session)
+        assertEquals("the next one has other courses under the same numbers", emptyMap<Long, String>(), app.courseNames)
     }
 
     /** The user does not wait for a refusal and signs in with the right password: the late answer must not end that sign-in or take the password away. */

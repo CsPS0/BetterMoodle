@@ -41,7 +41,8 @@ data class Module(
     val isText get() = type == "label" || type == "subsection" && !locked
 }
 
-data class Section(val id: Long, val name: String, val summary: String, val modules: List<Module>)
+/** A locked one has no [modules], and [lockedReason] says what opens it. */
+data class Section(val id: Long, val name: String, val summary: String, val modules: List<Module>, val locked: Boolean = false, val lockedReason: String = "")
 
 data class GradeItem(val name: String, val grade: String, val range: String, val percentage: String, val feedback: String, val isTotal: Boolean)
 
@@ -147,18 +148,19 @@ object Parse {
 
     /**
      * A section inside a section comes at the end of Moodle's answer, and where it belongs there is a row that leads nowhere: here its
-     * activities follow that row. A locked one has only the row, which says what opens it.
+     * description and activities follow that row. Of a locked one Moodle sends no activities, and the row says what opens it.
      */
     fun sections(data: Any): List<Section> {
         val all = (data as? JSONArray).objects().map { s -> s to s.optJSONArray("modules").objects().mapNotNull(::module) }
-        val rows = all.flatMap { it.second }.filter { it.type == "subsection" && !it.locked }.map { it.instance }
+        val rows = all.flatMap { it.second }.filter { it.type == "subsection" }.map { it.instance }
         val (inside, own) = all.partition { (s) -> s.text("component") == "mod_subsection" && s.optLong("itemid") in rows }
         fun withInside(m: Module): List<Module> {
             val (section, modules) = inside.firstOrNull { (s) -> m.type == "subsection" && s.optLong("itemid") == m.instance } ?: return listOf(m)
             return listOf(m.copy(description = section.text("summary").orEmpty())) + modules.map { it.copy(inner = true) }
         }
-        return own.map { (s, modules) -> Section(s.optLong("id"), s.plain("name"), s.text("summary").orEmpty(), modules.flatMap(::withInside)) }
-            .filter { it.modules.isNotEmpty() || Html.toText(it.summary).isNotEmpty() }
+        return own.map { (s, modules) ->
+            Section(s.optLong("id"), s.plain("name"), s.text("summary").orEmpty(), modules.flatMap(::withInside), !s.flag("uservisible", true), s.plain("availabilityinfo"))
+        }.filter { it.modules.isNotEmpty() || it.locked || Html.toText(it.summary).isNotEmpty() }
     }
 
     private fun module(m: JSONObject): Module? {

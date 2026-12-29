@@ -33,7 +33,8 @@ object Queries {
     /** How the works on a course's assignments stand, all in one answer (Moodle 5.1). */
     fun overview(courseId: Long) = Query(OVERVIEW, mapOf("courseid" to courseId, "modname" to "assign"))
     const val OVERVIEW = "core_courseformat_get_overview_information"
-    fun groups(cmid: Long) = Query("core_group_get_activity_allowed_groups", mapOf("cmid" to cmid))
+    fun groups(cmid: Long) = Query(GROUPS, mapOf("cmid" to cmid))
+    const val GROUPS = "core_group_get_activity_allowed_groups"
     fun allGrades(s: Session) = Query("gradereport_overview_get_course_grades", mapOf("userid" to s.userId))
     fun grades(s: Session, courseId: Long) = Query("gradereport_user_get_grade_items", mapOf("courseid" to courseId, "userid" to s.userId))
     /** Fifty of them, and as many more as the user has taken off the list, [gone], of which there can be plenty. */

@@ -233,12 +233,18 @@ class CoreTest {
         val sections = Parse.sections(data("core_course_get_contents"))
         assertEquals(listOf(2, 5), sections.map { it.modules.size })
         assertTrue(sections[1].modules.last().locked)
-        // A section inside a section comes at the end of the course and belongs to a row. A locked one has only the row, with the reason.
+        // A section inside a section comes at the end of the course and belongs to a row. Of a locked one Moodle sends only the description.
         fun row(id: Int, type: String, instance: Int, open: Boolean = true) = "{\"id\":$id,\"name\":\"$type $instance\",\"modname\":\"$type\",\"instance\":$instance,\"uservisible\":$open,\"visible\":1}"
-        fun section(name: String, inside: Int?, vararg rows: String) = "{\"id\":1,\"name\":\"$name\",\"summary\":\"\",\"component\":${inside?.let { "\"mod_subsection\"" }},\"itemid\":$inside,\"modules\":[${rows.joinToString(",")}]}"
-        val nested = Parse.sections(JSONArray("[${section("first", null, row(1, "page", 1), row(2, "subsection", 1), row(3, "subsection", 2, open = false), row(4, "page", 2))},${section("inside 1", 1, row(5, "page", 3))},${section("inside 3", 3, row(6, "page", 4))}]"))
+        fun section(name: String, inside: Int?, vararg rows: String, summary: String = "") = "{\"id\":1,\"name\":\"$name\",\"summary\":\"$summary\",\"component\":${inside?.let { "\"mod_subsection\"" }},\"itemid\":$inside,\"modules\":[${rows.joinToString(",")}]}"
+        val nested = Parse.sections(JSONArray("[${section("first", null, row(1, "page", 1), row(2, "subsection", 1), row(3, "subsection", 2, open = false), row(4, "page", 2))},${section("inside 1", 1, row(5, "page", 3))},${section("inside 2", 2, summary = "Next week.")},${section("inside 3", 3, row(6, "page", 4))}]"))
         assertEquals(listOf("first", "inside 3"), nested.map { it.name })
         assertEquals(listOf(1L to false, 2L to false, 5L to true, 3L to false, 4L to false), nested[0].modules.map { it.id to it.inner })
+        assertEquals("Next week.", nested[0].modules[3].description)
+        // A whole section that is locked says what opens it, even when there is nothing else to say about it.
+        val closed = Parse.sections(JSONArray("""[{"id":7,"name":"Later","summary":"","uservisible":false,"availabilityinfo":"Available from <strong>12 January</strong>","modules":[]},
+            {"id":8,"name":"Hidden","summary":"","uservisible":false,"modules":[]},{"id":9,"name":"Empty","summary":"","uservisible":true,"modules":[]}]"""))
+        assertEquals(listOf(7L to "Available from 12 January", 8L to ""), closed.map { it.id to it.lockedReason })
+        assertTrue(closed.all { it.locked } && nested.none { it.locked })
         val a = Parse.assignments(data("mod_assign_get_assignments")).first()
         assertEquals(listOf(".pkt", ".pdf"), a.types)
         assertTrue(a.fileEnabled && !a.textEnabled && !a.draftsEnabled)
