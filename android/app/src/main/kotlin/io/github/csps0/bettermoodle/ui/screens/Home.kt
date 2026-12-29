@@ -149,7 +149,8 @@ private fun Shelf(courses: List<Course>?, events: List<Event>) {
     val front = courses?.first()?.id
     var shown by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(front) {
-        if (front != null && front != shown) place.scrollToItem(0)
+        // Only a request: the shelf can get its books while the list around it is being measured, and nothing may measure again then.
+        if (front != null && front != shown) place.requestScrollToItem(0)
         if (front != null) shown = front
     }
     val app = LocalApp.current

@@ -17,6 +17,7 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -559,7 +560,7 @@ class ScreensTest {
         moodle.answers["mod_assign_get_submission_status"] = { """{"exception":"moodle_exception","errorcode":"$code","message":"No."}""" }
         open()
         waitFor("Matematika 11.B")
-        until(20) { moodle.calls.count { it.function == "mod_assign_get_submission_status" } == 11 }
+        until(20) { app.repo.everyTaskAsked }
         rule.waitForIdle(); Thread.sleep(300); rule.waitForIdle()
     }
 
@@ -643,13 +644,43 @@ class ScreensTest {
         tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
     }
 
+    /** The screen can be measured after the courses have arrived and before the next frame. Then the books come onto the shelf in the middle of the measuring. */
+    @Test fun coursesArriveBetweenTwoFrames() {
+        val courses = moodle.answers.getValue("core_enrol_get_users_courses")
+        val answer = CountDownLatch(1)
+        moodle.answers["core_enrol_get_users_courses"] = { answer.await(10, TimeUnit.SECONDS); courses(it) }
+        open()
+        waitFor("Később"); rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        answer.countDown()
+        until { app.repo.inMemory(Queries.courses(account())) != null }
+        Thread.sleep(300); rule.waitForIdle()
+        picture("shelf") // drawing measures first
+        rule.mainClock.autoAdvance = true
+        waitFor("Matematika 11.B")
+    }
+
+    /** A list follows what was first in it. When another book takes the first place, the shelf shows that one. */
+    @Test fun shelfShowsItsNewFirstBook() {
+        open()
+        waitFor("Matematika 11.B"); rule.waitForIdle()
+        val courses = moodle.answers.getValue("core_enrol_get_users_courses")
+        moodle.answers["core_enrol_get_users_courses"] = { courses(it).dropLast(1) + """,{"id":61,"fullname":"Testnevelés 11.B","shortname":"TESI","progress":null,"enddate":0,"lastaccess":${System.currentTimeMillis() / 1000 + 60},"isfavourite":false}]""" }
+        rule.onRoot().performTouchInput { swipeDown(startY = height * 0.4f) }
+        waitFor("Testnevelés 11.B")
+        rule.waitForIdle()
+        // Without the scrolling its edge would still peek in on the left.
+        assertTrue(rule.onNodeWithText("Testnevelés 11.B").getUnclippedBoundsInRoot().left.value > 0)
+    }
+
     /** Whoever grades nothing is not asked about on the first screen again: that would be a read for each assignment at every look. */
     @Test fun homeAsksAboutTasksOnce() {
         fun asked() = moodle.calls.count { it.function == "mod_assign_get_submission_status" }
         open()
         waitFor("Matematika 11.B")
-        until(20) { asked() == 11 }
-        rule.waitForIdle()
+        // With all the answers stored, and not only all the questions asked: the next start reads them.
+        until(20) { app.repo.everyTaskAsked }
+        assertEquals(11, asked())
         // The deadlines came first.
         assertTrue(moodle.calls.indexOfFirst { "action_events" in it.function } < moodle.calls.indexOfFirst { it.function == "mod_assign_get_assignments" })
         for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(System.currentTimeMillis() - 7 * 3_600_000)
