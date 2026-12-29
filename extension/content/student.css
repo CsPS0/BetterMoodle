@@ -610,6 +610,24 @@ html[data-mp-active="true"] body.mp-overhaul-active blockquote * {
 html[data-mp-active="true"] body.mp-overhaul-active .progress {
   background-color: var(--mp-surface-hover) !important;
 }
+/* Some progress bars are drawn by the browser: grey on grey, so that "nothing done yet" looked like a full bar. */
+html[data-mp-active="true"] body.mp-overhaul-active progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--mp-surface-hover);
+  overflow: hidden;
+}
+html[data-mp-active="true"] body.mp-overhaul-active progress::-webkit-progress-bar {
+  background: var(--mp-surface-hover);
+}
+html[data-mp-active="true"] body.mp-overhaul-active progress::-webkit-progress-value {
+  background: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active progress::-moz-progress-bar {
+  background: var(--mp-accent);
+}
 
 /* ---- Why something cannot be opened yet ---- */
 html[data-mp-active="true"] body.mp-overhaul-active .availabilityinfo:is(.isrestricted, .ishidden, .isfullinfo) {
@@ -1310,6 +1328,15 @@ html[data-mp-active="true"] body.mp-overhaul-active .block-add:hover {
 html[data-mp-active="true"] body.mp-overhaul-active .block-add .pluscontainer {
   border-color: transparent;
 }
+/* One's own blocks below BetterMoodle's Dashboard: room above the first that is seen, or above the button for adding one */
+html[data-mp-active="true"] body.mp-overhaul-active.path-my #mp-overhaul-dashboard ~ * :is([data-region="add-block-button"], .block-region > .block:not(.block_recentlyaccessedcourses, .block_calendar_upcoming, .block_calendar_month, .block_timeline, .block_myoverview)),
+html[data-mp-active="true"] body.mp-overhaul-active.path-my #mp-overhaul-dashboard ~ [data-region="add-block-button"] {
+  margin-top: 24px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.path-my.editing #mp-overhaul-dashboard ~ * .block-region > .block,
+html[data-mp-active="true"] body.mp-overhaul-active.path-my #mp-overhaul-dashboard ~ * .block-region > .block:not(.block_recentlyaccessedcourses, .block_calendar_upcoming, .block_calendar_month, .block_timeline, .block_myoverview) ~ .block {
+  margin-top: 0;
+}
 html[data-mp-active="true"] body.mp-overhaul-active :is(.forumpost.unread .header, span.unread) {
   border-color: var(--mp-border);
   background: var(--mp-accent-tint);
@@ -1434,6 +1461,39 @@ html[data-mp-active="true"] body.mp-overhaul-active .bg-secondary:not(.badge, .p
 }
 html[data-mp-active="true"] body.mp-overhaul-active .bg-warning:not(.badge, .progress-bar) {
   background-color: var(--mp-warning-tint) !important;
+}
+/* What Moodle marks in a table (failed, finished, the latest one) keeps its mark. The same classes on a word only make it black. */
+html[data-mp-active="true"] body.mp-overhaul-active #region-main table :is(tr.table-danger > *, td.table-danger, th.table-danger) {
+  background-color: var(--mp-danger-tint) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #region-main table :is(tr.table-success > *, td.table-success, th.table-success) {
+  background-color: var(--mp-success-tint) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #region-main table :is(tr.table-warning > *, td.table-warning, th.table-warning) {
+  background-color: var(--mp-warning-tint) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #region-main table :is(tr:is(.table-primary, .table-info, .table-active) > *, td:is(.table-primary, .table-info, .table-active)) {
+  background-color: var(--mp-accent-tint) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.table-success, .table-danger, .table-warning, .table-info):not(table, tr, th, td) {
+  color: inherit;
+}
+/* The notice about work that is due soon brings styles of its own, made for an e-mail. */
+html[data-mp-active="true"] body.mp-overhaul-active table.upcoming-activity-due tr.when {
+  background-color: var(--mp-surface-2);
+}
+/* Two versions of a wiki page, compared */
+html[data-mp-active="true"] body.mp-overhaul-active .ouw_added {
+  background: var(--mp-success-tint);
+  color: var(--mp-success);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .ouw_deleted {
+  background: var(--mp-danger-tint);
+  color: var(--mp-danger);
 }
 html[data-mp-active="true"] body.mp-overhaul-active code:not(pre *) {
   padding: 1px 5px;
@@ -1595,6 +1655,42 @@ html[data-mp-active="true"] body.mp-overhaul-active.path-admin-roles div:has(> t
   html[data-mp-active="true"] body.mp-overhaul-active table.rolecap :is(.cap-name, .note) {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+  /* A field has the width that its form asks for, up to that of the page. Those in a table are left out: a limit in percent would let them shrink to nothing there. */
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main :is(input[size], select, textarea):not(td *) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main input.btn:not(td *) {
+    max-width: 100%;
+    white-space: normal;
+  }
+  /* What is chosen in the row above the page may have a long name. */
+  html[data-mp-active="true"] body.mp-overhaul-active .tertiary-navigation .select-menu .btn {
+    height: auto !important;
+    max-width: 100%;
+    white-space: normal;
+  }
+  /* The list of tags stands beside the editor of a template, and left it half of the window. */
+  html[data-mp-active="true"] body.mp-overhaul-active #edittemplateform .d-flex.flex-row {
+    flex-wrap: wrap;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #edittemplateform .d-flex.flex-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  /* Tables without a box of their own */
+  html[data-mp-active="true"] body.mp-overhaul-active .preferences-container,
+  html[data-mp-active="true"] body.mp-overhaul-active.path-report-outline .section > .content {
+    overflow-x: auto;
+  }
+  /* Moodle paints a light box behind these, too: the kinds of activities, the contacts, the data registry. */
+  html[data-mp-active="true"] body.mp-overhaul-active .nav-pills {
+    background: transparent !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .nav-pills .nav-link:not(.active) {
+    background: transparent;
+    border-color: var(--mp-border-strong) !important;
   }
   /* A database entry: who wrote it, when it was changed and what can be done with it get a line each. Side by side the label stood on the date. */
   html[data-mp-active="true"] body.mp-overhaul-active .defaulttemplate-listentry .row.h-100 > [class*="col-"] {

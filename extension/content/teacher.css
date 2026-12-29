@@ -110,6 +110,26 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   &#page-mod-quiz-report tr.gradedattempt {
     background: transparent !important;
   }
+  /* A question that sorts good and weak students badly is flagged. */
+  &#page-mod-quiz-report .dubious {
+    background: var(--mp-danger-tint);
+  }
+  /* The lists of places in the windows that move an activity, a section or items of the gradebook */
+  & .collapse-list .collapse-list-item:is(:hover, :focus),
+  &.path-grade-edit-tree .collapse-list .unlist [data-for="sectionnode"]:is(:focus, [data-selected="true"]) > .collapse-list-item:first-child {
+    border-color: var(--mp-accent);
+    background-color: var(--mp-accent-tint);
+    color: var(--mp-text);
+  }
+  & .collapse-list .collapse-list-item:is(:hover, :focus) a:not(.disabled) {
+    color: var(--mp-text);
+  }
+  &.path-grade-edit-tree .collapse-list .collapse-list-link {
+    color: var(--mp-text-muted);
+  }
+  & .tool_brickfield_footer > a {
+    color: #fff;
+  }
 
   /* ---- 2. The top of the page ---- */
 
@@ -1529,9 +1549,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       padding-bottom: 300px;
     }
 
-    /* Tables that Moodle put into no box of their own scroll by themselves. */
+    /* Tables that Moodle put into no box of their own scroll by themselves, together with the words in them that only a screen reader reads. */
     &:not(#page-mod-assign-grading, .path-grade-report-grader) #region-main table.generaltable:not(.table-responsive *, .no-overflow *, .reporttable *, .groupmanagementtable) {
       display: block;
+      position: relative;
       overflow-x: auto !important;
     }
 

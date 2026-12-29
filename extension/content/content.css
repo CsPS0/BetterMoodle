@@ -759,6 +759,7 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input::place
 /* Secondary-style buttons Moodle renders outside .singlebutton */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-secondary,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-light,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-dark,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-primary {
   background: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
@@ -767,6 +768,7 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input::place
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-secondary:hover,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-light:hover,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-dark:hover,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-outline-primary:hover {
   background: var(--mp-surface-hover) !important;
   border-color: var(--mp-accent) !important;
@@ -2553,6 +2555,10 @@ html[data-mp-active="true"] .mp-preview-text {
   color: var(--mp-text);
 }
 
+html[data-mp-active="true"] #mp-preview-body > .mp-preview-text:first-child {
+  margin-top: 16px;
+}
+
 html[data-mp-active="true"] .mp-preview-text > :last-child {
   margin-bottom: 0;
 }
@@ -3589,6 +3595,13 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) 
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .submissionaction .btn:hover,
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-secondary:hover {
   background: var(--mp-surface-hover) !important;
+}
+
+/* The chosen one of two buttons, as for the icons and the list of the content bank */
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-group > .btn-secondary.active {
+  background: var(--mp-accent-tint) !important;
+  border-color: var(--mp-accent) !important;
+  color: var(--mp-accent) !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn-primary:not(.mp-btn),
@@ -4638,12 +4651,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .course-con
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .course-content .divider:hover hr {
   border-color: var(--mp-accent) !important;
 }
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn:is(.add-content, .btn-add-content) {
+html[data-mp-active="true"] body.mp-overhaul-active .btn:is(.add-content, .btn-add-content) {
   background-color: var(--mp-surface-2) !important;
   border-color: var(--mp-border-strong) !important;
   color: var(--mp-accent) !important;
 }
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn:is(.add-content, .btn-add-content):is(:hover, :focus-visible, .show) {
+html[data-mp-active="true"] body.mp-overhaul-active .btn:is(.add-content, .btn-add-content):is(:hover, :focus-visible, .show) {
   background-color: var(--mp-accent-fill) !important;
   color: var(--accent-fg) !important;
 }
@@ -4666,10 +4679,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .optionsummary {
   background-color: var(--mp-surface) !important;
 }
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn.btn-icon {
+html[data-mp-active="true"] body.mp-overhaul-active .btn.btn-icon {
   color: var(--mp-text-muted);
 }
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn.btn-icon:is(:hover, :focus-visible) {
+html[data-mp-active="true"] body.mp-overhaul-active .btn.btn-icon:is(:hover, :focus-visible) {
   background-color: var(--mp-surface-hover);
   color: var(--mp-text);
 }

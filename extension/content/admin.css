@@ -254,13 +254,25 @@ html[data-mp-active="true"] body.mp-overhaul-active#page-admin-plugins td.plugin
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] code {
   color: var(--mp-text);
 }
+/* What every role may do, side by side: the names stood white on light grey. */
+html[data-mp-active="true"] body.mp-overhaul-active.path-admin-tool-capability .comparisontable tbody th {
+  background: var(--mp-surface-2);
+}
+html[data-mp-active="true"] body.mp-overhaul-active.path-admin-tool-capability .comparisontable :is(tbody th span, .inherit),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.task-class, .handler-function) {
+  color: var(--mp-text-muted);
+}
+/* A category in which one has no rights */
+html[data-mp-active="true"] body.mp-overhaul-active #course-category-listings .listitem > div .without-actions {
+  color: var(--mp-text);
+}
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #region-main :is(select, textarea) {
   max-width: 100%;
 }
 
 /* On a phone Moodle paints a light box behind the tabs inside of a page. */
 @media (max-width: 767.98px) {
-  html[data-mp-active="true"] body:is([data-mp-admin], [data-mp-admin-page]) #region-main .nav-tabs:not(.more-nav) {
+  html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) #region-main .nav-tabs:not(.more-nav) {
     background: transparent;
     padding: 0;
   }
