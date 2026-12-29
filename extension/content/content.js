@@ -3329,10 +3329,10 @@
   // 8A. Substitutes: who grades and looks after a course but may not edit it, and who may do only a part of that
   // --------------------------------------------------------------------------
   /**
-   * Somebody who may not edit has no switch and no settings among the tabs. The reports, the log, the works and the
-   * results of a quiz are there for them, and never for a student.
+   * Somebody who may not edit has no switch and no settings among the tabs. The reports, the log, the works, the
+   * results of a quiz and the permissions are there for them, and never for a student.
    */
-  const STAFF_TAB = '.secondary-navigation :is(a[href*="/report/view.php?"], a[href*="/report/log/index.php?"], a[href*="action=grading"], a[href*="/mod/quiz/report.php?"])';
+  const STAFF_TAB = '.secondary-navigation :is(a[href*="/report/view.php?"], a[href*="/report/log/index.php?"], a[href*="action=grading"], a[href*="/mod/quiz/report.php?"], a[href*="/admin/roles/permissions.php?"])';
   /** Grading one answer of a quiz, and one step of its history: small windows without tabs. Only the staff finds a link to them. */
   const onStaffPage = () => Boolean(document.querySelector(STAFF_TAB)) || document.body.matches('#page-mod-quiz-comment, #page-mod-quiz-reviewquestion');
 
@@ -3364,8 +3364,8 @@
       button.innerHTML = `${svgIcon('file', 13)}<span>${tr('Leadott munkák')}</span>`;
       return;
     }
-    // Only on the staff's page of the course: a student's button stays, whatever the page of the assignment looks like.
-    if (!onStaffPage() || doc.querySelector('.submissionstatustable, a[href*="action=editsubmission"], [name="action"][value="editsubmission"]')) return;
+    // Only for the staff: a student's button stays, whatever the page of the assignment looks like. The page of one section has no tabs, that of the assignment has.
+    if (!(onStaffPage() || doc.querySelector(STAFF_TAB)) || doc.querySelector('.submissionstatustable, a[href*="action=editsubmission"], [name="action"][value="editsubmission"]')) return;
     button.remove();
     closedOfCourse().then((all) => {
       const reason = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
