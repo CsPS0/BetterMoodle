@@ -61,6 +61,10 @@ For those who grade and look after a course but may not edit it, or may do only 
 - An empty strip stayed on the right side of the page for those who had left Moodle's blocks open.
 - On a profile, Moodle's button for resetting the page was under the bell.
 - Small labels such as "Tanulók elől rejtve" in the list of assignments and "Jóváhagyás folyamatban" in a database were white in the dark themes.
+- Many of Moodle's small pictures are black, and could not be seen in the dark themes: the arrows of drop-down lists, the icons of the text editor, the kinds of questions, files and activities in lists, and the arrows that fold the gradebook. The QR code on a profile was dark too, so a phone could not read it. Text that Moodle writes in blue, green or red is lighter there now.
+- Light boxes had light text on them in the dark themes: the result of a rubric or a marking guide for the student who got it, short messages such as "Mentve", lists of suggestions, the box for dropping files, unread posts in a forum, the buttons for signing in with a Google or Microsoft account, and the text editor of older Moodles.
+- On a phone some pages were wider than the screen: the content bank, forms with a search field in them, and the tables of permissions. Where Moodle has two lists beside each other, for putting people into a group or giving them a role, they now stand under each other.
+- An enlarged picture that has no background of its own is on white.
 
 ### For students, and for everybody
 
@@ -77,9 +81,21 @@ What Moodle has in its own top bar and side panels is there again, and every kin
 - The text editor, the file picker and Moodle's dialogs follow the theme. Dialogs no longer open under the menu, and the bar with the save button fits on a phone.
 - Switches, the tabs inside a page on a phone, the arrows in a folder and the icon of unusual activities are visible in the dark themes. The names in a section stand in one line.
 - Where Moodle lets you request a course, the link is in the menu under your name, on the page with your courses.
+- An assignment that is locked says **zárolt** in **Feladatok**, and its preview says what opens it.
+- A quiz that opens in Moodle's secure window has no menu on purpose. BetterMoodle no longer puts one there, nor links that lead out of the quiz.
 - If somebody tried to sign in to your account with a wrong password, Moodle tells you once, in a place that BetterMoodle hides. The message is now at the top of the page. Schools can turn it off.
 
 Fixed: something that had opened was listed as overdue on the dashboard, and choosing a filter hid the activities inside subsections. While Moodle is being maintained, its message is there in place of the dashboard.
+
+### The Android app and the web app
+
+An assignment that you grade says how many works came in and how many wait for your grade. Both apps used to call it your own work that you had not handed in.
+
+- **Leadott munkák** on its page opens the works on Moodle's website.
+- In the Android app **Feladatok** starts with what waits for your grades, and only that counts as **Teendő**. The first ones are on **Kezdőlap** as well.
+- Where the groups are separate, the numbers are those of your own groups.
+
+Fixed: some dates that Moodle sends are no deadlines. The day by which the teacher should finish grading was shown as the deadline of the assignment, a quiz that had opened was listed under **Lejárt**, and the phone announced the opening as a deadline. In the Android app **Feladatok** no longer opens with half of the list, which then moved about, and the app signs in once when Moodle has ended the session, also if you go to another page meanwhile.
 
 ### Firefox
 

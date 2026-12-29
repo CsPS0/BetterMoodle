@@ -8,9 +8,9 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 | Tab | What it has |
 | --- | --- |
-| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then what is overdue, due today, tomorrow and later, and a bell with the unread notifications, which can be deleted one by one or all at once |
+| Kezdőlap | The courses as textbooks on a shelf with the number of open deadlines, then the first assignments that wait for the user's grade, what is overdue, due today, tomorrow and later, and a bell with the unread notifications, which can be deleted one by one or all at once |
 | Naptár | Month view, with the chosen day's events |
-| Feladatok | Every assignment of every course with the user's own state: overdue, coming, undated, not open yet, done |
+| Feladatok | Every assignment of every course with the user's own state: waiting for the user's grade, overdue, coming, undated, not open yet, done |
 | Kurzusok | Courses with progress; inside a course its material and grades |
 | Profil | All grades, downloaded files, the Moodle website, settings, developer settings, reporting a problem (`core/Report.kt`, also on the sign-in page), sign-out |
 
@@ -25,6 +25,8 @@ The site must have its mobile service enabled (most do). No school domain is bui
 **Fejlesztői beállítások** has one setting, **Kinézet**: **Tankönyv** (the default) or **Eredeti**, the look from before the textbooks. The original look is in `ui/Original.kt` and `ui/screens/Original.kt`; the screens ask `Bm.original` which one to draw.
 
 **Feladatok** (`core/Tasks.kt`, `data/TaskLoader.kt`) reads the assignments of all courses in one call, then the state of each one separately, five at a time, because Moodle has no call for all states. Answers about finished work are kept for six hours; the rest is asked again after a minute. Pulling the list down asks for everything.
+
+Moodle's answer about an assignment has an attempt (`lastattempt`) for those who can hand it in, and numbers (`gradingsummary`) for those who grade it. The app goes by that and never by the name of a role, because the same person can teach one course and learn in another. For those who grade, the list and the assignment's page say how many works came in and how many wait for a grade; **Leadott munkák** opens the works on the website, where they are graded. In separate groups Moodle gives no numbers until it is asked about one group, so `TaskLoader` asks about each group that the user may see and adds them up. **Kezdőlap** shows the first of those that wait for a grade. It reads the states once, when nothing is saved yet, and after that only for those who grade something, so for everybody else it makes no calls of its own. Those who can neither hand in nor grade see the assignment under **Mind**, with its deadline only.
 
 Assignments, videos (SuperVideo and video files), files, folders, pages and forums have native screens. Everything else (quizzes, workshops, messages) opens on the Moodle website inside the app, already signed in when the site allows it.
 
