@@ -1151,7 +1151,9 @@
         object-fit: contain;
         border-radius: var(--radius-outer);
         border: 1px solid var(--border-strong);
+        background: #fff; /* drawings with nothing behind them are made for Moodle's white page */
       }
+      .mp-lightbox-img[src^="data:"] { padding: 12px; } /* a QR code needs its edge */
       .mp-lightbox-bar {
         display: flex;
         align-items: center;
@@ -2581,7 +2583,6 @@
         : (t.dueText || tr('Nincs határidő'));
       const left = t.due > now && !['submitted', 'graded'].includes(t.state) ? `, ${BetterMoodleI18n.lower(BetterMoodleTasks.timeLeft(t.due - now))}` : '';
       const body = `<div id="mp-preview-body">${renderTaskPageHtml(tasks.pages.get(t.id), t)}</div>`;
-      const course = `${courseName(t.courseId, t.courseName)}${t.hidden ? `, ${tr('rejtett')}` : ''}`;
       const open = (more) => `<a href="${escapeAttr(t.url)}" class="mp-btn${more}">${isOriginalLook() ? svgIcon('arrow-right', 13) : ''}<span>${tr('Feladat megnyitása')}</span></a>`;
       const buttons = !t.grading ? open(' mp-btn-primary') : `
           <div class="mp-preview-buttons">
@@ -2593,7 +2594,7 @@
           ${courseMark(t.courseId)}
           <div class="mp-task-main">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(course)}</span>
+            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(taskCourse(t))}</span>
           </div>
           ${buttons}
         </div>
@@ -2604,7 +2605,7 @@
           ${courseCover(t.courseId, t.courseName)}
           <div class="mp-preview-in">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <p class="mp-preview-course" title="${escapeAttr(t.courseName)}">${escapeHtml(course)}</p>
+            <p class="mp-preview-course" title="${escapeAttr(t.courseName)}">${escapeHtml(taskCourse(t))}</p>
             <p class="mp-preview-when">${escapeHtml(due + left)}</p>
             <p class="mp-preview-when"><span class="mp-task-state" data-tone="${tone}">${escapeHtml(state || tr('Még nincs beadva'))}</span></p>
             ${buttons}
@@ -2665,7 +2666,8 @@
 
     const intro = doc.querySelector('#intro') || doc.querySelector('.activity-description');
     const files = intro ? takeFiles(intro) : [];
-    return { files, intro: intro ? cleanDescription(intro, url) : '', status: readRows('.submissionstatustable'), feedback: readRows('.feedbacktable') };
+    const lock = doc.querySelector('.availabilityinfo');
+    return { files, lock: lock ? cleanDescription(lock, url) : '', intro: intro ? cleanDescription(intro, url) : '', status: readRows('.submissionstatustable'), feedback: readRows('.feedbacktable') };
   }
 
   // A teacher's text, without what could run code, cover the page or be unreadable on a dark background.
@@ -2703,12 +2705,18 @@
       <dl class="mp-preview-rows">${rows.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd class="mp-preview-text no-overflow">${r.html}${filesHtml(r.files)}</dd>`).join('')}</dl>
     ` : '';
     return `
+      ${page.lock ? `<div class="mp-preview-text no-overflow">${page.lock}</div>` : ''}
       <h3 class="mp-preview-label">${tr('Leírás')}</h3>
       ${page.intro ? `<div class="mp-preview-text no-overflow">${page.intro}</div>` : (page.files.length ? '' : `<p class="mp-preview-hint">${t.grading ? tr('Ennek a feladatnak nincs leírása.') : tr('A tanárod nem írt leírást.')}</p>`)}
       ${filesHtml(page.files)}
       ${rowsHtml(tr('Beadásom'), page.status)}
       ${rowsHtml(tr('Értékelés'), page.feedback)}
     `;
+  }
+
+  /** The course of an assignment in small letters, and what is special about it. */
+  function taskCourse(t) {
+    return [courseName(t.courseId, t.courseName), t.hidden && tr('rejtett'), t.locked && tr('zárolt')].filter(Boolean).join(', ');
   }
 
   function describeTask(t, part) {
@@ -2753,7 +2761,7 @@
         ${courseMark(t.courseId, t.courseName)}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(t.name)}</span>
-          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}${t.hidden ? `, ${tr('rejtett')}` : ''}</span>
+          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(taskCourse(t))}</span>
         </span>
         <span class="mp-task-side">
           ${side.when ? `<span class="mp-task-when">${escapeHtml(side.when)}</span>` : ''}

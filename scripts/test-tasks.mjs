@@ -70,6 +70,13 @@ assert.deepEqual(read.map((t) => isOpen(t, 1000)), read.map((t) => partOf(t, 100
 // Whoever may neither grade an assignment nor hand it in gets only its name and its date: that is nobody's to-do.
 const looking = (cmid) => ({ ...taught(cmid, 2000, 9, '9, összesen 22', 9), items: taught(cmid, 2000, 9, '', 9).items.slice(0, 2) });
 assert.deepEqual(fromOverview(course, { activities: [looking(51), taught(52, 2000, 1, '1, összesen 2', 1), activity(53, 1500, 'Nincs leadott munka')] }, names, text).map((t) => t.id), ['52', '53']);
+// A locked assignment comes with nothing more either, but Moodle says that it is locked: it is still the student's to do.
+const locked = (cmid) => ({ ...looking(cmid), items: [item('name', { activityname: `Zárolt ${cmid}`, available: false }, 'Név'), item('duedate', { timestamp: 2000 }, 'Határidő')] });
+const waits = fromOverview(course, { activities: [activity(57, 1500, 'Nincs leadott munka'), locked(58)] }, names, text);
+assert.deepEqual(waits.map((t) => [t.id, t.due, t.locked, partOf(t, 1000)]), [['57', 1500, undefined, 'coming'], ['58', 2000, true, 'coming']]);
+assert.deepEqual(fromOverview(course, { activities: [locked(59)] }, names, text).map((t) => t.id), ['59']);
+// Whoever only looks at the course has nothing to do with its locked ones.
+assert.deepEqual(fromOverview(course, { activities: [locked(60), looking(61)] }, names, text), []);
 // In separate groups Moodle names the assignments to somebody who is in no group, and says only why there is nothing more.
 const shut = (cmid) => ({ cmid, name: `Zárt ${cmid}`, url: 'x', haserror: true, items: [item('name', { activityname: `Zárt ${cmid}`, errormessages: ['Ön nem tagja  egy csoportnak sem'] }, 'Név')] });
 assert.deepEqual(fromOverview(course, { activities: [shut(54)] }, names, text), []);

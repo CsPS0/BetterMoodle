@@ -162,6 +162,7 @@ BetterMoodleI18n.add({
   '{1} beadva': ['{1} handed in', '{1} abgegeben'],
   'és még {1} feladat': [['and {1} more assignment', 'and {1} more assignments'], ['und {1} weitere Aufgabe', 'und {1} weitere Aufgaben']],
   'rejtett': ['hidden', 'verborgen'],
+  'zárolt': ['locked', 'gesperrt'],
   'Javítás': ['Grade', 'Bewerten'],
   // For substitutes
   'Leadott munkák': ['Submissions', 'Abgaben'],

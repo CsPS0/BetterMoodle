@@ -247,7 +247,7 @@ globalThis.BetterMoodleStudent = (() => {
   }
 
   /** Icons of the activities that content.js has none for. */
-  const KIND_ICONS = { book: 'book', glossary: 'cat', wiki: 'pencil', data: 'grid', feedback: 'note', lesson: 'map', scorm: 'play', h5pactivity: 'play', imscp: 'archive', bigbluebuttonbn: 'video', workshop: 'users' };
+  const KIND_ICONS = { book: 'book', glossary: 'list', wiki: 'pencil', data: 'grid', feedback: 'note', lesson: 'map', scorm: 'play', h5pactivity: 'play', imscp: 'archive', bigbluebuttonbn: 'video', workshop: 'users' };
 
   /** A quiz that has opened is not a deadline that is over. */
   const isDeadline = (event, now) => !(/^open/.test(event?.eventtype || '') && Number(event.timesort) < now);

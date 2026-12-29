@@ -64,12 +64,16 @@ globalThis.BetterMoodleTasks = (() => {
    * @param {(html: string) => string} text turns Moodle's formatted text into plain text
    */
   function fromOverview(course, data, names, text) {
-    return (data?.activities || []).filter((a) => a.url && !a.haserror).map((a) => {
-      const items = new Map((a.items || []).map((item) => {
-        let content = {};
-        try { content = JSON.parse(item.contentjson) || {}; } catch (_) {}
-        return [item.key, { item, content }];
-      }));
+    const rows = (data?.activities || []).filter((a) => a.url && !a.haserror).map((a) => [a, new Map((a.items || []).map((item) => {
+      let content = {};
+      try { content = JSON.parse(item.contentjson) || {}; } catch (_) {}
+      return [item.key, { item, content }];
+    }))]);
+    const isLocked = (items) => items.get('name')?.content.available === false;
+    const isMine = (items) => items.get('submissions')?.content.value != null || items.has('submissionstatus');
+    // Neither to grade nor to hand in, although it is open: whoever only looks at the course has nothing to do with its assignments.
+    const onlyLooks = rows.some(([, items]) => !isMine(items) && !isLocked(items));
+    return rows.map(([a, items]) => {
       const due = Number(items.get('duedate')?.content.timestamp) || 0;
       // Only whoever may grade the assignment gets this number.
       const works = items.get('submissions')?.content;
@@ -78,8 +82,8 @@ globalThis.BetterMoodleTasks = (() => {
         const found = taught(course, a.cmid, text(a.name), a.url, due, '', Number(works.value) || 0, text(works.content), waiting);
         return items.get('name')?.content.hidden ? { ...found, hidden: true } : found;
       }
-      // Neither to grade nor to hand in: whoever only looks at the course has nothing to do with it.
-      if (!items.has('submissionstatus')) return null;
+      // Of a locked one Moodle tells the name and the date. It still has to be handed in once it opens.
+      if (!isMine(items)) return isLocked(items) && !onlyLooks ? { ...task(course, a.cmid, text(a.name), a.url, due, '', '', '', names), locked: true } : null;
       // A grade column has no key of its own, only its name in the course's language.
       const grade = [...items.values()].find(({ item, content }) => item.key === item.name && content.value != null)?.content;
       return task(

@@ -624,6 +624,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
   font-weight: 600 !important;
   font-variant-numeric: tabular-nums;
 }
+/* In a narrow column they stand under each other. */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge + .badge {
+  margin-block-start: 3px;
+}
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-light,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-light,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-light,
@@ -4634,12 +4638,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-g
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info .groupmode-information {
   gap: 6px;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.slot img.activityicon, #questionscontainer td.qtype img) {
-  box-sizing: content-box;
-  padding: 1px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.86);
 }
 
 /* ---- Tables of works and grades ---- */

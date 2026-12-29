@@ -269,13 +269,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
   }
 
-  /* The kind of a question: a small black picture of Moodle's, in the grey that shows on a light and on a dark page */
-  & :is(.slot img.activityicon, #questionscontainer td.qtype img, .questionbankformforpopup img, .choosercontainer .icon, .instruction img.icon) {
-    padding: 0;
-    background: none;
-    filter: grayscale(1) invert(0.56);
-  }
-
   & .manual-allocator .allocations tbody tr.highlight,
   & .manual-allocator .allocations .highlight {
     background: var(--mp-accent-tint);
@@ -558,6 +551,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       margin: 0;
       color: var(--mp-text-muted);
       font-size: 13.5px;
+      line-height: 28px;
     }
 
     & .initialbargroups {
@@ -573,9 +567,9 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & .page-link {
       display: grid;
       place-items: center;
-      min-width: 23px;
+      min-width: 22px;
       height: 28px;
-      padding: 0 4px;
+      padding: 0 3px;
       border: none !important;
       border-radius: var(--mp-radius-small) !important;
       background: transparent !important;
@@ -592,6 +586,16 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       background: var(--mp-accent-tint) !important;
       color: var(--mp-text) !important;
       font-weight: 600;
+    }
+
+    /* A finger can push a line that is too long, a mouse cannot. */
+    @media (hover: hover) {
+      align-items: flex-start;
+      overflow-x: visible;
+
+      & :is(.initialbargroups, .pagination) {
+        flex-wrap: wrap !important;
+      }
     }
   }
 
@@ -786,8 +790,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       gap: 8px;
     }
 
+    /* A table lets a button of 100% shrink to nothing: its words set the width. */
     & #buttonscell .btn {
       width: 100%;
+      min-width: max-content;
     }
 
     & select {
@@ -1332,6 +1338,15 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & label {
       margin: 0;
     }
+
+    /* The box keeps the room of its label, so the two go to the next line together. */
+    & #advancedcheckbox {
+      margin-inline-end: 132px !important;
+
+      & + label {
+        margin-inline-start: -132px;
+      }
+    }
   }
 
   & .defaulttemplate-listentry.card {
@@ -1689,28 +1704,14 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       overflow-x: auto !important;
     }
 
-    /* Two lists beside each other do not fit: they stand under each other, the buttons between them. */
-    &#page-group-members .groupmanagementtable {
-      display: block;
+    &#page-group-members .groupmanagementtable #buttonscell .arrow_button {
+      grid-template-columns: 1fr 1fr;
+      margin: 0;
+    }
 
-      & :is(tbody, tr, td) {
-        display: block;
-        width: 100% !important;
-      }
-
-      & td {
-        padding: 8px 12px !important;
-        border: none !important;
-      }
-
-      & #buttonscell .arrow_button {
-        grid-template-columns: 1fr 1fr;
-        margin: 0;
-      }
-
-      & select {
-        min-height: 180px;
-      }
+    /* "Save" and "Save and next" stand under each other here: a finger needs a gap between them. */
+    & [data-region="grade-actions"] .btn[name] {
+      margin-block: 3px;
     }
 
     /* A question: its number and its name in one line, what can be done with it below */
