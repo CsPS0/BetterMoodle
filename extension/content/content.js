@@ -739,6 +739,16 @@
     header?.toggleAttribute('data-compact', BetterMoodleTeacher.isWorkPage(pathname, search));
   }
 
+  /**
+   * Moodle puts the tabs that do not fit in one row under "Tovább". In Firefox it may do that before the page is dressed,
+   * and it counts with its own row then. Here the tabs may take two rows, so let it measure again.
+   */
+  function unfoldTabs() {
+    if (!state.overhaulMode || !document.querySelector('.secondary-navigation .moremenu.observed [data-region="moredropdown"] > li:not([data-forceintomoremenu="true"])')) return;
+    window.dispatchEvent(new Event('resize'));
+    enhanceCourseSecondaryNav();
+  }
+
   function isRenderedElement(el) {
     return Boolean(el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none');
   }
@@ -4367,6 +4377,7 @@
       initDashboardOverhaul();
     }
     syncTeacherHeader();
+    unfoldTabs();
     // Again, for the parts of the page that were only just added: they hide in "Eredeti Moodle nézet".
     applyVisualSettings();
 
