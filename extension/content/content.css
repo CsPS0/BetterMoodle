@@ -626,26 +626,31 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-light,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-light,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-light,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-secondary,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-secondary {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-secondary,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-secondary {
   background-color: var(--mp-surface-2) !important;
   border: 1px solid var(--mp-border-strong) !important;
   color: var(--mp-text) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-success,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-success {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-success,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-success {
   background-color: var(--mp-success-tint) !important;
   border: 1px solid color-mix(in srgb, var(--mp-success) 45%, transparent) !important;
   color: var(--mp-success) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-danger,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-danger {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-danger,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-danger {
   background-color: var(--mp-danger-tint) !important;
   border: 1px solid color-mix(in srgb, var(--mp-danger) 45%, transparent) !important;
   color: var(--mp-danger) !important;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-warning,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-warning {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-warning,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-warning {
   background-color: var(--mp-warning-tint) !important;
   border: 1px solid color-mix(in srgb, var(--mp-warning) 45%, transparent) !important;
   color: var(--mp-warning) !important;
@@ -653,7 +658,9 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-info,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge-primary,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-info,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-primary {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-info,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.bg-primary,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .badge.text-bg-primary {
   background-color: var(--mp-accent-tint) !important;
   border: 1px solid color-mix(in srgb, var(--mp-accent) 45%, transparent) !important;
   color: var(--mp-accent) !important;
@@ -1132,16 +1139,20 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
   filter: invert(0.85) hue-rotate(180deg);
 }
 
-/* Customize trigger inside a native page header card (calendar, profile, reports) */
-:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:has(> #mp-trigger-host) {
-  position: relative !important;
-  padding-right: 150px !important;
+/* Customize trigger inside a native page header card (calendar, profile, reports). The two share the row: with a fixed
+   space for the trigger, a number on the bell made it cover Moodle's own button. */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where(:has(> #mp-trigger-host)) {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 16px;
   min-height: 56px !important;
 }
+:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where(:has(> #mp-trigger-host)) > :not(#mp-trigger-host) {
+  flex: 1 1 0;
+  align-self: center;
+  min-width: 0;
+}
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header > #mp-trigger-host {
-  position: absolute;
-  top: 12px;
-  right: 14px;
   margin: 0;
 }
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header :is(.btn-light, .btn-outline-secondary, .btn-secondary) {
@@ -4535,28 +4546,9 @@ html[data-mp-active="true"] .mp-just-done [data-toggletype="manual:undo"] {
    Teachers: body[data-mp-teacher] stands on the pages that the user may edit or grade (showTeacherTools() in content.js).
    Everything here asks for it, so a student's pages stay as they are.
    ========================================================================== */
-/* What the sticky parts of a wide table must keep clear of, and tables that are wider than the window scroll sideways. */
+/* Tables that are wider than the window scroll sideways. */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
-  --mp-beside: var(--mp-sidebar-width, 250px);
-  --mp-above: 0px;
-  --mp-bar: 56px;
   overflow-x: auto !important;
-}
-html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active[data-mp-teacher] {
-  --mp-bar: 48px;
-}
-html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active[data-mp-teacher]:not([data-mp-nav="topbar"]) {
-  --mp-beside: 244px;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-nav="topbar"] {
-  --mp-beside: 0px;
-  --mp-above: var(--mp-bar);
-}
-@media (max-width: 960px) {
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
-    --mp-beside: 0px !important;
-    --mp-above: var(--mp-bar);
-  }
 }
 
 /* A teacher has more tabs and more buttons: they go into a second row before they squeeze each other. */
@@ -4569,45 +4561,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .secondary-
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .mp-course-hero-top:has(> .mp-course-hero-tools) > .mp-course-hero-name {
   flex: 1 1 260px;
-}
-
-/* Moodle's dialogs are below BetterMoodle's menu, and the wide ones reach under it. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
-  z-index: 900 !important;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn-close {
-  background: none !important;
-  color: var(--mp-text) !important;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn-close::before {
-  content: "";
-  display: block;
-  width: 1em;
-  height: 1em;
-  margin: auto;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .dropdown-item.text-danger {
-  color: var(--mp-danger) !important;
-}
-
-/* ---- Blocks: Moodle's own drawer, opened with the button beside the bell ---- */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
-  display: block !important;
-  top: calc(var(--mp-above) * var(--mp-ui-scale, 1));
-  height: calc(100vh - var(--mp-above) * var(--mp-ui-scale, 1));
-  z-index: 9999;
-  background: var(--mp-surface) !important;
-  border-left: 1px solid var(--mp-border-strong);
-  color: var(--mp-text);
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks :is(.drawerheader, .drawercontent) {
-  zoom: var(--mp-ui-scale, 1);
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
-  color: var(--mp-text) !important;
 }
 
 /* Moodle remembers that the blocks are open. Where they are not shown, nothing may be kept free for them. */
@@ -4659,34 +4612,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .optionsummary {
   background-color: var(--mp-surface) !important;
 }
-/* Moodle's bar at the bottom: the buttons of the activities stood above it, and its own went under the menu. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .stickyfooter {
-  z-index: 900;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content-wrapper {
-  margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1)) !important;
-  padding: 0 8px !important;
-}
-@media (max-width: 767.98px) {
-  /* The save buttons of a form need more than one row here, and Moodle's bar has room for one. */
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .stickyfooter {
-    height: auto;
-    min-height: 64px;
-  }
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content {
-    padding: 8px !important;
-  }
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content .fitem:has(> .form-submit, > span > .form-submit, .btn) .d-flex {
-    gap: 6px;
-  }
-  /* Moodle hides the bar while the page scrolls down, as far as its own height. The room for it stays, or the page would jump. */
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:not(.hasstickyfooter) .stickyfooter {
-    transform: translateY(100%);
-  }
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:has(.stickyfooter) #page-content {
-    padding-bottom: 96px !important;
-  }
-}
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn.btn-icon {
   color: var(--mp-text-muted);
 }
@@ -4704,29 +4629,11 @@ html[data-mp-active="true"] .mp-grading-note b {
   font-weight: 600;
 }
 
-/* ---- The row of selectors and buttons above a table ---- */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .tertiary-navigation .d-flex:has(> .navitem) {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .tertiary-navigation :is(.dropdown-toggle, .select-menu .btn) {
-  display: inline-flex !important;
-  align-items: center;
-  height: auto !important;
-  min-height: 34px !important;
-  padding: 3px 12px !important;
-  line-height: 1.3 !important;
-}
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info {
   border-color: var(--mp-border) !important;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info .groupmode-information {
   gap: 6px;
-}
-/* A small picture of Moodle's that is black: this grey shows on a light and on a dark page. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.comment-link, .groupmode-information) img.icon {
-  filter: grayscale(1) invert(0.56);
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.slot img.activityicon, #questionscontainer td.qtype img) {
   box-sizing: content-box;

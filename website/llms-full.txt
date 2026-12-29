@@ -383,7 +383,7 @@ BetterMoodle/
 │   │   ├── student.js      # Messages and account menu, an activity's own blocks and buttons, state of an assignment
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
 │   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
-│   │   ├── student.css     # Styles for activities, messages, dialogs and the text editor
+│   │   ├── student.css     # What everybody meets: activities, messages, dialogs, blocks, the bar at the bottom, the text editor
 │   │   ├── eredeti.css     # The original look: only what differs from content.css
 │   │   ├── teacher.css     # The pages of teachers, every rule under body[data-mp-teacher]
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
@@ -459,7 +459,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 ## Teachers
 
 - Nobody is "a teacher": the same person can teach one course and learn in another. So it is decided for each page and each assignment, by what Moodle itself puts on the page, never by a role's name.
-- `body[data-mp-teacher]` stands on the pages where Moodle has its edit switch, the course's or activity's settings, or a page for grading. The styles of edit mode, blocks, grading tables and the gradebook are in the section "Teachers" of `content.css` and all ask for it, so a student's page cannot change with them.
+- `body[data-mp-teacher]` stands on the pages where Moodle has its edit switch, the course's or activity's settings, or a page for grading. The styles of edit mode, grading tables and the gradebook are in the section "Teachers" of `content.css` and all ask for it, so a student's page cannot change with them. Dialogs, the drawer with the blocks and the bar at the bottom are for everybody, so they are in `student.css`.
 - Moodle's edit switch and the button of its blocks are in the bar that BetterMoodle hides. The buttons beside the bell press the hidden ones: **Szerkesztés** submits Moodle's own form, **Blokkok** opens Moodle's own drawer (`body[data-mp-blocks]`).
 - An assignment that the user grades has `grading: { submitted, total, waiting, url }` in `tasks.js`; a student's has no such field. Moodle 5.1 and newer send the numbers with the overview of a course. On older ones they are read from the course's list of assignments, where `total` is 0, because Moodle does not say how many could hand it in.
 - On a course's page **Javítás** is there when the assignment's own page links to the grading page. Links in the description do not count, those are the teacher's text. The numbers come from one request for the whole course, sent only then.
@@ -483,7 +483,8 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - On a course's page, what an assignment's row says comes from the assignment's own page (`handInOf()`): Moodle has a button there only for what is possible. When there is none, the row shows what Moodle's table says of the state: Moodle marks an oral exam and a closed assignment alike, only its sentence is different. If the page has no table of states, the row stays as it was.
 - The list of courses comes from Moodle's answer in `fetchMoodleData()`. The links on a page stand in for it only when Moodle answers without a list (`mayHarvest`). No answer at all changes nothing: in Firefox every request fails when its page is left.
 - An event that says when something opens is not shown as overdue once it has opened (`isDeadline()`).
-- `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody.
+- `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody. A rule for one role only belongs in that role's file; one for everybody stands here once, never again in the others.
+- What sticks to an edge of the window keeps clear of the menu with three values on `body`: `--mp-beside` (its width when it stands on the left, otherwise 0), `--mp-above` (its height when it is on top, otherwise 0) and `--mp-bar` (the height of the bar on top). Multiply them by `--mp-ui-scale`. The numbers of the original look are in `eredeti.css`.
 
 ## Substitutes
 

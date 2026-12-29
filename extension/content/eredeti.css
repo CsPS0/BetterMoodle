@@ -9,6 +9,12 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"])[data-mp-theme] {
   font-size: 13px !important;
 }
 
+/* How much the menu takes of the window in this look; the rest of it is in student.css. */
+html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-active {
+  --mp-beside: 244px;
+  --mp-bar: 48px;
+}
+
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page.drawers,
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]):not([data-mp-nav="topbar"]) #page {
   margin-left: calc(244px * var(--mp-ui-scale, 1)) !important;

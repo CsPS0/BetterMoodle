@@ -104,7 +104,7 @@
 
   function getCurrentCourseId() {
     const m = (document.body?.className || '').match(/(?:^|\s)course-(\d+)(?:\s|$)/);
-    if (m && m[1] !== '1') return m[1];
+    if (m) return m[1] === '1' ? '' : m[1]; // 1 is the site: also on the error page of a course that is not there
     if (/\/course\/view\.php$/.test(window.location.pathname)) {
       return new URLSearchParams(window.location.search).get('id') || '';
     }
@@ -679,7 +679,8 @@
     edit.setAttribute('aria-checked', String(Boolean(box?.checked)));
     const blocks = triggerRoot.getElementById('mp-top-blocks');
     const drawer = document.getElementById('theme_boost-drawers-blocks');
-    blocks.hidden = !drawer || !blocksToggle() || !(teaches || BetterMoodleStudent.hasBlocks(drawer));
+    // While editing, blocks can be added there. Otherwise it may be empty: a book's contents and the like stand beside the page.
+    blocks.hidden = !drawer || !blocksToggle() || !(BetterMoodleStudent.hasBlocks(drawer) || (teaches && document.body.classList.contains('editing')));
     document.body.toggleAttribute('data-mp-blocks', !blocks.hidden);
     host.toggleAttribute('data-teacher', !edit.hidden || (teaches && !blocks.hidden));
     if (blocks.hidden) return;
@@ -705,7 +706,7 @@
       if (isOriginalLook()) return void header?.remove();
       if (header) return;
       const icon = document.querySelector('#page-header [class*="modicon_"]')?.className.match(/modicon_(\w+)/)?.[1];
-      const heading = main.querySelector('[role="main"] > h2');
+      const heading = main.querySelector('[role="main"] > h2, [role="main"] > .badges-heading > h2');
       const course = (state.cachedCourses || []).find((c) => String(c.id) === id)?.title
         || document.querySelector('.breadcrumb a[href*="/course/view.php"]')?.title || (icon ? '' : textOf(native).split(': ')[0].trim());
       const { title, said } = BetterMoodleTeacher.titleOf({
@@ -2777,6 +2778,11 @@
     } catch (_) {}
   }
 
+  function keepTasks() {
+    const { at, all, failed, closed } = tasks;
+    sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at, all, failed, closed }));
+  }
+
   /** Asks Moodle for every assignment. Called again while it is at it, it gives the same promise. */
   function loadTasks() {
     tasks.running ??= gatherTasks().finally(() => { tasks.running = null; });
@@ -2796,7 +2802,7 @@
     if (got === null) sessionStorage.setItem('bm_one_by_one', '1'); // an older Moodle; it need not be asked again in this tab
     if (!got || got.failed.length || tasks.fresh || tasks.running) return;
     Object.assign(tasks, { all: got.found, failed: [], closed: got.closed, fresh: true, at: Date.now() });
-    sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: tasks.at, all: tasks.all, failed: [] }));
+    keepTasks();
     renderSidebarCourses();
     markShelf();
     showGrading();
@@ -2816,7 +2822,8 @@
       // What failed now may have worked a moment ago.
       const missing = new Set(failed);
       tasks.all = [...found, ...(tasks.all || []).filter((t) => missing.has(t.courseName))];
-      if (found.length > 0 || failed.length === 0) sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: Date.now(), all: tasks.all, failed, closed }));
+      tasks.at = Date.now();
+      if (found.length > 0 || failed.length === 0) keepTasks();
     } catch (_) {
       tasks.failed = [tr('a feladatok listája')];
       tasks.lost = Date.now();

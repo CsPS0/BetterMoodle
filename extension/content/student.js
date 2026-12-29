@@ -136,8 +136,9 @@ globalThis.BetterMoodleStudent = (() => {
       part.append(borrow(block));
       holder.append(part);
     }
-    // Moodle opened its drawer for these.
+    // Moodle opened its drawer for these, or is about to.
     if (drawer.dataset.forceopen) {
+      delete drawer.dataset.forceopen;
       drawer.classList.remove('show');
       document.getElementById('page')?.classList.remove('show-drawer-right');
     }
@@ -188,7 +189,6 @@ globalThis.BetterMoodleStudent = (() => {
       homes.clear();
       document.getElementById('mp-page-blocks')?.remove();
     }
-    document.body.toggleAttribute('data-mp-save-bar', on && Boolean(document.querySelector('.stickyfooter')));
     dressEditors(on);
   }
 

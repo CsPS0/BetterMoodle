@@ -484,7 +484,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & .fitem.row > .col-form-label {
       padding-top: 6px;
       padding-bottom: 4px;
-      padding-inline-end: 16px;
+      padding-inline-end: 12px !important; /* Bootstrap's own class says none */
       text-align: start;
     }
 
@@ -1332,13 +1332,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & label {
       margin: 0;
     }
-  }
-
-  &.path-mod-data .notapproved {
-    padding: 2px 8px;
-    border-radius: var(--mp-radius-small);
-    background: var(--mp-warning-tint);
-    color: var(--mp-warning);
   }
 
   & .defaulttemplate-listentry.card {

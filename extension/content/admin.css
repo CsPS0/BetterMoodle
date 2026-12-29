@@ -4,19 +4,8 @@
    the profile that everybody starts with; data-mp-bare: a page without a menu, where Moodle is being updated; data-mp-other: signed in as another user.
    Everything here asks for one of them, so a student's pages stay as they are. Readable and whole comes before pretty.
    ========================================================================== */
-html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
-  --mp-admin-left: calc(var(--mp-sidebar-width, 250px) * var(--mp-ui-scale, 1));
-}
-html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
-  --mp-admin-left: calc(244px * var(--mp-ui-scale, 1));
-}
-html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-nav="topbar"], [data-mp-bare]):is([data-mp-admin], [data-mp-admin-page]) {
-  --mp-admin-left: 0px;
-}
-@media (max-width: 960px) {
-  html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
-    --mp-admin-left: 0px !important;
-  }
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] {
+  --mp-beside: 0px !important;
 }
 
 /* ---- The line at the top ---- */
@@ -65,18 +54,7 @@ html[data-mp-active="true"] .mp-admin-courses {
 /* ---- Tabs and header ---- */
 /* The tabs fill their row, so the buttons of BetterMoodle stand in the header, beside the search and Moodle's own buttons. */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header:has(> #mp-trigger-host) {
-  display: flex !important;
   align-items: center;
-  gap: 16px;
-  padding-right: 14px !important;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header:has(> #mp-trigger-host) > :not(#mp-trigger-host) {
-  flex: 1 1 0;
-  min-width: 0;
-}
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header > #mp-trigger-host {
-  position: static;
-  flex: none;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .secondary-navigation > :is(nav, .moremenu, .navigation) {
   flex: 1 1 100% !important;
@@ -84,12 +62,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .seconda
 
 /* ---- What Moodle prints outside of the page: errors, and what a plugin writes too early or too late. The menu covered it. ---- */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-wrapper > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, .box, pre, .xdebug-error):not(.maintenancewarning) {
-  margin-left: calc(var(--mp-admin-left) + 32px);
+  margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1) + 32px);
   margin-right: 32px;
   overflow-wrap: anywhere;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, pre, .xdebug-error) {
-  margin-left: calc(var(--mp-admin-left) + 32px);
+  margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1) + 32px);
   margin-right: 32px;
   overflow-wrap: anywhere;
 }
@@ -104,9 +82,9 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] > :is(.alert,
   }
 }
 
-/* The notice of a planned maintenance stands over the page: the text behind it must not show through. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] .maintenancewarning {
-  background-color: color-mix(in srgb, var(--mp-warning) 14%, var(--mp-surface)) !important;
+/* A setting with very long choices was wider than the page. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .form-setting .defaultsnext {
+  max-width: 100%;
 }
 
 /* ---- The footer is hidden, but what Moodle writes there for developers (time, memory, the caches) is wanted by whoever turned it on ---- */
@@ -116,7 +94,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-footer:
   width: auto !important;
   height: auto !important;
   margin: 0 !important;
-  padding: 0 32px 24px calc(var(--mp-admin-left) + 32px) !important;
+  padding: 0 32px 24px calc(var(--mp-beside) * var(--mp-ui-scale, 1) + 32px) !important;
   background: none !important;
   color: var(--mp-text-muted) !important;
 }
@@ -202,6 +180,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .yui3-datatable-table {
   max-width: 100%;
+  font-family: inherit;
+}
+/* The list of events has more columns than fit: it scrolls, not the page. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .yui3-datatable-content {
+  overflow-x: auto;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .yui3-datatable-header {
   background: var(--mp-surface-2) !important;

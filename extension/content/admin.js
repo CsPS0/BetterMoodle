@@ -98,7 +98,7 @@ globalThis.BetterMoodleAdmin = (() => {
     if (links.length) hub.querySelector('.mp-tasks-heading')?.after(h('div', { class: 'mp-admin-courses' }, ...links));
   }
 
-  /** The line at the top: who somebody is signed in as, and the failed sign-ins that Moodle tells of once, in the part of the page that is hidden. */
+  /** The line at the top: who somebody is signed in as, and the failed sign-ins that Moodle tells everybody of once, in the part of the page that is hidden. */
   function notice() {
     document.getElementById('mp-admin-notice')?.remove();
     const kind = here();
@@ -111,7 +111,7 @@ globalThis.BetterMoodleAdmin = (() => {
         h('p', {}, h('b', {}, tr('{1} nevében vagy bent', who)), ' ', h('span', {}, tr('Amit itt csinálsz, az ő nevében történik.'))),
         back && h('a', { class: 'mp-btn', href: back.href, title: tr('A Moodle kiléptet, utána a saját fiókoddal lépj be újra.') }, icon('log-out', 14), h('span', {}, tr('Vissza a saját fiókomba')))));
     }
-    const failures = kind.sees && (document.querySelector('.logininfo .loginfailures') || document.querySelector('.usermenu .loginfailures')); // the first has a link to the log
+    const failures = document.querySelector('.logininfo .loginfailures') || document.querySelector('.usermenu .loginfailures'); // the first has a link to the log
     if (failures) {
       const text = h('p', {});
       for (const node of failures.childNodes) text.append(document.importNode(node, true));

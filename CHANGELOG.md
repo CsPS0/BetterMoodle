@@ -50,7 +50,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 - When you are signed in as another user, a line at the top says who you are and takes you back. Meanwhile the plugins rest, nothing of that user's is kept in your browser, and **Feladatok** opens no assignment by itself, because Moodle would count it as that user's visit.
 - The dashboard and the profile that everybody starts with can be arranged again, and reset for everybody.
 - Updating Moodle: the page has no menu that leads away, fits the window, and shows each step as it is done.
-- Moodle tells you once about failed sign-ins to your account, in a place that BetterMoodle hides. The message is now at the top of the page. What Moodle writes at the bottom for developers is there again too.
+- What Moodle writes at the bottom of a page for developers is there again.
 - The settings of assignments, external tools and other activities have the tabs and the search of the administration again.
 - Errors that Moodle prints outside of the page are no longer under the menu, and some tables, tabs and buttons are no longer white in a dark theme.
 - The courses in the lists of the administration no longer turn up under your own.
@@ -59,6 +59,8 @@ For those who grade and look after a course but may not edit it, or may do only 
 
 - The **Tovább** menu of a course was open all the time.
 - An empty strip stayed on the right side of the page for those who had left Moodle's blocks open.
+- On a profile, Moodle's button for resetting the page was under the bell.
+- Small labels such as "Tanulók elől rejtve" in the list of assignments and "Jóváhagyás folyamatban" in a database were white in the dark themes.
 
 ### For students, and for everybody
 
@@ -75,6 +77,7 @@ What Moodle has in its own top bar and side panels is there again, and every kin
 - The text editor, the file picker and Moodle's dialogs follow the theme. Dialogs no longer open under the menu, and the bar with the save button fits on a phone.
 - Switches, the tabs inside a page on a phone, the arrows in a folder and the icon of unusual activities are visible in the dark themes. The names in a section stand in one line.
 - Where Moodle lets you request a course, the link is in the menu under your name, on the page with your courses.
+- If somebody tried to sign in to your account with a wrong password, Moodle tells you once, in a place that BetterMoodle hides. The message is now at the top of the page. Schools can turn it off.
 
 Fixed: something that had opened was listed as overdue on the dashboard, and choosing a filter hid the activities inside subsections. While Moodle is being maintained, its message is there in place of the dashboard.
 

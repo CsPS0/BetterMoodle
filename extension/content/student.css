@@ -271,7 +271,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-hide-completion="tru
   display: none;
 }
 
-/* ---- Moodle's dialogs, for everybody ---- */
+/* ---- Moodle's dialogs, for everybody. They are below BetterMoodle's menu, and the wide ones reach under it. ---- */
 html[data-mp-active="true"] body.mp-overhaul-active:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
   z-index: 900 !important;
 }
@@ -293,22 +293,25 @@ html[data-mp-active="true"] body.mp-overhaul-active .dropdown-item.text-danger {
   color: var(--mp-danger) !important;
 }
 
-/* ---- Moodle's drawer with the other blocks, opened with the button beside the bell ---- */
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) {
+/* ---- How much BetterMoodle's menu takes of the window: whatever sticks to an edge must keep clear of it ---- */
+html[data-mp-active="true"] body.mp-overhaul-active {
   --mp-beside: var(--mp-sidebar-width, 250px);
   --mp-above: 0px;
+  --mp-bar: 56px;
 }
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-nav="topbar"] {
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-nav="topbar"] {
   --mp-beside: 0px;
-  --mp-above: 56px;
+  --mp-above: var(--mp-bar);
 }
 @media (max-width: 960px) {
-  html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) {
+  html[data-mp-active="true"] body.mp-overhaul-active {
     --mp-beside: 0px !important;
-    --mp-above: 56px;
+    --mp-above: var(--mp-bar);
   }
 }
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
+
+/* ---- Moodle's drawer with the other blocks, opened with the button beside the bell ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
   display: block !important;
   top: calc(var(--mp-above) * var(--mp-ui-scale, 1));
   height: calc(100vh - var(--mp-above) * var(--mp-ui-scale, 1));
@@ -317,22 +320,33 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-
   background: var(--mp-surface) !important;
   color: var(--mp-text);
 }
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks :is(.drawerheader, .drawercontent) {
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks :is(.drawerheader, .drawercontent) {
   zoom: var(--mp-ui-scale, 1);
 }
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
   color: var(--mp-text) !important;
 }
 
-/* ---- Moodle's bar with the save buttons at the bottom of a long form ---- */
+/* ---- Moodle's bar at the bottom: the save buttons of a long form, and what can be done with the marked rows ---- */
 html[data-mp-active="true"] body.mp-overhaul-active .stickyfooter {
   z-index: 900;
 }
-html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) .sticky-footer-content-wrapper {
+html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content-wrapper {
   margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1)) !important;
   padding: 0 8px !important;
 }
+/* A single button keeps an empty place for its name before it, and had too little left for itself. */
+html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content .fitem.row {
+  margin-inline: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content .fitem.row > [class*="col-"] {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  padding-inline: 0 !important;
+}
 @media (max-width: 767.98px) {
+  /* The save buttons of a form need more than one row here, and Moodle's bar has room for one. */
   html[data-mp-active="true"] body.mp-overhaul-active .stickyfooter {
     height: auto;
     min-height: 64px;
@@ -340,10 +354,14 @@ html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) .stic
   html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content {
     padding: 8px !important;
   }
+  html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content .fitem:has(> .form-submit, > span > .form-submit, .btn) .d-flex {
+    gap: 6px;
+  }
+  /* Moodle hides the bar while the page scrolls down, as far as its own height. The room for it stays, or the page would jump. */
   html[data-mp-active="true"] body.mp-overhaul-active:not(.hasstickyfooter) .stickyfooter {
     transform: translateY(100%);
   }
-  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-save-bar] #page-content {
+  html[data-mp-active="true"] body.mp-overhaul-active:has(.stickyfooter) #page-content {
     padding-bottom: 96px !important;
   }
 }
@@ -515,6 +533,9 @@ html[data-mp-active="true"] body.mp-overhaul-active .que :is(.outcome, .comment,
 html[data-mp-active="true"] body.mp-overhaul-active .que .outcome {
   background: var(--mp-warning-tint) !important;
 }
+html[data-mp-active="true"] body.mp-overhaul-active .que :is(.outcome, .comment) a:not(.btn) {
+  color: var(--mp-accent);
+}
 html[data-mp-active="true"] body.mp-overhaul-active .que :is(.feedback, .specificfeedback, .generalfeedback, .numpartscorrect, .rightanswer) {
   background: none !important;
   color: var(--mp-text) !important;
@@ -614,6 +635,25 @@ html[data-mp-active="true"] body.mp-overhaul-active .userplan :is(dt, dd).active
 }
 html[data-mp-active="true"] body.mp-overhaul-active .userplan :is(.title, .details, .actions) {
   color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .userplan .tasks a {
+  color: var(--mp-accent) !important;
+}
+/* What is still to do has a black picture. As a mask it takes the colour of the text. */
+html[data-mp-active="true"] body.mp-overhaul-active .userplan .tasks > li:not(.completed, .fail, .info) {
+  position: relative;
+  background-image: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .userplan .tasks > li:not(.completed, .fail, .info)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 15px;
+  height: 20px;
+  background: var(--mp-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 20'%3e%3cpath d='M5 3.5H2.5v14h10v-14H10M5 2h5v3H5z' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3e%3c/svg%3e") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 20'%3e%3cpath d='M5 3.5H2.5v14h10v-14H10M5 2h5v3H5z' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3e%3c/svg%3e") center / contain no-repeat;
 }
 html[data-mp-active="true"] body.mp-overhaul-active.path-mod-workshop :is(.grade, .submission-full, .submission-summary, .assessment-full, .assessment-summary, .header, .footer, .content, .attachments):not(.btn) {
   border-color: var(--mp-border) !important;
@@ -727,6 +767,13 @@ html[data-mp-active="true"] body.mp-overhaul-active .mp-hand-in-note {
 }
 
 /* ---- Small things ---- */
+/* "Not approved yet" on an entry of a database, for its writer too. Moodle's own rule goes by the id of the page. */
+html[data-mp-active="true"] body.mp-overhaul-active.path-mod-data .notapproved {
+  padding: 2px 8px !important;
+  border-radius: var(--mp-radius-small) !important;
+  background: var(--mp-warning-tint) !important;
+  color: var(--mp-warning) !important;
+}
 /* Moodle calls books, pages, folders and links "content", so the rule for the content of a section took their space beside the icon. */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .activity-item .activityiconcontainer.content {
   margin-right: 10px !important;
@@ -756,8 +803,9 @@ html[data-mp-active="true"] body.mp-overhaul-active .form-switch .form-check-inp
     padding: 0;
   }
 }
-/* Buttons that Moodle gives no class, such as those of a lesson with a password. */
-html[data-mp-active="true"] body.mp-overhaul-active #region-main input[type="submit"]:not([class]) {
+/* Buttons that Moodle gives no class, such as those of a lesson with a password. Those in the editor of a rubric are
+   pictures: they keep what Moodle and teacher.css say. */
+html[data-mp-active="true"] body.mp-overhaul-active #region-main input[type="submit"]:not([class], .gradingform_rubric *, .gradingform_guide *) {
   padding: 8px 16px;
   border: 1px solid var(--mp-border-strong);
   border-radius: var(--mp-radius-small);
