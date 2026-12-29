@@ -150,7 +150,9 @@ internal fun StateRow(t: Task, part: Tasks.Part, now: Long) {
         Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: tr("Értékelve")) to Bm.colors.success
         Work.HandedIn -> tr("Beadva") to Bm.colors.success
         Work.Offline -> tr("Nem itt kell beadni") to Bm.colors.muted
-        Work.Unknown -> "" to Bm.colors.muted
+        Work.Grading -> t.submission?.grading?.let { listOfNotNull(Tasks.handedIn(a, it), if (it.waiting > 0) tr("{1} javításra vár", it.waiting) else null) }.orEmpty()
+            .joinToString("\n") to if (t.waiting > 0) Bm.colors.warning else Bm.colors.secondary
+        Work.Unknown, Work.None -> "" to Bm.colors.muted
         else -> when {
             part == Tasks.Part.Later -> "" to Bm.colors.muted
             part == Tasks.Part.Past -> tr("Nem adtad be") to Bm.colors.danger

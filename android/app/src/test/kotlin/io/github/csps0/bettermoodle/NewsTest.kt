@@ -114,6 +114,17 @@ class NewsTest {
         assertEquals(listOf("3"), told.map { it.id })
     }
 
+    /** The day on which a quiz opens is not its deadline. */
+    @Test fun anOpeningIsNoDeadline() {
+        val news = News("a").apply { dates(emptyList(), false, now) }.again()
+        val opening = event(1, now + 30 * hour).copy(opens = true)
+        assertEquals(0, news.dates(listOf(opening), true, now).size)
+        assertEquals(0, news.reminders(listOf(48), now).size)
+        assertNull(news.nextReminder(listOf(24), now))
+        // It is still the end of what Moodle has sent, so what comes after it is not new later.
+        assertEquals(listOf("3"), news.dates(listOf(opening, event(2, now + 40 * hour), event(3, now + 20 * hour)), false, now).map { it.id })
+    }
+
     @Test fun eachReminderComesOnce() {
         val due = now + 30 * hour
         val hours = listOf(24, 3)

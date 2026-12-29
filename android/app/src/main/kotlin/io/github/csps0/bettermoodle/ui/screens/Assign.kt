@@ -74,6 +74,7 @@ import io.github.csps0.bettermoodle.ui.SideButton
 import io.github.csps0.bettermoodle.ui.Text
 import io.github.csps0.bettermoodle.ui.attempt
 import io.github.csps0.bettermoodle.ui.rememberLoaded
+import io.github.csps0.bettermoodle.ui.rememberSubmission
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -89,10 +90,11 @@ fun AssignScreen(courseId: Long, m: Module) {
     val nav = LocalNav.current
     val assignments = rememberLoaded(remember(courseId) { Queries.assignments(courseId) }, Parse::assignments)
     val a = assignments.data?.firstOrNull { it.cmid == m.id }
-    val status = rememberLoaded(remember(a?.id) { a?.let { Queries.submission(it.id) } }) { Parse.submission(it, a?.team == true) }
     val app = LocalApp.current
+    val status = rememberSubmission(app.session ?: return, a)
     val s = status.data
-    val edit = if (a != null && s != null) remember(a.id) { app.edits.getOrPut(a.id) { Edit(s) } } else null
+    // Whoever only grades has nothing to hand in.
+    val edit = if (a != null && s?.own == true) remember(a.id) { app.edits.getOrPut(a.id) { Edit(s) } } else null
     if (edit != null && s != null) LaunchedEffect(edit, s) { edit.rebase(s) }
 
     Screen(a?.let { app.names.course(it.courseId, it.courseName) }?.ifEmpty { null } ?: tr("Feladat"), cover = a == null, actions = {
@@ -103,7 +105,7 @@ fun AssignScreen(courseId: Long, m: Module) {
                 item { Empty(tr("Ez a feladat nem érhető el"), tr("Lehet, hogy a tanár elrejtette vagy törölte.")) }
                 return@LoadedList
             }
-            item(key = "status") { Status(m.name, a, s, status.error) }
+            item(key = "status") { Status(m, a, s, status.error) }
             if (s != null && (s.grade.isNotEmpty() || s.feedback.isNotEmpty() || s.feedbackFiles.isNotEmpty())) {
                 item(key = "grade") {
                     SectionTitle(tr("Értékelés"))
@@ -133,12 +135,17 @@ fun AssignScreen(courseId: Long, m: Module) {
 }
 
 @Composable
-private fun Status(name: String, a: Assignment, s: Submission?, error: MoodleException?) {
+private fun Status(m: Module, a: Assignment, s: Submission?, error: MoodleException?) {
+    val nav = LocalNav.current
+    val name = m.name
     val now = Format.now()
+    val grading = s?.grading
     val due = Tasks.due(a, s)
     val work = Tasks.work(a, s)
     val (headline, tone) = when {
         s == null -> (if (error != null) tr("Az állapot nem elérhető") else tr("Állapot betöltése")) to Bm.colors.secondary
+        grading != null -> if (grading.waiting > 0) tr("{1} javításra vár", grading.waiting) to Bm.colors.warning else Tasks.handedIn(a, grading) to Bm.colors.text
+        work == Work.None -> tr("Itt nincs mit beadnod") to Bm.colors.text
         work == Work.Graded -> tr("Értékelve") to Bm.colors.success
         work == Work.HandedIn -> tr("Beadva") to Bm.colors.success
         work == Work.Offline -> tr("Nem itt kell beadni") to Bm.colors.text
@@ -162,11 +169,14 @@ private fun Status(name: String, a: Assignment, s: Submission?, error: MoodleExc
         Text(headline, style = Bm.type.headlineSmall, color = tone)
         val facts = listOfNotNull(
             if (work == Work.Todo && due > 0) tr("Még nincs beadva") else null,
+            if (grading != null && grading.waiting > 0) Tasks.handedIn(a, grading) else null,
             if (due > 0) tr("Határidő: {1}", Format.dateTime(due)) + (if ((s?.extensionDue ?: 0) > 0) tr(" (hosszabbítva)") else "") else tr("Nincs határidő"),
             if (a.opens > now) tr("Beadható ettől: {1}", Format.dateTime(a.opens)) else null,
             if (a.cutoff > 0) tr("Eddig fogadják el: {1}", Format.dateTime(a.cutoff)) else null,
         )
         facts.forEach { Text(it, Modifier.padding(top = 4.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary) }
+        // Moodle has a page of them, where each work opens and gets its grade.
+        if (grading != null) m.url?.let { SideButton(tr("Leadott munkák"), Modifier.padding(top = 14.dp), Icons.Globe) { nav.go(webRoute("$it&action=grading", name)) } }
     } }
 }
 

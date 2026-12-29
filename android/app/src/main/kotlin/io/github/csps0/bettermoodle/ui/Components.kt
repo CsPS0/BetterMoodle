@@ -79,12 +79,14 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.AppState
+import io.github.csps0.bettermoodle.core.Assignment
 import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.RemoteFile
+import io.github.csps0.bettermoodle.core.Submission
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
@@ -152,14 +154,27 @@ fun <T> rememberLoaded(query: Query?, parse: (Any) -> T): Loaded<T> {
     }
 }
 
-/** Every assignment of every course, which takes more than one read. */
+/** Every assignment of every course, which takes more than one read. With [toGrade] it is for a screen that only shows what waits for the user's grades. */
 @Composable
-fun rememberTasks(session: Session): Loaded<List<Task>> {
+fun rememberTasks(session: Session, toGrade: Boolean = false): Loaded<List<Task>> {
     val repo = LocalApp.current.repo
-    val loader = remember(repo) { TaskLoader(repo) }
-    return rememberLoaded(session.site to session.userId, loader::inMemory) { self, force ->
+    val loader = remember(repo, session) { TaskLoader(repo, session) }
+    return rememberLoaded(session.site to session.userId, { loader.inMemory() }) { self, force ->
+        self.refreshing = force && !toGrade
+        loader.load(force && !toGrade, toGrade) { self.data = it }
+    }
+}
+
+/** How the user stands with one assignment. This too can take more than one read, for those who grade only some groups. */
+@Composable
+fun rememberSubmission(session: Session, a: Assignment?): Loaded<Submission> {
+    val repo = LocalApp.current.repo
+    val loader = remember(repo, session) { TaskLoader(repo, session) }
+    return rememberLoaded(a?.id, { a?.let { loader.inMemory(it) } }) { self, force ->
+        if (a == null) return@rememberLoaded
+        if (self.data == null) self.data = loader.saved(a)
         self.refreshing = force
-        loader.load(force) { self.data = it }
+        self.data = loader.load(a, force)
     }
 }
 

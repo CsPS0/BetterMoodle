@@ -176,13 +176,7 @@ private fun Shell(app: AppState) {
                     val tabText = Bm.type.labelSmall.fontSize * (minOf(LocalDensity.current.fontScale, 1.15f) / LocalDensity.current.fontScale)
                     for (tab in tabs) NavigationBarItem(
                         selected = route == tab.route,
-                        onClick = {
-                            controller.navigate(tab.route) {
-                                popUpTo(controller.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { nav.go(tab.route) },
                         icon = { Icon(tab.icon, tr(tab.label).takeIf { !app.settings.tabNames }, Modifier.size(if (Bm.original) 23.dp else 24.dp)) },
                         alwaysShowLabel = app.settings.tabNames,
                         label = if (!app.settings.tabNames) null else ({ Text(tr(tab.label), style = Bm.type.labelSmall, fontSize = tabText, fontWeight = if (route == tab.route) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) }),
@@ -251,7 +245,13 @@ private class AppNav(
     private val app: AppState, private val controller: NavHostController, private val activity: Activity?,
     private val snackbar: SnackbarHostState, private val scope: CoroutineScope,
 ) : Nav {
-    override fun go(route: String) = controller.navigate(route) { launchSingleTop = false }
+    override fun go(route: String) = controller.navigate(route) {
+        // A tab takes the place of the one before it, and shows what it showed last.
+        if (tabs.none { it.route == route }) return@navigate
+        popUpTo(controller.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 
     override fun back() {
         controller.popBackStack()

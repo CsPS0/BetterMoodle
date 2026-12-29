@@ -1,9 +1,15 @@
 package io.github.csps0.bettermoodle.core
 
-/** Where the student stands with an assignment. */
+/** Where the user stands with an assignment. */
 enum class Work {
-    /** Moodle did not say, for example because this is a course the user teaches. */
+    /** Moodle did not answer. */
     Unknown,
+
+    /** Others hand it in, and the user grades it. */
+    Grading,
+
+    /** Neither to hand in nor to grade: the user only looks at the course, or is in none of its separate groups. */
+    None,
     Todo, Draft, Reopened, HandedIn, Graded,
 
     /** Nothing can be handed in on Moodle, such as work done on paper. */
@@ -17,18 +23,23 @@ data class Task(val assignment: Assignment, val submission: Submission?) {
     val work = Tasks.work(assignment, submission)
     val due = Tasks.due(assignment, submission)
 
+    /** The works that have no grade yet, for those who grade. */
+    val waiting get() = submission?.grading?.waiting ?: 0
+
     fun closed(now: Long) = assignment.cutoff in 1 until now && (submission?.extensionDue ?: 0) < now
 }
 
 object Tasks {
     enum class Part(val title: String) {
-        Late("Lejárt, még nincs kész"), Coming("Közelgő"), Undated("Határidő nélkül"), Later("Később nyílik meg"), Past("Kész és korábbi")
+        Grading("Javításra vár"), Late("Lejárt, még nincs kész"), Coming("Közelgő"), Undated("Határidő nélkül"), Later("Később nyílik meg"), Past("Kész és korábbi")
     }
 
     fun due(a: Assignment, s: Submission?) = s?.extensionDue?.takeIf { it > 0 } ?: a.due
 
     fun work(a: Assignment, s: Submission?): Work = when {
-        s == null || s.status.isEmpty() -> Work.Unknown
+        s == null -> Work.Unknown
+        s.grading != null -> Work.Grading
+        !s.own -> Work.None
         s.gradingStatus == "graded" || s.gradingStatus == "released" -> Work.Graded
         s.status == "submitted" -> Work.HandedIn
         a.offline -> Work.Offline
@@ -37,7 +48,22 @@ object Tasks {
         else -> Work.Todo
     }
 
+    /** What came in, for those who grade: "20 / 22 beadva". The extension has the same rules and words for them (tasks.js). */
+    fun handedIn(a: Assignment, g: Grading) = when {
+        a.offline -> tr("Nem itt kell beadni")
+        g.total > 0 -> tr("{1} / {2} beadva", g.submitted, g.total)
+        else -> tr("{1} beadva", g.submitted)
+    }
+
+    /** Whether the user has something to do with it: hand it in, or grade it. Whoever grades waits for the rest. */
+    fun open(t: Task, now: Long) = when (t.work) {
+        Work.Grading -> t.waiting > 0
+        Work.None -> false
+        else -> part(t, now) != Part.Past
+    }
+
     fun part(t: Task, now: Long): Part = when {
+        t.waiting > 0 -> Part.Grading
         t.work == Work.HandedIn || t.work == Work.Graded -> Part.Past
         t.closed(now) -> Part.Past
         t.assignment.opens > now -> Part.Later
@@ -55,6 +81,7 @@ object Tasks {
             part to when (part) {
                 Part.Past -> list.sortedByDescending { if (it.due > 0) it.due else it.assignment.opens }
                 Part.Later -> list.sortedBy { it.assignment.opens }
+                Part.Grading -> list.sortedBy { if (it.due > 0) it.due else Long.MAX_VALUE }
                 Part.Undated -> list.sortedWith(compareBy({ it.assignment.courseName }, { it.assignment.name }))
                 else -> list.sortedBy { it.due }
             }

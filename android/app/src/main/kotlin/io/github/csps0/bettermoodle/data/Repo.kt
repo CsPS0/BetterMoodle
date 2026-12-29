@@ -31,6 +31,9 @@ class Repo(private val api: MoodleApi, private val dir: File) {
 
     private val memory = ConcurrentHashMap<Query, Entry>()
 
+    /** Moodle was asked about every assignment since the app started: one without a state is one it does not tell about. */
+    @Volatile var everyTaskAsked = false
+
     fun inMemory(query: Query): Entry? = memory[query]
 
     suspend fun saved(query: Query): Entry? = memory[query] ?: withContext(Dispatchers.IO) {

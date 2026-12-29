@@ -47,7 +47,10 @@ import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.SavedLogin
 import io.github.csps0.bettermoodle.core.Topic
 import io.github.csps0.bettermoodle.data.Notices
+import io.github.csps0.bettermoodle.data.Queries
+import io.github.csps0.bettermoodle.data.Repo
 import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.data.TaskLoader
 import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.data.Vault
 import io.github.csps0.bettermoodle.ui.AppIcon
@@ -59,6 +62,8 @@ import io.github.csps0.bettermoodle.ui.screens.webRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,6 +82,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Walks through the real screens against the fake Moodle and keeps a picture of each in build/screens. */
 @RunWith(RobolectricTestRunner::class)
@@ -101,16 +108,29 @@ class ScreensTest {
     private val prefs get() = RuntimeEnvironment.getApplication().getSharedPreferences("bettermoodle", Context.MODE_PRIVATE)
     private fun logins() = moodle.logins.get()
 
+    private fun account() = Session.from(moodle.site, Tokens("good", "private"), JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap())))
+
+    /** What the app was told when it was open some time ago. */
+    private fun told(minutesAgo: Long) {
+        val dir = File(RuntimeEnvironment.getApplication().filesDir, "answers")
+        val repo = Repo(MoodleApi(moodle.site, "good"), dir)
+        val reads = CoroutineScope(Dispatchers.Default).launch {
+            for (query in listOf(Queries.courses(account()), Queries.deadlines())) repo.fetch(query)
+            TaskLoader(repo, account()).load(true) {}
+        }
+        until(20) { reads.isCompleted }
+        for (f in dir.listFiles()!!) assertTrue(f.setLastModified(System.currentTimeMillis() - minutesAgo * 60_000))
+    }
+
     private fun open(theme: String = "midnight", signedIn: Boolean = true, look: Look = Look.Tankonyv, offered: Boolean = true) {
         val context = RuntimeEnvironment.getApplication()
-        if (signedIn) {
-            val info = JSONObject(moodle.answers.getValue(MoodleApi.SITE_INFO)(emptyMap()))
-            Session.from(moodle.site, Tokens("good", "private"), info).save(context.getSharedPreferences("bettermoodle", Context.MODE_PRIVATE))
-        }
+        if (signedIn) account().save(prefs)
         app = AppState(context, TestVault).apply { change(Settings(offered = offered).choose(theme)); if (look != Look.Tankonyv) chooseLook(look) }
         rule.setContent { BetterMoodleUi(app) }
     }
 
+    /** Waits for something that is not on the screen. What the app does on the main thread only goes on when the test lets it. */
+    private fun until(seconds: Long = 10, happened: () -> Boolean) = rule.waitUntil(seconds * 1000) { rule.waitForIdle(); happened() }
     private fun waitFor(matcher: SemanticsMatcher) = rule.waitUntil(10_000) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun waitFor(text: String) = waitFor(hasText(text, substring = true))
     private fun tap(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
@@ -249,7 +269,7 @@ class ScreensTest {
         waitFor("Matematika 11.B")
         rule.runOnIdle { app.going = Notices.Target("course/24?tab=1", 1) }
         waitFor("1. labor")
-        rule.waitUntil(10_000) { "1" in moodle.read }
+        until { "1" in moodle.read }
         rule.runOnIdle { app.going = Notices.Target("${moodle.site}/mod/assign/view.php?id=102", 0) }
         waitFor("Állítsd be a két kapcsolót")
         rule.runOnIdle { app.going = Notices.Target("notifications", 0) }
@@ -366,6 +386,19 @@ class ScreensTest {
         runCatching { rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true)) }.isSuccess
     }
 
+    /** What a day is for stands with the name, and a quiz that has opened is not over. */
+    @Test fun openingsAndGradingOnTheHomePage() {
+        val now = System.currentTimeMillis() / 1000
+        fun event(id: Int, type: String, what: String, days: Int) = """{"id":$id,"name":"Témazáró $id $what","activityname":"Témazáró $id","modulename":"quiz",
+            "eventtype":"$type","timesort":${now + days * 86400},"course":{"id":48,"fullname":"Matematika 11.B"},"url":"${moodle.site}/mod/quiz/view.php?id=$id"}"""
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = {
+            """{"events":[${event(1, "open", "megnyílik", -1)},${event(2, "open", "megnyílik", 3)},${event(3, "gradingdue", "értékelése esedékes", 4)}]}"""
+        }
+        open()
+        waitFor("Témazáró 2 megnyílik"); waitFor("Témazáró 3 értékelése esedékes"); waitFor("2 teendő")
+        for (text in listOf("Lejárt", "Témazáró 1")) assertTrue(text, rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
     /** One list of every course's assignments, from which each one opens. */
     @Test fun tasksOfEveryCourse() {
         open()
@@ -383,37 +416,124 @@ class ScreensTest {
         waitFor("Portfólió")
     }
 
+    /** The home screen has the list before it knows how the user stands. Until then finished work would show as late. */
+    @Test fun tasksWaitForTheirStates() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        val answer = CountDownLatch(1)
+        moodle.answers["mod_assign_get_submission_status"] = { answer.await(10, TimeUnit.SECONDS); states(it) }
+        open()
+        waitFor("Matematika 11.B")
+        until { moodle.calls.any { it.function == "mod_assign_get_submission_status" } }
+        tap("Feladatok"); rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithText("Feladat vagy kurzus keresése").fetchSemanticsNodes().isEmpty())
+        answer.countDown()
+        waitFor("Feladat vagy kurzus keresése"); scrollTo("Kész és korábbi")
+    }
+
     /** Finished work is not asked about again at every look, and one refusal does not empty the list. */
     @Test fun tasksAskOnlyWhatCanHaveChanged() {
         val states = moodle.answers.getValue("mod_assign_get_submission_status")
         moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] == "22") """{"exception":"x","errorcode":"nopermission","message":"nem"}""" else states(it) }
+        fun asked(id: String) = moodle.calls.count { it.function == "mod_assign_get_submission_status" && it.params["assignid"] == id }
+        told(minutesAgo = 5)
+        assertEquals(1 to 1, asked("24") to asked("9"))
         open()
         tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
+        assertEquals(1 to 2, asked("24") to asked("9"))
         scrollTo("Portfólió")
-        fun asked(id: String) = moodle.calls.count { it.function == "mod_assign_get_submission_status" && it.params["assignid"] == id }
-        assertEquals(1 to 1, asked("24") to asked("9"))
-        for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(System.currentTimeMillis() - 5 * 60_000)
+    }
+
+    /** In a course that the user teaches there are numbers in place of a state of their own, and nothing to hand in. */
+    @Test fun numbersForThoseWhoGrade() = whoGrades(Look.Tankonyv)
+    @Test fun numbersForThoseWhoGradeOriginalLook() = whoGrades(Look.Eredeti)
+
+    private fun whoGrades(look: Look) {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        fun summary(total: Int, submitted: Int, waiting: Int) = """{"gradingsummary":{"participantcount":$total,"submissionssubmittedcount":$submitted,"submissionsneedgradingcount":$waiting}}"""
+        moodle.answers["mod_assign_get_submission_status"] = {
+            when (it["assignid"]) {
+                "2" -> summary(22, 20, 5)
+                "4" -> summary(22, 3, 0)
+                "21" -> summary(22, 22, 0)
+                // Separate groups: Moodle says nothing until it is asked about one of the user's own.
+                "22" -> when (it["groupid"]) { "7" -> summary(10, 4, 1); "8" -> summary(12, 5, 2); else -> "{}" }
+                "9" -> "{}"
+                else -> states(it)
+            }
+        }
+        // Their pages need them among the course's material.
+        val contents = moodle.answers.getValue("core_course_get_contents")
+        fun module(id: Int, name: String) = """{"id":$id,"name":"$name","modname":"assign","uservisible":true,"visible":1,"url":"${moodle.site}/mod/assign/view.php?id=$id"}"""
+        moodle.answers["core_course_get_contents"] = {
+            JSONArray(contents(it)).put(JSONObject("""{"id":3,"name":"3. hét","summary":"","modules":[${module(122, "Portfólió")},${module(109, "Olvasónapló: Az ember tragédiája")}]}""")).toString()
+        }
+        moodle.answers["core_group_get_activity_allowed_groups"] = { """{"groups":[${if (it["cmid"] == "122") """{"id":7,"name":"A"},{"id":8,"name":"B"}""" else ""}],"canaccessallgroups":false,"warnings":[]}""" }
+        open(look = look)
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); waitFor("Javításra vár")
+        for (text in listOf("5 javításra vár", "20 / 22 beadva", "3 javításra vár", "9 / 22 beadva", "3 / 22 beadva", "22 / 22 beadva")) scrollTo(text)
+        scrollTo("Javításra vár"); picture("tasks-grading-$look")
+        // Two with works to grade and two of the user's own. What only the class has to do is not among them.
+        tap("Teendő (4)"); rule.waitForIdle()
+        for (text in listOf("Beszámoló beadása", "Olvasónapló: Az ember tragédiája")) assertTrue(text, rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty())
+        tap("Packet Tracer labor"); waitFor("5 javításra vár"); waitFor("20 / 22 beadva"); waitFor("Leadott munkák")
+        picture("assign-grading-$look")
+        for (text in listOf("Beadásom", "Még nincs fájl.", "A beadás most nem szerkeszthető.", "Még nincs beadva")) assertTrue(text, rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty())
+        rule.onNode(hasContentDescription("Vissza")).performClick()
+        tap("Portfólió"); waitFor("3 javításra vár"); waitFor("9 / 22 beadva")
+        rule.onNode(hasContentDescription("Vissza")).performClick()
+        tap("Mind (11)"); scrollTo("Olvasónapló: Az ember tragédiája"); tap("Olvasónapló: Az ember tragédiája"); waitFor("Itt nincs mit beadnod")
+        assertTrue(rule.onAllNodesWithText("Leadott munkák").fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Works come in and get their grades somewhere else, so an old number is asked for again. */
+    @Test fun numbersOfWorksAreAskedAgain() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        var waiting = 5
+        moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] == "21") """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":$waiting}}""" else states(it) }
+        told(minutesAgo = 5)
+        waiting = 2
+        open()
+        tap("Feladatok"); waitFor("2 javításra vár")
+    }
+
+    /** What waits for grades is on the first screen too, above the deadlines: the first ones, and a way to the rest. */
+    @Test fun gradingOnTheHomePage() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        moodle.answers["mod_assign_get_submission_status"] = {
+            if (it["assignid"] in listOf("2", "4", "9", "21", "22")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":${it["assignid"]}}}""" else states(it)
+        }
+        open()
+        waitFor("Javításra vár"); waitFor("és még 2 feladat"); picture("home-grading")
+        assertEquals(3, rule.onAllNodes(hasText("javításra vár", substring = true)).fetchSemanticsNodes().size)
+        tap("és még 2 feladat"); waitFor("Feladat vagy kurzus keresése"); scrollTo("22 javításra vár")
+        tap("Kezdőlap"); waitFor("és még 2 feladat")
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
+    }
+
+    /** Whoever grades nothing is not asked about on the first screen again: that would be a read for each assignment at every look. */
+    @Test fun homeAsksAboutTasksOnce() {
+        fun asked() = moodle.calls.count { it.function == "mod_assign_get_submission_status" }
+        open()
+        waitFor("Matematika 11.B")
+        until(20) { asked() == 11 }
+        rule.waitForIdle()
+        // The deadlines came first.
+        assertTrue(moodle.calls.indexOfFirst { "action_events" in it.function } < moodle.calls.indexOfFirst { it.function == "mod_assign_get_assignments" })
+        for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(System.currentTimeMillis() - 7 * 3_600_000)
         val later = AppState(app.context, TestVault)
         app = later
+        val events = moodle.calls.count { "action_events" in it.function }
         rule.activity.runOnUiThread { rule.activity.setContentView(ComposeView(rule.activity).apply { setContent { BetterMoodleUi(later) } }) }
-        waitFor("Matematika 11.B")
-        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
-        rule.waitUntil(10_000) { asked("9") == 2 }
-        rule.waitForIdle()
-        assertEquals(1, asked("24"))
+        until { moodle.calls.count { "action_events" in it.function } > events }
+        rule.waitForIdle(); Thread.sleep(600); rule.waitForIdle()
+        assertEquals(11, asked())
+        assertTrue(rule.onAllNodesWithText("Javításra vár").fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun tasksShowWithoutConnection() {
-        open()
-        // Only what has been on the screen is sure to be saved.
-        waitFor("Matematika 11.B")
-        tap("Kurzusok"); waitFor("Hálózati ismeretek gyakorlat")
-        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése")
+        told(minutesAgo = 3 * 24 * 60)
         moodle.close()
-        val offline = AppState(app.context, TestVault)
-        for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(1000)
-        app = offline
-        rule.activity.runOnUiThread { rule.activity.setContentView(ComposeView(rule.activity).apply { setContent { BetterMoodleUi(offline) } }) }
+        open()
         waitFor("Matematika 11.B")
         tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); waitFor("Nincs kapcsolat")
         picture("tasks-offline")
@@ -730,7 +850,7 @@ class ScreensTest {
         tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat"); waitFor("Tanmenet")
         rule.onNode(hasContentDescription("Megjelölés késznek: Tanmenet")).performClick()
         waitFor(hasContentDescription("Kész. Visszavonás: Tanmenet"))
-        rule.waitUntil(5000) { sent != null }
+        until { sent != null }
         assertEquals("32" to "1", sent?.get("cmid") to sent?.get("completed"))
     }
 
@@ -821,7 +941,7 @@ class ScreensTest {
     @Test fun savedDataShowsWithoutConnection() {
         open()
         waitFor("Matematika 11.B")
-        rule.waitUntil(5000) { File(app.context.filesDir, "answers").listFiles().orEmpty().count { it.name.endsWith(".json") } >= 2 }
+        until { File(app.context.filesDir, "answers").listFiles().orEmpty().count { it.name.endsWith(".json") } >= 2 }
         moodle.close()
         val offline = AppState(app.context, TestVault)
         app = offline
@@ -848,11 +968,63 @@ class ScreensTest {
         tap("Naptár")
         // The title of the chosen day, which is there only once the month has loaded.
         waitFor(Format.plainDay(LocalDate.now()))
-        rule.waitUntil(10_000) { app.session?.token == "new" }
+        until { app.session?.token == "new" }
         assertEquals(1, logins())
         tap("Profil"); waitFor("Kijelentkezés")
         // The renewed token is what the next start uses.
         assertEquals("new", Session.load(prefs)?.token)
+    }
+
+    /** The user goes on to another screen while the app signs in again: that one uses the new sign-in, and does not make one more. */
+    @Test fun leavingTheScreenKeepsTheRenewedSignIn() {
+        SavedLogin(prefs, TestVault).save("anna", "jo")
+        val answer = CountDownLatch(1)
+        moodle.beforeLogin = { answer.await(10, TimeUnit.SECONDS) }
+        open()
+        waitFor("Matematika 11.B")
+        moodle.token = "new"
+        tap("Naptár"); until { logins() == 1 }
+        tap("Profil"); rule.waitForIdle()
+        answer.countDown()
+        until { app.session?.token == "new" }
+        tap("Naptár"); waitFor(Format.plainDay(LocalDate.now()))
+        assertEquals(1, logins())
+    }
+
+    /** At its start the app asks what the site allows. That answer can come while it signs in again, and must not undo it. */
+    @Test fun answerAboutTheSiteDoesNotUndoTheRenewedSignIn() {
+        SavedLogin(prefs, TestVault).save("anna", "jo")
+        val site = moodle.answers.getValue(MoodleApi.SITE_INFO)
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        moodle.answers[MoodleApi.SITE_INFO] = { if ("wstoken" in it) asked.await(10, TimeUnit.SECONDS); site(it) }
+        moodle.beforeLogin = { asked.countDown(); answer.await(10, TimeUnit.SECONDS) }
+        open()
+        waitFor("Matematika 11.B")
+        moodle.token = "new"
+        tap("Naptár"); until { logins() == 1 }
+        repeat(10) { Thread.sleep(50); rule.waitForIdle() } // for the answer about the site to arrive
+        answer.countDown()
+        waitFor(Format.plainDay(LocalDate.now()))
+        until { app.session?.token == "new" }
+        assertEquals(1, logins())
+        assertEquals("new", Session.load(prefs)?.token)
+    }
+
+    /** The same with a password that Moodle refuses: trying it again on the next screen could lock the account. */
+    @Test fun leavingTheScreenDoesNotTryARefusedPasswordAgain() {
+        SavedLogin(prefs, TestVault).save("anna", "regi")
+        val answer = CountDownLatch(1)
+        moodle.beforeLogin = { answer.await(10, TimeUnit.SECONDS) }
+        open()
+        waitFor("Matematika 11.B")
+        moodle.token = "new"
+        tap("Naptár"); until { logins() == 1 }
+        tap("Profil"); rule.waitForIdle()
+        answer.countDown()
+        waitFor("A bejelentkezésed lejárt")
+        assertEquals(1, logins())
+        assertNull(SavedLogin(prefs, TestVault).password())
     }
 
     /** A changed password is tried once, then asked for, with the address and name filled in. */
@@ -878,7 +1050,7 @@ class ScreensTest {
         rule.onNode(hasText("Jelszó") and hasSetTextAction()).performTextInput("jo")
         rule.onNode(hasText("Bejelentkezés") and hasClickAction()).performScrollTo().performClick()
         waitFor("Matematika 11.B")
-        rule.waitUntil(5000) { app.login.password() == "jo" }
+        until { app.login.password() == "jo" }
         tap("Profil"); tap("Kijelentkezés")
         waitFor("Kijelentkezel?")
         rule.onAllNodes(hasText("Kijelentkezés") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()

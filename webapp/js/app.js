@@ -547,10 +547,16 @@
 
   function getEvents(force) {
     if (force) memo.delete('events');
-    const from = Math.floor(Date.now() / 1000) - 14 * 86400;
-    return cached('events', () =>
-      client.call('core_calendar_get_action_events_by_timesort', { timesortfrom: from, limitnum: 50 }));
+    const now = Math.floor(Date.now() / 1000);
+    return cached('events', async () => {
+      const data = await client.call('core_calendar_get_action_events_by_timesort', { timesortfrom: now - 14 * 86400, limitnum: 50 });
+      // A quiz that has opened is not a deadline that is over.
+      return ((data && data.events) || []).filter((ev) => !(/^open/.test(ev.eventtype || '') && ev.timesort < now));
+    });
   }
+
+  /** "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded. */
+  const eventName = (ev) => toText((/^(due|close|)$/.test(ev.eventtype || '') && ev.activityname) || ev.name);
 
   // ---------------------------------------------------------------- notifications
   /** The number on the bell. When Moodle does not say it, the bell stays without one. */
@@ -733,7 +739,7 @@
             : null,
           icon('chevron', 'icon icon-dim'));
 
-      const openIn = (c) => ((events && events.events) || []).filter((ev) => ev.course && ev.course.id === c.id).length;
+      const openIn = (c) => (events || []).filter((ev) => ev.course && ev.course.id === c.id).length;
       const book = (c) => {
         const open = openIn(c);
         const name = nameOf(c);
@@ -781,15 +787,15 @@
     }
   }
 
-  function deadlines(data, now) {
-    const events = (data && Array.isArray(data.events) ? data.events : []).slice().sort((a, b) => a.timesort - b.timesort);
+  function deadlines(list, now) {
+    const events = list.slice().sort((a, b) => a.timesort - b.timesort);
     const isLate = (ev) => ev.overdue || ev.timesort < now;
     const row = (ev) => {
       const overdue = isLate(ev);
       const cmid = eventCmid(ev);
       const inApp = ev.modulename === 'assign' && cmid && ev.course && ev.course.id;
       const href = inApp ? `#/assign/${ev.course.id}/${cmid}` : safeHref(ev.url);
-      const name = toText(ev.activityname || ev.name);
+      const name = eventName(ev);
       const day = dayLabel(ev.timesort);
       const daysLate = Math.round((new Date(now * 1000).setHours(0, 0, 0, 0) - new Date(ev.timesort * 1000).setHours(0, 0, 0, 0)) / 86400000);
       const time = timeFmt.format(new Date(ev.timesort * 1000));
@@ -1140,11 +1146,25 @@
       const a = course && (course.assignments || []).find((x) => x.cmid === cmid);
       if (!a) throw new MoodleError('notfound', tr('A feladat nem található, vagy nincs hozzá hozzáférésed.'));
       const status = await client.call('mod_assign_get_submission_status', { assignid: a.id });
+      const grading = await gradingOf(a, status);
       if (ticket !== renderTicket) return;
       const name = toText(a.name);
       setBar({ title: name, back });
-      renderAssign(courseid, cmid, a, status, course);
+      renderAssign(courseid, cmid, a, status, course, grading);
     }, () => showAssign(courseid, cmid));
+  }
+
+  /**
+   * What Moodle tells those who grade an assignment, or null for the rest. Where groups are separate it says nothing
+   * until it is asked about one of the groups that the user may see, so those numbers are added up.
+   */
+  async function gradingOf(a, status) {
+    if (status.gradingsummary || status.lastattempt || !hasFn('core_group_get_activity_allowed_groups')) return status.gradingsummary || null;
+    const { groups } = await client.call('core_group_get_activity_allowed_groups', { cmid: a.cmid }).catch(() => ({}));
+    const sums = (await Promise.all((groups || []).map((g) => client.call('mod_assign_get_submission_status', { assignid: a.id, groupid: g.id })
+      .then((r) => r.gradingsummary, () => null)))).filter(Boolean);
+    const sum = (key) => sums.reduce((n, s) => n + (Number(s[key]) || 0), 0);
+    return sums.length ? Object.fromEntries(['participantcount', 'submissionssubmittedcount', 'submissionsneedgradingcount'].map((key) => [key, sum(key)])) : null;
   }
 
   function cfg(a, plugin, subtype, name) {
@@ -1158,8 +1178,10 @@
     return (fa && fa.files) || [];
   }
 
-  function renderAssign(courseid, cmid, a, status, course) {
+  function renderAssign(courseid, cmid, a, status, course, grading) {
     const la = status.lastattempt || {};
+    // Moodle tells about an attempt only to those who can hand in here. Whoever grades is told how the class stands.
+    const own = Boolean(status.lastattempt);
     const submission = (a.teamsubmission && la.teamsubmission) || la.submission || la.teamsubmission || null;
     const due = la.extensionduedate || a.duedate;
     const now = Math.floor(Date.now() / 1000);
@@ -1173,10 +1195,14 @@
       fact(tr('Kurzus'), nameOf(course)),
       a.allowsubmissionsfromdate ? fact(tr('Beadható ettől'), fullFmt.format(new Date(a.allowsubmissionsfromdate * 1000))) : null,
       due ? fact(tr('Határidő'), fullFmt.format(new Date(due * 1000)), la.extensionduedate ? tr('Hosszabbítással') : null) : fact(tr('Határidő'), tr('Nincs')),
-      due && (!submission || submission.status !== 'submitted') ? fact(tr('Hátralévő idő'), remaining(due), null, due < now ? 'danger' : due - now < 86400 ? 'warning' : null) : null,
+      due && (own ? !submission || submission.status !== 'submitted' : due > now)
+        ? fact(tr('Hátralévő idő'), remaining(due), null, !own ? null : due < now ? 'danger' : due - now < 86400 ? 'warning' : null) : null,
       a.cutoffdate ? fact(tr('Végső határidő'), fullFmt.format(new Date(a.cutoffdate * 1000))) : null,
-      fact(tr('Beadás állapota'), SUBMISSION_STATUS[submission && submission.status] || (submission ? submission.status : SUBMISSION_STATUS.new), null,
-        submission && submission.status === 'submitted' ? 'success' : null),
+      grading && grading.submissionsneedgradingcount ? fact(tr('Javításra vár'), String(grading.submissionsneedgradingcount), null, 'warning') : null,
+      grading ? fact(tr('Leadott munkák'), a.nosubmissions ? tr('Nem itt kell beadni')
+        : grading.participantcount ? `${grading.submissionssubmittedcount} / ${grading.participantcount}` : String(grading.submissionssubmittedcount || 0)) : null,
+      own ? fact(tr('Beadás állapota'), SUBMISSION_STATUS[submission && submission.status] || (submission ? submission.status : SUBMISSION_STATUS.new), null,
+        submission && submission.status === 'submitted' ? 'success' : null) : null,
       la.gradingstatus ? fact(tr('Értékelés állapota'), GRADING_STATUS[la.gradingstatus] || la.gradingstatus) : null);
 
     const intro = toText(a.intro);
@@ -1193,16 +1219,21 @@
     fill(view, 
       courseHead(courseid, toText(a.name)),
       h('section', { class: 'card' }, meta),
+      grading
+        ? h('div', { class: 'actions' }, h('a', { class: 'btn', href: `${session.site}/mod/assign/view.php?id=${cmid}&action=grading`, target: '_blank', rel: 'noopener' }, icon('external'), tr('Leadott munkák')))
+        : null,
       intro || introFiles.length
         ? h('section', { class: 'block' },
           h('h2', null, tr('Leírás')),
           intro ? h('p', { class: 'text' }, intro) : null,
           introFiles.length ? h('div', { class: 'files card' }, introFiles.map(fileRow)) : null)
         : null,
-      h('section', { class: 'block' },
-        h('h2', null, tr('Beadott munka')),
-        existing.length ? h('div', { class: 'files card' }, existing.map(fileRow)) : h('p', { class: 'empty' }, tr('Nincs beadott fájl.')),
-        existingText ? h('p', { class: 'text card' }, toText(existingText)) : null),
+      own
+        ? h('section', { class: 'block' },
+          h('h2', null, tr('Beadott munka')),
+          existing.length ? h('div', { class: 'files card' }, existing.map(fileRow)) : h('p', { class: 'empty' }, tr('Nincs beadott fájl.')),
+          existingText ? h('p', { class: 'text card' }, toText(existingText)) : null)
+        : null,
       feedback && (feedback.gradefordisplay || feedbackText || feedbackFiles.length)
         ? h('section', { class: 'block' },
           h('h2', null, tr('Visszajelzés')),
@@ -1210,7 +1241,8 @@
           feedbackText ? h('p', { class: 'text' }, feedbackText) : null,
           feedbackFiles.length ? h('div', { class: 'files card' }, feedbackFiles.map(fileRow)) : null)
         : null,
-      submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText })
+      own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText })
+        : grading ? null : h('p', { class: 'note' }, tr('Itt nincs mit beadnod.'))
     );
   }
 

@@ -6,6 +6,7 @@ import io.github.csps0.bettermoodle.core.CodeException
 import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.CourseCovers
 import io.github.csps0.bettermoodle.core.Format
+import io.github.csps0.bettermoodle.core.Grading
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
@@ -221,6 +222,18 @@ class CoreTest {
         assertNotNull(Parse.notifications(data("message_popup_get_popup_notifications")).first().url)
     }
 
+    /** A day in the calendar is not always the last one for something. */
+    @Test fun whatADayIsFor() {
+        fun read(type: String, name: String) =
+            Parse.events(JSONObject("""{"events":[{"id":1,"name":"$name","activityname":"Témazáró","modulename":"quiz","timesort":5,"eventtype":"$type"}]}""")).single().let { it.name to it.opens }
+        assertEquals("Témazáró" to false, read("due", "Témazáró esedékes"))
+        assertEquals("Témazáró" to false, read("close", "Témazáró lezárul"))
+        // The date alone would not say these.
+        assertEquals("Témazáró értékelése esedékes" to false, read("gradingdue", "Témazáró értékelése esedékes"))
+        assertEquals("Témazáró megnyílik" to true, read("open", "Témazáró megnyílik"))
+        assertEquals("Témazáró megnyílik leadásra" to true, read("opensubmission", "Témazáró megnyílik leadásra"))
+    }
+
     @Test fun repliesFollowTheirPost() {
         fun post(id: Int, parent: Int, time: Int, deleted: Boolean = false) = """{"id":$id,"parentid":$parent,"timecreated":$time,"isdeleted":$deleted,"subject":"$id"}"""
         val posts = Parse.posts(JSONObject("""{"posts":[${post(4, 1, 40)},${post(3, 2, 30)},${post(1, 0, 10)},${post(2, 1, 20)},${post(6, 5, 60)},${post(5, 1, 50, true)}]}"""))
@@ -266,8 +279,42 @@ class CoreTest {
         assertEquals("a test on paper", Tasks.Part.Coming, part(assignment(2000, offline = true), submission("new")))
         assertEquals("a test on paper, written", Tasks.Part.Past, part(assignment(900, offline = true), submission("new")))
         assertEquals("not known is not late", Tasks.Part.Past, part(assignment(900), null))
-        val teacher = Parse.submission(JSONObject("""{"gradingsummary":{"participantcount":20}}"""), false)
-        assertEquals(Work.Unknown, Tasks.work(assignment(900), teacher))
+    }
+
+    private fun summary(total: Int, submitted: Int, waiting: Int, more: String = "") = Parse.submission(
+        JSONObject("""{"gradingsummary":{"participantcount":$total,"submissionssubmittedcount":$submitted,"submissionsneedgradingcount":$waiting}$more}"""), false,
+    )
+
+    /** The extension sorts the same way (partOf() and isOpen() in tasks.js). */
+    @Test fun tasksOfThoseWhoGrade() {
+        val now = 1000L
+        fun check(why: String, part: Tasks.Part, open: Boolean, a: Assignment, s: Submission?) =
+            assertEquals(why, part to open, Task(a, s).let { Tasks.part(it, now) to Tasks.open(it, now) })
+        check("works wait", Tasks.Part.Grading, true, assignment(900), summary(22, 20, 5))
+        check("works wait before the deadline", Tasks.Part.Grading, true, assignment(2000), summary(22, 3, 1))
+        check("works wait after it was closed", Tasks.Part.Grading, true, assignment(800, cutoff = 900), summary(22, 20, 5))
+        check("all graded", Tasks.Part.Past, false, assignment(900), summary(22, 20, 0))
+        check("the class still has time", Tasks.Part.Coming, false, assignment(2000), summary(22, 3, 0))
+        check("no deadline", Tasks.Part.Undated, false, assignment(0), summary(22, 3, 0))
+        check("not open yet", Tasks.Part.Later, false, assignment(3000, opens = 2000), summary(22, 0, 0))
+        // Somebody can grade and learn in the same course. The numbers win, as in the extension.
+        check("both", Tasks.Part.Grading, true, assignment(900), summary(22, 20, 5, ""","lastattempt":{"submission":{"status":"submitted"}}"""))
+        // Moodle answered, and there is nothing: whoever only looks at a course, or grades but is in none of its separate groups.
+        val nothing = Parse.submission(JSONObject("""{"warnings":[]}"""), false)
+        check("neither", Tasks.Part.Coming, false, assignment(2000), nothing)
+        check("neither, and over", Tasks.Part.Past, false, assignment(900), nothing)
+        // No answer is something else: it may well be the user's own.
+        check("no answer", Tasks.Part.Coming, true, assignment(2000), null)
+        assertEquals(listOf(Work.Grading, Work.None, Work.Unknown), listOf(summary(1, 1, 0), nothing, null).map { Tasks.work(assignment(900), it) })
+
+        assertEquals("20 / 22 beadva", Tasks.handedIn(assignment(900), Grading(22, 20, 5)))
+        assertEquals("20 beadva", Tasks.handedIn(assignment(900), Grading(0, 20, 5)))
+        assertEquals("an oral exam", "Nem itt kell beadni", Tasks.handedIn(assignment(900, offline = true), Grading(22, 0, 0)))
+        assertEquals(Grading(22, 9, 3), Grading(10, 4, 1) + Grading(12, 5, 2))
+
+        // The oldest first, and what has no deadline last.
+        val order = Tasks.parts(listOf(0L, 900L, 800L).map { Task(assignment(it), summary(22, 20, 5)) }, now).single().second.map { it.due }
+        assertEquals(listOf(800L, 900L, 0L), order)
     }
 
     /** The extension writes the same (dueSide() in tasks.js). */

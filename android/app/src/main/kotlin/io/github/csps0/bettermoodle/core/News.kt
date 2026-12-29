@@ -99,10 +99,11 @@ class News(val whose: String) {
     }
     fun sawGrades(totals: Map<Long, String>) { grades = totals }
 
-    /** [cut]: there are more deadlines than Moodle has sent. */
-    fun dates(events: List<Event>, cut: Boolean, now: Long): List<Notice> {
+    /** [cut]: there is more than Moodle has sent. */
+    fun dates(sent: List<Event>, cut: Boolean, now: Long): List<Notice> {
         val before = dues
-        val reach = if (cut) events.maxOf { it.time } else Long.MAX_VALUE
+        val reach = if (cut) sent.maxOf { it.time } else Long.MAX_VALUE
+        val events = sent.filterNot { it.opens }
         val notices = mutableListOf<Notice>()
         val next = before.orEmpty().filter { (_, due) -> due.time > now - KEPT }
             .mapValues { (id, due) -> if (due.time > reach) due else due.copy(open = events.any { it.id == id }) }.toMutableMap()

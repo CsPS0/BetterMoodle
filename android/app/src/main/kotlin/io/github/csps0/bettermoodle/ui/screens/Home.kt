@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -44,6 +45,7 @@ import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Parse
+import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Session
@@ -66,10 +68,11 @@ import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.dueTone
 import io.github.csps0.bettermoodle.ui.rememberCourses
 import io.github.csps0.bettermoodle.ui.rememberLoaded
+import io.github.csps0.bettermoodle.ui.rememberTasks
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-/** The courses as books on a shelf, then what is due. [unread] is null where Moodle has no notifications for apps. */
+/** The courses as books on a shelf, then what waits for the user's grades and what is due. [unread] is null where Moodle has no notifications for apps. */
 @Composable
 fun HomeScreen(unread: Int?) {
     val app = LocalApp.current
@@ -80,12 +83,15 @@ fun HomeScreen(unread: Int?) {
     val original = Bm.original
     val settings = app.settings
     val update = app.update
+    // They wait for the deadlines, which everybody comes for. The original look has them only among the tasks, as in the extension.
+    val tasks = if (original || events.data == null) null else rememberTasks(session, toGrade = true)
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
     val same = remember(courses.data, settings, app.aside) { Cover.twins(courses.data.orEmpty().filter { !it.isPast(Format.now()) }, settings, app.aside.same) }
 
-    LoadedList(events, courses, band = true) {
+    LoadedList(*listOfNotNull(events, courses, tasks).toTypedArray(), band = true) {
         val now = Format.now()
-        val all = events.data.orEmpty().filter { settings.late || it.time >= now }
+        // What has opened is not over.
+        val all = events.data.orEmpty().filter { it.time >= now || settings.late && !it.opens }
         if (original) {
             item(key = "title") { TabTitle(greeting(session), { if (unread != null) Bell(unread) }) }
             if (update != null) item(key = "update") { NewVersion(update) }
@@ -104,6 +110,15 @@ fun HomeScreen(unread: Int?) {
             update != null -> item(key = "update") { NewVersion(update) }
             !settings.notify && !settings.offered -> item(key = "offer") { OfferNotifications() }
             same.isNotEmpty() -> item(key = "same") { SameCovers(same) }
+        }
+
+        val waiting = Tasks.parts(tasks?.data.orEmpty().filter { it.waiting > 0 }, now).flatMap { it.second }
+        if (waiting.isNotEmpty()) {
+            val rows = if (waiting.size > 4) 3 else waiting.size
+            item(key = "grading") { SectionTitle(tr("Javításra vár"), trailing = "${waiting.size}") }
+            cardItems(if (rows < waiting.size) rows + 1 else rows, key = { if (it < rows) "g${waiting[it].assignment.id}" else "more" }) {
+                if (it < rows) TaskRow(waiting[it], Tasks.Part.Grading, now) else MoreTasks(waiting.size - rows)
+            }
         }
 
         val (late, coming) = all.partition { it.time < now }
@@ -216,6 +231,12 @@ private fun Bell(unread: Int) {
     BadgedBox({ if (unread > 0) Badge(Modifier.offset((-10).dp, 8.dp), containerColor = if (Bm.original) Bm.colors.danger else Bm.colors.text, contentColor = Bm.colors.canvas) { Text(if (unread > 9) "9+" else "$unread") } }) {
         IconAction(Icons.Bell, if (unread > 0) tr("Értesítések, {1} olvasatlan", unread) else tr("Értesítések")) { nav.go("notifications") }
     }
+}
+
+@Composable
+private fun MoreTasks(count: Int) {
+    val nav = LocalNav.current
+    Text(tr("és még {1} feladat", count), Modifier.fillMaxWidth().clickable { nav.go("tasks") }.padding(horizontal = 16.dp, vertical = 14.dp), style = Bm.type.labelLarge, color = Bm.colors.accent)
 }
 
 @Composable

@@ -33,6 +33,8 @@ class FakeMoodle : AutoCloseable {
     val releases get() = "http://127.0.0.1:${server.address.port}/releases"
     val releaseCalls = AtomicInteger()
     val logins = AtomicInteger()
+    /** What happens between a sign-in and its answer. */
+    @Volatile var beforeLogin: () -> Unit = {}
     /** The notifications that were marked as read. */
     val read = CopyOnWriteArrayList<String>()
 
@@ -41,6 +43,7 @@ class FakeMoodle : AutoCloseable {
         server.createContext("/moodle/login/token.php") { x ->
             val p = form(x)
             logins.incrementAndGet()
+            beforeLogin()
             x.reply(
                 if (p["password"] == "jo") """{"token":"$token","privatetoken":"private"}"""
                 else """{"error":"Invalid login, please try again","errorcode":"invalidlogin","stacktrace":null,"debuginfo":null,"reproductionlink":null}""",
@@ -90,7 +93,7 @@ class FakeMoodle : AutoCloseable {
         // These numbers give the courses four different covers, the same ones as in the website's other pictures.
         val names = mapOf(48 to "Matematika 11.B", 49 to "Magyar nyelv és irodalom", 24 to "Hálózati ismeretek gyakorlat", 21 to "Angol B2")
         fun event(id: Int, name: String, course: Int, time: Long, module: String = "assign") =
-            """{"id":$id,"name":"$name határideje","activityname":"$name","modulename":"$module","instance":$id,"timestart":$time,"timesort":$time,
+            """{"id":$id,"name":"$name határideje","activityname":"$name","modulename":"$module","eventtype":"${if (module == "quiz") "close" else "due"}","instance":$id,"timestart":$time,"timesort":$time,
             "overdue":${time * 1000 < System.currentTimeMillis()},"course":{"id":$course,"fullname":"${names[course]}"},"url":"$site/mod/$module/view.php?id=${100 + id}"}"""
         val events = listOf(
             event(9, "Olvasónapló: Az ember tragédiája", 49, at(-2, 23, 59)), event(1, "3. házi feladat: másodfokú egyenletek", 48, at(1, 23, 59)),
@@ -102,6 +105,7 @@ class FakeMoodle : AutoCloseable {
                 "mod_assign_save_submission", "mod_forum_get_forum_discussions", "mod_forum_add_discussion_post", "message_popup_get_popup_notifications",
                 "core_message_mark_all_notifications_as_read", "core_message_mark_notification_read", "gradereport_user_get_grade_items",
                 "gradereport_overview_get_course_grades", "mod_supervideo_get_playback_data", "core_course_get_courses_by_field",
+                "core_group_get_activity_allowed_groups",
             ).joinToString(",") { """{"name":"$it","version":"1"}""" }
             """{"sitename":"Minta Gimnázium","firstname":"Anna","fullname":"Minta Anna","userid":5,"version":"2024100700.00","downloadfiles":1,"uploadfiles":1,"functions":[$functions]}"""
         }

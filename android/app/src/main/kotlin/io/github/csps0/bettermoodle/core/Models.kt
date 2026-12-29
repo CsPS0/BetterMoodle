@@ -13,6 +13,8 @@ data class Course(
 data class Event(
     val id: Long, val name: String, val module: String, val courseId: Long, val courseName: String,
     val time: Long, val overdue: Boolean, val url: String?, val cmid: Long?,
+    /** Something can be done from then on: a quiz opens. That is no deadline. */
+    val opens: Boolean = false,
 )
 
 data class RemoteFile(val name: String, val url: String, val size: Long, val mime: String, val modified: Long, val folder: String = "/") {
@@ -64,10 +66,20 @@ data class Assignment(
     val offline: Boolean = false, val courseId: Long = 0, val courseName: String = "",
 )
 
+/** What Moodle tells those who grade an assignment. Where groups hand in together, it counts groups. */
+data class Grading(val total: Int, val submitted: Int, val waiting: Int) {
+    operator fun plus(other: Grading) = Grading(total + other.total, submitted + other.submitted, waiting + other.waiting)
+}
+
+/** How the user stands with an assignment: a [status] if they can hand it in, and [grading] if they grade it. */
 data class Submission(
     val status: String, val gradingStatus: String, val extensionDue: Long, val canEdit: Boolean, val locked: Boolean,
     val files: List<RemoteFile>, val text: String, val grade: String, val feedback: String, val feedbackFiles: List<RemoteFile>,
-)
+    val grading: Grading? = null,
+) {
+    /** Whether the user hands in here. Somebody can teach one course and learn in another, so each assignment says it for itself. */
+    val own get() = status.isNotEmpty()
+}
 
 /** [type]: file, link, drive, youtube, vimeo, or something only the website can play. */
 data class Playback(val type: String, val url: String, val providerId: String, val file: RemoteFile?, val audio: Boolean, val hls: Boolean = false)
@@ -93,9 +105,12 @@ object Parse {
         val course = e.optJSONObject("course")
         val url = e.text("url") ?: e.text("viewurl")
         val module = e.text("modulename").orEmpty()
+        val type = e.text("eventtype").orEmpty()
+        // "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded.
+        val plain = type.isEmpty() || type == "due" || type == "close"
         return Event(
             id = e.optLong("id"),
-            name = Html.toText(e.text("activityname") ?: e.text("name")),
+            name = Html.toText(e.text("activityname").takeIf { plain } ?: e.text("name")),
             module = module,
             courseId = course?.optLong("id") ?: 0,
             courseName = Html.toText(course?.text("fullname")),
@@ -103,6 +118,7 @@ object Parse {
             overdue = e.flag("overdue"),
             url = url,
             cmid = if (module.isEmpty()) null else Site.query(url, "id")?.toLongOrNull(),
+            opens = type.startsWith("open"),
         )
     }
 
@@ -252,8 +268,14 @@ object Parse {
             feedback = feedbackPlugins.flatMap { it.optJSONArray("editorfields").objects() }
                 .map { Html.toText(it.text("text")) }.filter { it.isNotEmpty() }.joinToString("\n\n"),
             feedbackFiles = files(areas(feedbackPlugins)),
+            grading = root.optJSONObject("gradingsummary")?.let {
+                Grading(it.optInt("participantcount"), it.optInt("submissionssubmittedcount"), it.optInt("submissionsneedgradingcount"))
+            },
         )
     }
+
+    /** The numbers of the groups that the user may see in one activity. */
+    fun groups(data: Any): List<Long> = data.obj().optJSONArray("groups").objects().map { it.optLong("id") }
 
     fun playback(data: Any): Playback {
         val c = data.obj().optJSONObject("content") ?: JSONObject()

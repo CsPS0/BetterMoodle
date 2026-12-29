@@ -27,6 +27,9 @@ object Queries {
     /** Of every course the user is enrolled in. */
     fun allAssignments() = Query("mod_assign_get_assignments", key = "all-assignments")
     fun submission(assignId: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId))
+    /** The numbers of one group, for those who grade only their own. */
+    fun submission(assignId: Long, group: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId, "groupid" to group))
+    fun groups(cmid: Long) = Query("core_group_get_activity_allowed_groups", mapOf("cmid" to cmid))
     fun allGrades(s: Session) = Query("gradereport_overview_get_course_grades", mapOf("userid" to s.userId))
     fun grades(s: Session, courseId: Long) = Query("gradereport_user_get_grade_items", mapOf("courseid" to courseId, "userid" to s.userId))
     /** Fifty of them, and as many more as the user has taken off the list, [gone], of which there can be plenty. */

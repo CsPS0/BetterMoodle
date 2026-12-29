@@ -56,6 +56,12 @@ internal val words: Map<String, List<String>> = mapOf(
 
     // ---- Assignments -----------------------------------------------------------------------------------
     "Később nyílik meg" to listOf("Opens later", "Öffnet später"),
+    "Javításra vár" to listOf("To grade", "Zu bewerten"),
+    "{1} javításra vár" to listOf("{1} to grade", "{1} zu bewerten"),
+    "{1} / {2} beadva" to listOf("{1} of {2} handed in", "{1} von {2} abgegeben"),
+    "{1} beadva" to listOf("{1} handed in", "{1} abgegeben"),
+    "Leadott munkák" to listOf("Submissions", "Abgaben"),
+    "Itt nincs mit beadnod" to listOf("Nothing for you to hand in", "Du musst hier nichts abgeben"),
     "Nem itt kell beadni" to listOf("Not handed in here", "Abgabe nicht hier"),
     "Nem adtad be" to listOf("You did not hand it in", "Nicht abgegeben"),
     "Piszkozat, még nincs beadva" to listOf("Draft, not handed in yet", "Entwurf, noch nicht abgegeben"),
@@ -544,6 +550,7 @@ internal val words: Map<String, List<String>> = mapOf(
     "A kurzus eredménye most: {1}" to listOf("Course total now: {1}", "Kursergebnis jetzt: {1}"),
     "Új vagy módosult tananyag" to listOf("New or changed course material", "Neues oder geändertes Kursmaterial"),
     "és még {1}" to listOf("and {1} more", "und {1} weitere"),
+    "és még {1} feladat" to listOf("and {1} more assignment|and {1} more assignments", "und {1} weitere Aufgabe|und {1} weitere Aufgaben"),
     "{1}: {2} új" to listOf("{1}: {2} new", "{1}: {2} neu"),
     "Jelentkezz be újra" to listOf("Sign in again", "Melde dich wieder an"),
     "Lejárt a bejelentkezésed a Moodle-ban. Amíg nem nyitod meg az alkalmazást, nem jön értesítés." to listOf("Your sign-in to Moodle has expired. No notifications come until you open the app.", "Deine Anmeldung bei Moodle ist abgelaufen. Bis du die App öffnest, kommen keine Benachrichtigungen."),

@@ -79,31 +79,38 @@ fun TasksScreen() {
 
 private fun Show.has(t: Task, now: Long) = when (this) {
     Show.All -> true
-    Show.Open -> Tasks.part(t, now) != Tasks.Part.Past
+    Show.Open -> Tasks.open(t, now)
     Show.Past -> Tasks.part(t, now) == Tasks.Part.Past
 }
 
 @Composable
-private fun TaskRow(t: Task, part: Tasks.Part, now: Long) {
+internal fun TaskRow(t: Task, part: Tasks.Part, now: Long) {
     if (Bm.original) return StateRow(t, part, now)
     val nav = LocalNav.current
     val a = t.assignment
     val day = if (t.due > 0) Lang.lower(Format.listDay(Format.date(t.due))) else ""
     var tone = Bm.colors.text
+    val cameIn = t.submission?.grading?.let { Tasks.handedIn(a, it) }
     val (main, small) = when (part) {
+        Tasks.Part.Grading -> {
+            tone = Bm.colors.warning
+            tr("{1} javításra vár", t.waiting) to listOfNotNull(cameIn, day.ifEmpty { null }).joinToString("\n")
+        }
         Tasks.Part.Late, Tasks.Part.Coming -> {
             val side = Format.dueSide(t.due, now)
-            tone = dueTone(side)
+            // Only what is the user's own to hand in is urgent.
+            if (cameIn == null && t.work != Work.None) tone = dueTone(side)
             // That it is not handed in yet goes without saying here; anything else does not.
             val more = when (t.work) { Work.Draft -> tr(", piszkozat"); Work.Reopened -> tr(", újranyitva"); else -> "" }
-            side.main to side.small + more
+            side.main to side.small + more + (cameIn?.let { "\n$it" } ?: "")
         }
         Tasks.Part.Later -> Format.dueSide(a.opens, now).let { it.main to it.small }
         else -> when (t.work) {
             Work.Graded -> (t.submission?.grade?.takeIf { it.length in 1..14 } ?: tr("Értékelve")) to day
             Work.HandedIn -> tr("Beadva") to day
             Work.Offline -> tr("Nem itt kell beadni") to day
-            Work.Unknown -> "" to day
+            Work.Grading -> cameIn.orEmpty() to day
+            Work.Unknown, Work.None -> "" to day
             else -> {
                 if (part == Tasks.Part.Past) tone = Bm.colors.danger
                 when {

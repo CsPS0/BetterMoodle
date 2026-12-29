@@ -39,6 +39,7 @@ import io.github.csps0.bettermoodle.ui.Cover
 import io.github.csps0.bettermoodle.ui.Look
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -261,8 +262,13 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         login.save(username, if (remember) password else null)
     }
 
-    /** Signs in again with the saved password after Moodle ended the session. Null when that cannot work. */
-    private suspend fun renew(of: Session, old: String): String? = renewing.withLock {
+    /**
+     * Signs in again with the saved password after Moodle ended the session. Null when that cannot work.
+     * Once begun it goes on when the screen that asked is left: otherwise the new token is lost, and the next screen signs in once more.
+     */
+    private suspend fun renew(of: Session, old: String): String? = renewing.withLock { withContext(NonCancellable) { signInAgain(of, old) } }
+
+    private suspend fun signInAgain(of: Session, old: String): String? {
         val s = session?.takeIf { it.sameAccount(of) } ?: return null // never give one account's token to another's site
         if (s.token != old) return s.token // another request was first
         val username = login.username ?: return null
@@ -279,7 +285,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         val renewed = s.copy(token = tokens.token, privateToken = tokens.privateToken ?: s.privateToken)
         renewed.save(prefs)
         session = renewed
-        tokens.token
+        return tokens.token
     }
 
     /** The address to open in the browser. The random passport ties Moodle's answer to this request. */
@@ -332,11 +338,13 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         val s = session ?: return@launch
         try {
             val info = api.call(MoodleApi.SITE_INFO)
-            val now = session ?: return@launch // possibly with a renewed token
-            val fresh = Session.from(now.site, Tokens(now.token, now.privateToken), info)
-            if (now.sameAccount(s) && fresh.functions.isNotEmpty()) {
-                fresh.save(prefs)
-                session = fresh
+            renewing.withLock { // not in the middle of signing in again
+                val now = session ?: return@launch // possibly with a renewed token
+                val fresh = Session.from(now.site, Tokens(now.token, now.privateToken), info)
+                if (now.sameAccount(s) && fresh.functions.isNotEmpty()) {
+                    fresh.save(prefs)
+                    session = fresh
+                }
             }
         } catch (e: MoodleException) {
             if (e.auth && session?.sameAccount(s) == true) signOut(e.message)
