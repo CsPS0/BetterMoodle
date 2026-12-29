@@ -254,3 +254,15 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] code {
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #region-main :is(select, textarea) {
   max-width: 100%;
 }
+
+/* On a phone Moodle paints a light box behind the tabs inside of a page. */
+@media (max-width: 767.98px) {
+  html[data-mp-active="true"] body:is([data-mp-admin], [data-mp-admin-page]) #region-main .nav-tabs:not(.more-nav) {
+    background: transparent;
+    padding: 0;
+  }
+  /* The title and the search below each other, so that no word is cut in two. */
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header .d-flex:has(> .header-actions-container) {
+    flex-wrap: wrap;
+  }
+}

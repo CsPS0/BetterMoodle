@@ -111,7 +111,7 @@ globalThis.BetterMoodleAdmin = (() => {
         h('p', {}, h('b', {}, tr('{1} nevében vagy bent', who)), ' ', h('span', {}, tr('Amit itt csinálsz, az ő nevében történik.'))),
         back && h('a', { class: 'mp-btn', href: back.href, title: tr('A Moodle kiléptet, utána a saját fiókoddal lépj be újra.') }, icon('log-out', 14), h('span', {}, tr('Vissza a saját fiókomba')))));
     }
-    const failures = kind.sees && document.querySelector('.logininfo .loginfailures, .usermenu .loginfailures');
+    const failures = kind.sees && (document.querySelector('.logininfo .loginfailures') || document.querySelector('.usermenu .loginfailures')); // the first has a link to the log
     if (failures) {
       const text = h('p', {});
       for (const node of failures.childNodes) text.append(document.importNode(node, true));
