@@ -30,6 +30,9 @@ jobs:
       - name: Test the assignment page
         run: node scripts/test-tasks.mjs
 
+      - name: Test the pages of teachers
+        run: node scripts/test-teacher.mjs
+
       - name: Test the course covers
         run: node scripts/test-covers.mjs
 

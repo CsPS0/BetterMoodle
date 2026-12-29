@@ -16,6 +16,15 @@ Each release's section below is also used as its GitHub release notes (`release.
 - The table of works, the gradebook, the full-screen grading page, the quiz editor and the quiz results are readable in every theme. The top of the big tables stays in view while you scroll, and in the gradebook the names do too.
 - Plugins such as the reminders only count the assignments that you hand in yourself, not those that you grade.
 
+### The pages of teachers
+
+- Every page for teaching has the same low header with the cover, the way back to the course and the name of the page, so more of the table or form fits on the screen.
+- Settings are in cards, section by section, and the marks for help and for required fields no longer shout.
+- The table of works, the gradebook, participants, logs and quiz results are cards with thin lines. Their selectors and buttons are in one line, and the bars of letters take one line each.
+- Rubrics and marking guides are drawn as tables that you can read, on their own page and beside the work you are grading.
+- The quiz editor, the question bank, the window for choosing a question type, groups, badges, reports and **Szerepváltás** were redesigned the same way, in both looks.
+- On a phone these pages no longer reach over the edge of the screen; wide tables scroll by themselves.
+
 ### Fixed
 
 - The **Tovább** menu of a course was open all the time.

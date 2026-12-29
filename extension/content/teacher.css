@@ -523,8 +523,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   /* The letters: one line for the first names and one for the last names, without boxes */
   & .initialbar {
     flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
     margin: 0;
     padding: 2px 0;
     overflow-x: auto;
@@ -639,6 +641,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
     & td.status {
       min-width: 190px;
+    }
+
+    & .overduesubmission {
+      background: transparent;
+      color: var(--mp-danger);
     }
   }
 
@@ -1124,6 +1131,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       background: var(--mp-surface-hover);
     }
 
+    & #region-main .actions .action-text {
+      margin: 0;
+      padding: 0;
+    }
+
     & #region-main .actions .action .icon {
       width: 16px;
       height: 16px;
@@ -1245,6 +1257,13 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     & label {
       margin: 0;
     }
+  }
+
+  &.path-mod-data .notapproved {
+    padding: 2px 8px;
+    border-radius: var(--mp-radius-small);
+    background: var(--mp-warning-tint);
+    color: var(--mp-warning);
   }
 
   & .defaulttemplate-listentry.card {
@@ -1438,6 +1457,140 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
     & .changenumsections.disabled {
       margin-top: -4px;
+    }
+  }
+
+  /* ---- 13. On a phone ---- */
+  & .activity-header {
+    max-width: 100%;
+    margin-inline: 0 !important;
+  }
+
+  & .fitem > .felement {
+    min-width: 0;
+  }
+
+  & .gradingform_rubric {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (max-width: 767.98px) {
+    & .tertiary-navigation :is(.d-flex, .row) {
+      justify-content: flex-start !important;
+    }
+
+    /* Conditions stand under each other from the left, and their buttons may take two rows. */
+    & .filter-group {
+      & :is(.d-flex, .bg-white) {
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        gap: 8px;
+      }
+
+      & .d-flex:has(> .btn) {
+        flex-wrap: wrap;
+        align-items: center !important;
+      }
+
+      & .btn:not(.icon-no-margin) {
+        width: auto;
+        height: auto;
+        min-height: 34px;
+        margin: 0 !important;
+        white-space: nowrap;
+      }
+
+      & .bg-white {
+        position: relative;
+        padding-inline-end: 40px !important;
+      }
+
+      & .bg-white > .btn.icon-no-margin {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        margin: 0 !important;
+      }
+
+      & .form-select {
+        max-width: 100%;
+      }
+    }
+
+    & .initialbar .initialbarlabel {
+      flex-basis: auto;
+    }
+
+    & #region-main :is(select, .input-group) {
+      max-width: 100%;
+    }
+
+    & #region-main :is(.buttons .d-flex, .question-text-format) {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    & #questionscontainer .question-text-format .input-group {
+      flex-wrap: wrap;
+      margin: 0;
+    }
+
+    /* Tables that Moodle put into no box of their own scroll by themselves. */
+    &:not(#page-mod-assign-grading, .path-grade-report-grader) #region-main table.generaltable:not(.table-responsive *, .no-overflow *, .reporttable *, .groupmanagementtable) {
+      display: block;
+      overflow-x: auto !important;
+    }
+
+    /* Two lists beside each other do not fit: they stand under each other, the buttons between them. */
+    &#page-group-members .groupmanagementtable {
+      display: block;
+
+      & :is(tbody, tr, td) {
+        display: block;
+        width: 100% !important;
+      }
+
+      & td {
+        padding: 8px 12px !important;
+        border: none !important;
+      }
+
+      & #buttonscell .arrow_button {
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+      }
+
+      & select {
+        min-height: 180px;
+      }
+    }
+
+    /* A question: its number and its name in one line, what can be done with it below */
+    &#page-mod-quiz-edit .slot .mod-indent-outer {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+
+      & > :is(.slotnumber, .activityinstance) {
+        width: auto;
+        margin: 0;
+        padding: 0;
+      }
+
+      & > .actions {
+        grid-column: 1 / -1;
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+      }
+
+      & > .mod-indent {
+        display: none;
+      }
     }
   }
 }

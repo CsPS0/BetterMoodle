@@ -24,6 +24,9 @@ node scripts/test-video.mjs
 # Reading and sorting assignments (extension/content/tasks.js)
 node scripts/test-tasks.mjs
 
+# What stands in the header of a teacher's page (extension/content/teacher.js)
+node scripts/test-teacher.mjs
+
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs
 

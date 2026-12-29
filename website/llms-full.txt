@@ -376,9 +376,11 @@ BetterMoodle/
 │   │   ├── notices.js      # Moodle's notifications: reading, marking, taking off the list (no page needed)
 │   │   ├── notices-panel.js # The panel that shows them
 │   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
+│   │   ├── teacher.js      # What stands in the header of a teacher's page (no DOM, no network)
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
 │   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
 │   │   ├── eredeti.css     # The original look: only what differs from content.css
+│   │   ├── teacher.css     # The pages of teachers, every rule under body[data-mp-teacher]
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
 │   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
 │   ├── download/           # Video download window: streams.js (choices), mp4.js (joiner), download.js
@@ -457,6 +459,13 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - An assignment that the user grades has `grading: { submitted, total, waiting, url }` in `tasks.js`; a student's has no such field. Moodle 5.1 and newer send the numbers with the overview of a course. On older ones they are read from the course's list of assignments, where `total` is 0, because Moodle does not say how many could hand it in.
 - On a course's page **Javítás** is there when the assignment's own page links to the grading page. Links in the description do not count, those are the teacher's text. The numbers come from one request for the whole course, sent only then.
 - Plugins do not get the assignments that the user grades (`bm.tasks()`), as they are about one's own work.
+
+### The pages of teachers
+
+- `teacher.css` draws them, in one block under `body[data-mp-teacher]`. It comes after `eredeti.css`, so it holds for both looks; what is only for the textbook look stands under `html[data-mp-look="tankonyv"] &`. What makes edit mode work at all is still in `content.css`.
+- In the textbook look every one of these pages has the same low header: the cover, the way back to the course, and the name of the page. `syncTeacherHeader()` in `content.js` builds it where the page has none (`data-page="teacher"`), and `titleOf()` in `teacher.js` says what to call the page. A heading that would say the same again gets `mp-said` and is hidden. The page of an activity itself keeps the tall header that students see (`isWorkPage()`).
+- Rows that belong together are one card with thin lines between them: a form's sections, a table, a list of questions. Selectors and buttons above a table stand in one line and are equally high. Only the main button of a page has the accent colour.
+- The table of works and the gradebook may be wider than the window, everything else has to fit. Below 768 px a table scrolls inside its own box, and lists that stand beside each other come under each other.
 
 ## Languages
 
@@ -794,6 +803,9 @@ node scripts/test-video.mjs
 
 # Reading and sorting assignments (extension/content/tasks.js)
 node scripts/test-tasks.mjs
+
+# What stands in the header of a teacher's page (extension/content/teacher.js)
+node scripts/test-teacher.mjs
 
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs
