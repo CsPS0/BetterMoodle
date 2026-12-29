@@ -78,12 +78,23 @@ globalThis.BetterMoodleTasks = (() => {
         const found = taught(course, a.cmid, text(a.name), a.url, due, '', Number(works.value) || 0, text(works.content), waiting);
         return items.get('name')?.content.hidden ? { ...found, hidden: true } : found;
       }
+      // Neither to grade nor to hand in: whoever only looks at the course has nothing to do with it.
+      if (!items.has('submissionstatus')) return null;
       // A grade column has no key of its own, only its name in the course's language.
       const grade = [...items.values()].find(({ item, content }) => item.key === item.name && content.value != null)?.content;
       return task(
         course, a.cmid, text(a.name), a.url, due, '',
         text(items.get('submissionstatus')?.content.content), text(grade?.content), names
       );
+    }).filter(Boolean);
+  }
+
+  /** The assignments that Moodle names but shows nothing of, with its reason: in separate groups they are closed to whoever is in none. */
+  function closedIn(course, data, text) {
+    return (data?.activities || []).filter((a) => a.haserror).map((a) => {
+      let messages = [];
+      try { messages = JSON.parse((a.items || []).find((item) => item.key === 'name').contentjson).errormessages || []; } catch (_) {}
+      return { id: String(a.cmid), courseId: String(course.id), courseName: plain(course.title), reason: plain(text(messages.join(' '))) };
     });
   }
 
@@ -108,6 +119,7 @@ globalThis.BetterMoodleTasks = (() => {
           found.push(taught(course, id, link.textContent, link.href, due, '', Number(works.getAttribute('data-mdl-overview-value')) || 0, works.textContent, waiting));
           continue;
         }
+        if (!cell('submissionstatus')) continue; // neither to grade nor to hand in
         const known = ['name', 'duedate', 'completion', 'submissionstatus', 'submissions', 'actions'];
         const grade = marked.find((c) => !known.includes(c.getAttribute('data-mdl-overview-item')) && c.getAttribute('data-mdl-overview-value'));
         found.push(task(
@@ -265,5 +277,5 @@ globalThis.BetterMoodleTasks = (() => {
     return row;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
+  return { STATE_STRINGS, stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
 })();

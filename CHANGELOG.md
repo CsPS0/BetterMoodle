@@ -16,6 +16,19 @@ Each release's section below is also used as its GitHub release notes (`release.
 - The table of works, the gradebook, the full-screen grading page, the quiz editor and the quiz results are readable in every theme. The top of the big tables stays in view while you scroll, and in the gradebook the names do too.
 - Plugins such as the reminders only count the assignments that you hand in yourself, not those that you grade.
 
+### For substitute teachers
+
+For those who grade and look after a course but may not edit it, or may do only a part of that.
+
+- Every page of such a course is laid out as it is for its teacher: the rows of selectors, the bar at the bottom, the dialogs, and **Blokkok** beside the bell where the page has blocks.
+- An assignment on the course's page offers only what you may do. **Leadott munkák** opens the works that you can see but not grade. Where the groups are separate and you are in none, Moodle's reason stands there in place of **Beadás**.
+- **Feladatok** names the courses whose assignments Moodle does not show you because you are in no group. They were missing without a word.
+- Assignments that you can neither grade nor hand in are no longer among your own tasks and deadlines there.
+- Where nothing is handed in, such as an oral exam, the course's page no longer says "0 / 4 beadva".
+- The small window for grading one answer of a quiz has no menu in it any more, and fits a phone.
+- **Szerepváltás** showed up on one page for people who may not switch roles.
+- A course that you only came across, or where your time is over, no longer gets into the menu.
+
 ### Fixed
 
 - The **Tovább** menu of a course was open all the time.
