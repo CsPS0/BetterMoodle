@@ -184,6 +184,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #page .page-he
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main {
   overflow-x: auto;
 }
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main .row {
+  margin-inline: 0;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main .generalbox {
+  padding-inline: 16px;
+}
 
 /* ---- Light islands ---- */
 /* Moodle's older tables and tabs (YUI) bring their own colours. */
