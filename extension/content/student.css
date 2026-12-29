@@ -215,6 +215,11 @@ html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-signin {
 html[data-mp-active="true"] #mp-mobile-topbar #mp-topbar-signin {
   display: inline-flex;
 }
+/* The bar about the policies is dark in every theme, and its two buttons had the colour of links. */
+html[data-mp-active="true"] body.mp-overhaul-active .eupopup :is(.eupopup-button, .eupopup-closebutton) {
+  color: inherit !important;
+  opacity: 1;
+}
 
 /* ---- What the activity itself put into Moodle's drawer: beside the page, or above it on a small screen ---- */
 html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks {
