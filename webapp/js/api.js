@@ -327,5 +327,18 @@
     };
   }
 
-  root.BMApi = { login, createClient, createMemory, MoodleError, messageFor, encode, isOver, eventName, gradingOf, FRESH };
+  /**
+   * The sections of a course. A section inside a section comes at the end of Moodle's answer, and where it belongs there is a row that
+   * leads nowhere: here the section hangs on that row. A locked one has only the row, which says what opens it.
+   */
+  function sectionsOf(answer) {
+    const rows = new Map(answer.flatMap((s) => s.modules || []).filter((m) => m.modname === 'subsection' && m.uservisible !== false).map((m) => [m.instance, m]));
+    return answer.filter((s) => {
+      const row = s.component === 'mod_subsection' && rows.get(s.itemid);
+      if (row) row.section = s;
+      return !row;
+    });
+  }
+
+  root.BMApi = { login, createClient, createMemory, MoodleError, messageFor, encode, isOver, eventName, gradingOf, sectionsOf, FRESH };
 })(globalThis);

@@ -538,6 +538,11 @@ details > summary::-webkit-details-marker { display: none; }
 .section-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .section > .list { border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; }
 .section-summary { padding: 0 12px 10px; color: var(--text-secondary); }
+/* A section inside a section. */
+.list > .section { border: 0; border-radius: 0; }
+.list > * + .section { border-top: 1px solid var(--border-subtle); }
+.list > .section > summary { font-size: 15px; }
+.list > .section > .list { padding-left: 16px; }
 
 .label-text { padding: 10px 12px; color: var(--text-secondary); font-size: 14px; }
 
@@ -1120,6 +1125,7 @@ details > summary::-webkit-details-marker { display: none; }
   padding: 8px 12px;
   font-size: 14px;
 }
+:where([data-look="eredeti"]) .list > .section > summary { font-size: 13px; }
 
 :where([data-look="eredeti"]) .label-text {
   font-size: 12px;

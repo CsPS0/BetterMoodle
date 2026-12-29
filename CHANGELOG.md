@@ -138,6 +138,8 @@ Fixed: some dates that Moodle sends are no deadlines. The day by which the teach
 
 The web app now asks Moodle again after five minutes. It showed the deadlines of the morning until you closed it, and an assignment that was new since then could not be opened. If you sign out in one tab, the other tabs sign out too.
 
+A section inside a section stands where the teacher put it. In both apps its name led nowhere, and its activities were at the very end of the course.
+
 The short names and covers that you gave to courses stay with their Moodle in both apps. If you signed in to another school's, its courses with the same numbers had them too.
 
 ### Firefox

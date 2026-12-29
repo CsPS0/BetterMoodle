@@ -892,6 +892,27 @@ class ScreensTest {
         waitFor("Jegyek"); tap("Jegyek"); waitFor("4,67"); picture("grades-$name")
     }
 
+    /** The activities of a section inside a section stand under its name, before what comes after it, and the search finds them. */
+    @Test fun sectionInsideASection() {
+        moodle.answers["core_course_get_contents"] = {
+            fun module(id: Int, name: String, type: String, instance: Int, more: String = "") = "{\"id\":$id,\"name\":\"$name\",\"modname\":\"$type\",\"instance\":$instance,\"uservisible\":true,\"visible\":1$more}"
+            val rest = (61..72).joinToString(",") { module(it, "Olvasmány ${it - 60}", "page", it) }
+            "[{\"id\":1,\"name\":\"1. hét\",\"summary\":\"\",\"component\":null,\"itemid\":null,\"modules\":[${module(51, "Bevezető", "page", 1)},${module(52, "Gyakorlás otthonra", "subsection", 9)},${module(53, "Összefoglaló", "page", 2)}]}," +
+                "{\"id\":2,\"name\":\"2. hét\",\"summary\":\"\",\"modules\":[$rest]}," +
+                "{\"id\":3,\"name\":\"Gyakorlás otthonra\",\"summary\":\"<p>Aki szeretne többet.</p>\",\"component\":\"mod_subsection\",\"itemid\":9,\"modules\":[${module(54, "Nehezebb feladat", "assign", 3)},${module(55, "Megoldások", "page", 4)}]}]"
+        }
+        val look = Look.entries.first { it != Look.Tankonyv }
+        open()
+        tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat"); waitFor("Nehezebb feladat"); picture("course-inner")
+        rule.runOnIdle { app.chooseLook(look) }; rule.waitForIdle(); picture("course-inner-$look"); rule.runOnIdle { app.chooseLook(Look.Tankonyv) }
+        fun top(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().single().boundsInRoot.top
+        val order = listOf("1. hét", "Bevezető", "Gyakorlás otthonra", "Aki szeretne többet.", "Nehezebb feladat", "Megoldások", "Összefoglaló", "2. hét")
+        assertEquals(order, order.sortedBy(::top))
+        rule.onNode(hasSetTextAction()).performTextInput("otthonra"); waitFor("Nincs találat.")
+        rule.onNode(hasSetTextAction()).performTextReplacement("megoldás"); waitFor("Megoldások"); tap("Megoldások"); rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithText("Nehezebb feladat").fetchSemanticsNodes().isEmpty())
+    }
+
     @Test fun courseAndGrades() {
         open()
         tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat")

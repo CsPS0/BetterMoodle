@@ -233,6 +233,12 @@ class CoreTest {
         val sections = Parse.sections(data("core_course_get_contents"))
         assertEquals(listOf(2, 5), sections.map { it.modules.size })
         assertTrue(sections[1].modules.last().locked)
+        // A section inside a section comes at the end of the course and belongs to a row. A locked one has only the row, with the reason.
+        fun row(id: Int, type: String, instance: Int, open: Boolean = true) = "{\"id\":$id,\"name\":\"$type $instance\",\"modname\":\"$type\",\"instance\":$instance,\"uservisible\":$open,\"visible\":1}"
+        fun section(name: String, inside: Int?, vararg rows: String) = "{\"id\":1,\"name\":\"$name\",\"summary\":\"\",\"component\":${inside?.let { "\"mod_subsection\"" }},\"itemid\":$inside,\"modules\":[${rows.joinToString(",")}]}"
+        val nested = Parse.sections(JSONArray("[${section("first", null, row(1, "page", 1), row(2, "subsection", 1), row(3, "subsection", 2, open = false), row(4, "page", 2))},${section("inside 1", 1, row(5, "page", 3))},${section("inside 3", 3, row(6, "page", 4))}]"))
+        assertEquals(listOf("first", "inside 3"), nested.map { it.name })
+        assertEquals(listOf(1L to false, 2L to false, 5L to true, 3L to false, 4L to false), nested[0].modules.map { it.id to it.inner })
         val a = Parse.assignments(data("mod_assign_get_assignments")).first()
         assertEquals(listOf(".pkt", ".pdf"), a.types)
         assertTrue(a.fileEnabled && !a.textEnabled && !a.draftsEnabled)

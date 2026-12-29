@@ -188,7 +188,7 @@ object Watch {
             val courses = Parse.courses(ask(Queries.courses(s))).filter { !it.isPast(now) }.sortedByDescending { it.lastAccess }.take(COURSES)
             val answers = courses.associate { it.id to Parse.changes(ask(Queries.changes(it.id, since - 10 * 60))) }
             for ((id, cmids) in news.changedMaterial(answers)) {
-                val modules = Parse.sections(ask(Queries.contents(id))).flatMap { it.modules }.filter { it.id in cmids && it.type != "label" }
+                val modules = Parse.sections(ask(Queries.contents(id))).flatMap { it.modules }.filter { it.id in cmids && !it.isText }
                 if (modules.isEmpty()) continue
                 val course = courses.first { it.id == id }
                 val some = modules.take(5).joinToString(", ") { it.name } + if (modules.size > 5) " " + tr("és még {1}", modules.size - 5) else ""

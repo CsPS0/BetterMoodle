@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.csps0.bettermoodle.core.Completion
@@ -170,7 +172,7 @@ private fun CourseContents(courseId: Long) {
         }
         val q = query.trim()
         if (q.isNotEmpty()) {
-            val found = all.flatMap { it.modules }.filter { it.type != "label" && names.fits(q, it.name) }
+            val found = all.flatMap { it.modules }.filter { !it.isText && names.fits(q, it.name) }
             if (found.isEmpty()) item { Quiet(tr("Nincs találat.")) }
             item(key = "gap") { Spacer(Modifier.height(12.dp)) }
             cardItems(found.size, key = { "f${found[it].id}" }) { ModuleRow(courseId, found[it]) }
@@ -198,7 +200,11 @@ private fun LazyListScope.section(courseId: Long, section: Section, open: Boolea
     if (summary) item(key = "t${section.id}") {
         CardRow(first = false, last = modules.isEmpty()) { RichText(section.summary, section.name, Modifier.padding(horizontal = Bm.inset, vertical = 10.dp)) }
     }
-    items(modules.size, key = { "m${modules[it].id}" }) { CardRow(first = false, last = it == modules.lastIndex) { ModuleRow(courseId, modules[it]) } }
+    items(modules.size, key = { "m${modules[it].id}" }) {
+        CardRow(first = false, last = it == modules.lastIndex) {
+            Column(Modifier.padding(start = if (modules[it].inner) 16.dp else 0.dp)) { ModuleRow(courseId, modules[it]) }
+        }
+    }
 }
 
 @Composable
@@ -206,6 +212,11 @@ private fun ModuleRow(courseId: Long, m: Module) {
     val nav = LocalNav.current
     if (m.type == "label") {
         RichText(m.description.ifEmpty { Html.escape(m.name) }, m.name, Modifier.padding(horizontal = Bm.inset, vertical = 10.dp))
+        return
+    }
+    if (m.isText) {
+        Text(m.name, Modifier.semantics { heading() }.padding(start = Bm.inset, end = Bm.inset, top = 14.dp, bottom = 10.dp), style = Bm.type.titleMedium, color = Bm.colors.text)
+        if (Html.toText(m.description).isNotEmpty() || Html.hasMedia(m.description)) RichText(m.description, m.name, Modifier.padding(start = Bm.inset, end = Bm.inset, bottom = 10.dp))
         return
     }
     val dates = m.dates.map { (label, time) -> "${label.trimEnd(':')}: ${Format.dateTime(time)}" }

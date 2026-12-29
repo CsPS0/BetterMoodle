@@ -30,11 +30,16 @@ data class RemoteFile(val name: String, val url: String, val size: Long, val mim
 
 enum class Completion { None, ManualTodo, ManualDone, AutoTodo, AutoDone }
 
+/** [inner]: it belongs to the section inside the section, whose name is a [Module] too, of the type "subsection". */
 data class Module(
     val id: Long, val name: String, val type: String, val instance: Long, val url: String?,
     val description: String, val files: List<RemoteFile>, val linkUrl: String?,
     val dates: List<Pair<String, Long>>, val completion: Completion, val locked: Boolean, val lockedReason: String,
-)
+    val inner: Boolean = false,
+) {
+    /** Only something to read on the course's page: there is nothing to open. */
+    val isText get() = type == "label" || type == "subsection" && !locked
+}
 
 data class Section(val id: Long, val name: String, val summary: String, val modules: List<Module>)
 
@@ -140,9 +145,21 @@ object Parse {
         mime = f.text("mimetype").orEmpty(), modified = f.optLong("timemodified"), folder = f.text("filepath") ?: "/",
     )
 
-    fun sections(data: Any): List<Section> = (data as? JSONArray).objects().map { s ->
-        Section(s.optLong("id"), s.plain("name"), s.text("summary").orEmpty(), s.optJSONArray("modules").objects().mapNotNull(::module))
-    }.filter { it.modules.isNotEmpty() || Html.toText(it.summary).isNotEmpty() }
+    /**
+     * A section inside a section comes at the end of Moodle's answer, and where it belongs there is a row that leads nowhere: here its
+     * activities follow that row. A locked one has only the row, which says what opens it.
+     */
+    fun sections(data: Any): List<Section> {
+        val all = (data as? JSONArray).objects().map { s -> s to s.optJSONArray("modules").objects().mapNotNull(::module) }
+        val rows = all.flatMap { it.second }.filter { it.type == "subsection" && !it.locked }.map { it.instance }
+        val (inside, own) = all.partition { (s) -> s.text("component") == "mod_subsection" && s.optLong("itemid") in rows }
+        fun withInside(m: Module): List<Module> {
+            val (section, modules) = inside.firstOrNull { (s) -> m.type == "subsection" && s.optLong("itemid") == m.instance } ?: return listOf(m)
+            return listOf(m.copy(description = section.text("summary").orEmpty())) + modules.map { it.copy(inner = true) }
+        }
+        return own.map { (s, modules) -> Section(s.optLong("id"), s.plain("name"), s.text("summary").orEmpty(), modules.flatMap(::withInside)) }
+            .filter { it.modules.isNotEmpty() || Html.toText(it.summary).isNotEmpty() }
+    }
 
     private fun module(m: JSONObject): Module? {
         val userVisible = m.flag("uservisible", true)

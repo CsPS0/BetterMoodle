@@ -8,7 +8,7 @@ globalThis.document = { documentElement: { lang: '', dataset: {}, style: { setPr
 const kept = new Map([['bm.lastSite', '"https://moodle.example"'], ['bm.style', JSON.stringify({ courseStyles: { 5: { name: 'Matek', art: 'matek' } }, names: { 'Teszt Tanárnő': 'Tanárnő' } })]]);
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key) } });
 for (const name of ['i18n', 'words', 'api', 'covers', 'cover-sets', 'themes', 'names', 'look']) runInThisContext(file(`webapp/js/${name}.js`));
-const { createClient, createMemory, isOver, eventName, gradingOf } = globalThis.BMApi;
+const { createClient, createMemory, isOver, eventName, gradingOf, sectionsOf } = globalThis.BMApi;
 
 // A small Moodle: what it answers to each question.
 const refusal = (errorcode, message = '') => ({ exception: 'x', errorcode, message });
@@ -78,6 +78,13 @@ Date.now = realNow;
 assert.deepEqual([['open', 100], ['openattempts', 100], ['meeting_start', 100], ['meeting_start', 300], ['due', 100], [undefined, 100]].map(([eventtype, timesort]) => isOver({ eventtype, timesort }, 200)), [true, true, true, false, false, false]);
 const named = (eventtype) => eventName({ eventtype, activityname: 'Óra', name: 'Óra is scheduled for' });
 assert.deepEqual(['due', 'close', 'meeting_start', '', undefined, 'gradingdue', 'open'].map(named), ['Óra', 'Óra', 'Óra', 'Óra', 'Óra', 'Óra is scheduled for', 'Óra is scheduled for']);
+
+// A section inside a section comes at the end of the course and belongs to a row. A locked one has only the row, with the reason.
+const row = (instance, uservisible = true) => ({ id: 10 + instance, modname: 'subsection', instance, uservisible });
+const inner = (itemid) => ({ name: `inside ${itemid}`, component: 'mod_subsection', itemid, modules: [{ id: 90 + itemid, modname: 'page' }] });
+const placed = sectionsOf([{ name: 'first', component: null, modules: [{ id: 1, modname: 'page', instance: 1 }, row(1), row(2, false)] }, { name: 'second', modules: [] }, inner(1), inner(3)]);
+assert.deepEqual(placed.map((s) => s.name), ['first', 'second', 'inside 3']);
+assert.deepEqual(placed[0].modules.map((m) => m.section?.name), [undefined, 'inside 1', undefined]);
 
 // Works to grade. The numbers of the course's overview win, and whoever may only look gets none.
 const OVERVIEW = 'core_courseformat_get_overview_information';

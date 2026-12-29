@@ -6,7 +6,7 @@
 
 (function () {
   const { normaliseSite } = globalThis.BMSite;
-  const { login, createClient, createMemory, MoodleError, isOver, gradingOf, FRESH } = globalThis.BMApi;
+  const { login, createClient, createMemory, MoodleError, isOver, gradingOf, sectionsOf, FRESH } = globalThis.BMApi;
   const { tr } = BetterMoodleI18n;
 
   BetterMoodleI18n.page();
@@ -899,7 +899,7 @@
       const title = course ? nameOf(course) : tr('Kurzus');
       setBar({ title, back: '#/' });
 
-      const visible = (sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
+      const visible = sectionsOf(sections || []).filter((s) => (s.modules && s.modules.length) || toText(s.summary));
       fill(view, 
         courseHead(courseid, title, course && course.shortname ? toText(course.shortname) : '', course && (() => renameCourse(courseid, toText(course.fullname)))),
         visible.length
@@ -912,18 +912,22 @@
     });
   }
 
+  const shownIn = (section) => (section.modules || []).filter((m) => m.visible !== 0 || m.uservisible);
+  const countIn = (section) => shownIn(section).reduce((n, m) => n + (m.section ? countIn(m.section) : m.modname === 'label' ? 0 : 1), 0);
+
   function sectionBlock(courseid, section, open) {
-    const mods = (section.modules || []).filter((m) => m.visible !== 0 || m.uservisible);
+    const mods = shownIn(section);
     const summary = toText(section.summary);
     return h('details', { class: 'section', open },
       h('summary', null,
         h('span', { class: 'section-name', title: toText(section.name) }, toText(section.name) || tr('Szakasz')),
-        h('span', { class: 'count num' }, String(mods.filter((m) => m.modname !== 'label').length))),
+        h('span', { class: 'count num' }, String(countIn(section)))),
       summary ? h('p', { class: 'section-summary text' }, summary) : null,
       h('div', { class: 'list' }, mods.map((m) => moduleRow(courseid, m))));
   }
 
   function moduleRow(courseid, m) {
+    if (m.section) return sectionBlock(courseid, m.section, true);
     const name = toText(m.name);
     if (m.modname === 'label') {
       const text = toText(m.description) || name;
