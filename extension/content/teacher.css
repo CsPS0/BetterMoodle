@@ -346,6 +346,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
   }
 
+  /* On a phone the menu with the letters is not wider than the screen */
+  & .initials-selector .dropdown-menu {
+    max-width: calc(100vw / var(--mp-ui-scale, 1) - 16px);
+  }
+
   /* The letters: one line for the first names and one for the last names, without boxes */
   & .initialbar {
     flex-wrap: nowrap !important;
@@ -405,8 +410,13 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       align-items: flex-start;
       overflow-x: visible;
 
-      & :is(.initialbargroups, .pagination) {
+      & .initialbargroups {
         flex-wrap: wrap !important;
+      }
+
+      /* Moodle puts the letters into groups of ten; without them they break like words. */
+      & .pagination {
+        display: contents;
       }
     }
   }
@@ -680,10 +690,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
       border-radius: var(--mp-radius-inner);
     }
 
+    /* Nothing is cut off here: with one question in the list, the menu "Add" reaches below it. */
     & ul.slots {
       margin: 0;
       padding: 0;
-      overflow: hidden;
       border-radius: var(--mp-radius);
       background: var(--mp-surface);
       list-style: none;
@@ -749,6 +759,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
     & li.pagenumber + li.slot {
       border-top: none !important;
+    }
+
+    & ul.slots > li:last-child ul.section > li:last-child {
+      border-radius: 0 0 var(--mp-radius) var(--mp-radius);
     }
 
     & li.slot:hover {
@@ -844,7 +858,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   }
 
   /* The list of the reports */
-  & #region-main .container-fluid > div > ul.list-unstyled:has(> li > a[href*="/report/"]) {
+  & #region-main .container-fluid > div > ul.list-unstyled:is(.ms-0, .ml-0) {
     margin: 0;
     overflow: hidden;
     border-radius: var(--mp-radius);
@@ -1303,7 +1317,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
 
   /* ---- 11. Grading one work: the rubric takes the whole width of the panel ---- */
   & [data-region="grade-panel"] {
-    & .fitem:has(.gradingform_rubric, .gradingform_guide) > [class*="col-"] {
+    & #fitem_id_advancedgrading > [class*="col-"] {
       flex: 0 0 100%;
       max-width: 100%;
     }
@@ -1338,7 +1352,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
   }
 
   /* A whole forum is graded in a layer over the page: BetterMoodle's own bars step aside, as with an assignment. */
-  &:has(> .layout.fullscreen) :is(#mp-sidebar, #mp-mobile-topbar, #mp-trigger-host) {
+  &.overflow-hidden:has(> .layout.fullscreen) :is(#mp-sidebar, #mp-mobile-topbar, #mp-trigger-host) {
     display: none !important;
   }
 

@@ -133,6 +133,7 @@ globalThis.BetterMoodleStudent = (() => {
     if (!holder) {
       holder = make('aside', { id: 'mp-page-blocks' });
       main.insertBefore(holder, document.getElementById('mp-module-header')?.nextSibling || main.firstChild);
+      main.setAttribute('data-mp-own-blocks', '');
     }
     const wide = matchMedia('(min-width: 1200px)').matches;
     for (const block of blocks) {
@@ -195,6 +196,7 @@ globalThis.BetterMoodleStudent = (() => {
       homes.forEach((home, node) => home.replaceWith(node));
       homes.clear();
       document.getElementById('mp-page-blocks')?.remove();
+      document.getElementById('region-main')?.removeAttribute('data-mp-own-blocks');
     }
     dressEditors(on);
   }

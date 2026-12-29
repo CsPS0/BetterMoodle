@@ -24,6 +24,7 @@ Each release's section below is also used as its GitHub release notes (`release.
 - Rubrics and marking guides are drawn as tables that you can read, on their own page and beside the work you are grading.
 - The quiz editor, the question bank, the window for choosing a question type, groups, badges, reports and **Szerepváltás** were redesigned the same way, in both looks.
 - On a phone these pages no longer reach over the edge of the screen; wide tables scroll by themselves.
+- On a phone every letter of the name filter can be reached. The last ones were outside of the screen.
 - Grading a whole forum fills the screen. The menu on the left covered the students' posts.
 - A grade typed into the table of works and not saved yet is readable: it was white on orange.
 - In Firefox the tabs of a course no longer hide under **Tovább** on narrow screens.
@@ -67,6 +68,9 @@ For those who grade and look after a course but may not edit it, or may do only 
 - On a phone some pages were wider than the screen: the content bank, forms with a search field in them, and the tables of permissions. Where Moodle has two lists beside each other, for putting people into a group or giving them a role, they now stand under each other.
 - An enlarged picture that has no background of its own is on white.
 - When you open one of Moodle's windows with the keyboard, the frame is around the window. It used to reach down to the bottom of the screen.
+- The text editor in full-screen mode really fills the screen. BetterMoodle's menu covered its left side.
+- The small calendar for picking a date has the colours of the theme. It was white in all of them.
+- The menu of a row opens whole when its table has only that one row, such as a database with a single field. It was cut off at the edge of the table.
 
 ### For students, and for everybody
 

@@ -787,6 +787,7 @@
     const host = ensureTriggerHost();
     const slot = findTriggerSlot();
     const bar = shadowRoot?.getElementById('mp-top-right-bar');
+    document.getElementById('page-header')?.toggleAttribute('data-mp-buttons', slot?.id === 'page-header');
 
     if (slot) {
       if (host.parentNode !== slot) slot.appendChild(host);

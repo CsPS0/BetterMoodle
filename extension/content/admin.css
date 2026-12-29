@@ -53,7 +53,7 @@ html[data-mp-active="true"] .mp-admin-courses {
 
 /* ---- Tabs and header ---- */
 /* The tabs fill their row, so the buttons of BetterMoodle stand in the header, beside the search and Moodle's own buttons. */
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header:has(> #mp-trigger-host) {
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header[data-mp-buttons] {
   align-items: center;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .secondary-navigation > :is(nav, .moremenu, .navigation) {

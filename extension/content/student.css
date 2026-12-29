@@ -290,17 +290,17 @@ html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .othernav {
   margin: 12px 0 0;
 }
 @media (min-width: 1200px) {
-  html[data-mp-active="true"] body.mp-overhaul-active #region-main:has(> #mp-page-blocks) {
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main[data-mp-own-blocks] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 260px;
     grid-template-rows: repeat(20, auto) 1fr;
     column-gap: 20px;
   }
-  html[data-mp-active="true"] body.mp-overhaul-active #region-main:has(> #mp-page-blocks) > * {
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main[data-mp-own-blocks] > * {
     grid-column: 1;
     min-width: 0;
   }
-  html[data-mp-active="true"] body.mp-overhaul-active #region-main > #mp-module-header:has(~ #mp-page-blocks) {
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main[data-mp-own-blocks] > #mp-module-header {
     grid-column: 1 / -1;
     grid-row: 1;
   }
@@ -443,8 +443,8 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-hide-completion="tru
   display: none;
 }
 
-/* ---- Moodle's dialogs, for everybody. They are below BetterMoodle's menu, and the wide ones reach under it. ---- */
-html[data-mp-active="true"] body.mp-overhaul-active:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
+/* ---- Moodle's dialogs, for everybody. They are below BetterMoodle's menu, and the wide ones reach under it. The editor over the whole screen does too. ---- */
+html[data-mp-active="true"] body.mp-overhaul-active:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll, .tox-fullscreen) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
   z-index: 900 !important;
 }
 html[data-mp-active="true"] body.mp-overhaul-active .btn-close {
@@ -543,7 +543,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content .fite
   html[data-mp-active="true"] body.mp-overhaul-active:not(.hasstickyfooter) .stickyfooter {
     transform: translateY(100%);
   }
-  html[data-mp-active="true"] body.mp-overhaul-active:has(.stickyfooter) #page-content {
+  html[data-mp-active="true"] body.mp-overhaul-active #page-content:has(.stickyfooter) {
     padding-bottom: 96px !important;
   }
 }
@@ -693,6 +693,55 @@ html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-button--secondary 
 }
 html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-collection__group {
   border-color: var(--mp-border) !important;
+}
+
+/* ---- The small calendar that a date is picked from: Moodle paints it white in every theme ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content {
+  border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  font-variant-numeric: tabular-nums;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content :is(.yui3-g, .yui3-u, .yui3-u-1) {
+  font-family: inherit;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content :is(.yui3-calendar-day, .yui3-calendar-prevmonth-day, .yui3-calendar-nextmonth-day) {
+  background: transparent;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content :is(.yui3-calendar-weekday, .yui3-calendar-prevmonth-day, .yui3-calendar-nextmonth-day) {
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content .yui3-calendar-weekday {
+  text-align: center;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content .yui3-calendar-day:is(:hover, .yui3-calendar-day-highlighted) {
+  background: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content .yui3-calendar-day-highlighted {
+  box-shadow: inset 0 0 0 2px var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-calendar-content .yui3-calendar-day.yui3-calendar-day-selected {
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg);
+}
+/* The arrows are made of borders; where one reads from right to left, they swap places. */
+html[data-mp-active="true"] body.mp-overhaul-active:not(.dir-rtl) .yui3-calendar-content .yui3-calendarnav-prevmonth,
+html[data-mp-active="true"] body.mp-overhaul-active.dir-rtl .yui3-calendar-content .yui3-calendarnav-nextmonth {
+  border-right-color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not(.dir-rtl) .yui3-calendar-content .yui3-calendarnav-nextmonth,
+html[data-mp-active="true"] body.mp-overhaul-active.dir-rtl .yui3-calendar-content .yui3-calendarnav-prevmonth {
+  border-left-color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not(.dir-rtl) .yui3-calendar-content .yui3-calendarnav-prevmonth:hover,
+html[data-mp-active="true"] body.mp-overhaul-active.dir-rtl .yui3-calendar-content .yui3-calendarnav-nextmonth:hover {
+  border-right-color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not(.dir-rtl) .yui3-calendar-content .yui3-calendarnav-nextmonth:hover,
+html[data-mp-active="true"] body.mp-overhaul-active.dir-rtl .yui3-calendar-content .yui3-calendarnav-prevmonth:hover {
+  border-left-color: var(--mp-text);
 }
 
 /* ---- Quizzes ---- */
@@ -1483,7 +1532,7 @@ html[data-mp-active="true"] body.mp-overhaul-active #region-main input[type="sub
   color: var(--mp-text);
   font-weight: 600;
 }
-html[data-mp-active="true"] body.mp-overhaul-active .lessonbutton.standardbutton:has(> input:not([class])) {
+html[data-mp-active="true"] body.mp-overhaul-active .lessonbutton.submitbutton {
   display: inline-block;
   margin-right: 8px;
 }
@@ -1498,7 +1547,7 @@ html[data-mp-active="true"] body.mp-overhaul-active #imscp_layout {
   background: transparent !important;
 }
 /* So does the table of permissions. */
-html[data-mp-active="true"] body.mp-overhaul-active *:has(> table.rolecap) {
+html[data-mp-active="true"] body.mp-overhaul-active.path-admin-roles div:has(> table.rolecap) {
   overflow-x: auto;
 }
 /* On a phone: Moodle makes a field for choosing as wide as the hint in it, and keeps the tools of the content bank in one row. */
@@ -1511,15 +1560,15 @@ html[data-mp-active="true"] body.mp-overhaul-active *:has(> table.rolecap) {
     flex-wrap: wrap;
   }
   /* Two lists beside each other (members of a group, roles, enrolments) do not fit: they stand under each other, the buttons between them. */
-  html[data-mp-active="true"] body.mp-overhaul-active :is(table:has(#buttonscell), table:has(#buttonscell) :is(tbody, tr, td)) {
+  html[data-mp-active="true"] body.mp-overhaul-active :is(:is(table, tbody, tr):has(#buttonscell), #existingcell, #buttonscell, #potentialcell) {
     display: block;
     width: 100% !important;
   }
-  html[data-mp-active="true"] body.mp-overhaul-active table:has(#buttonscell) td {
+  html[data-mp-active="true"] body.mp-overhaul-active :is(#existingcell, #buttonscell, #potentialcell) {
     padding: 8px 12px !important;
     border: none !important;
   }
-  html[data-mp-active="true"] body.mp-overhaul-active table:has(#buttonscell) select[size] {
+  html[data-mp-active="true"] body.mp-overhaul-active :is(#existingcell, #potentialcell) select[size] {
     width: 100%;
     min-height: 180px !important;
   }

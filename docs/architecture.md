@@ -104,6 +104,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+- `:has()` is for the element it stands on: `li:has(> input) { ... }`. When something follows it (`x:has(y) z`), the browser looks through everything below `x` at every change of the page, so `x` has to be a small box and `z` needs a class or an id. With `body` or `#region-main` there, a long page of the administration stood still for minutes. Use a class of Moodle's instead, or let the script mark the box, as with `#region-main[data-mp-own-blocks]` and `#page-header[data-mp-buttons]`. `scripts/verify.mjs` finds the slow ones.
 
 ## Teachers
 

@@ -6,7 +6,8 @@
 //   1. JavaScript syntax (`node --check`) for the extension, website and scripts
 //   2. manifest.json validity, that every file it references exists, and that plugins stay shut in
 //   3. No school/branding leaks and no raw emoji in extension + website sources
-//   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too, in teacher.css to the pages of teachers
+//   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too, in teacher.css to the pages of teachers;
+//      and no selector with :has() makes long pages slow
 //   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
@@ -104,6 +105,39 @@ for (const file of textFiles) {
 }
 
 // 4. content.css scoping --------------------------------------------------
+/** Cuts a selector where `at` stands outside of brackets. */
+function cut(text, at) {
+  const parts = [''];
+  let depth = 0;
+  for (const c of text) {
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') depth--;
+    if (depth === 0 && at.test(c)) parts.push('');
+    else parts[parts.length - 1] += c;
+  }
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+/**
+ * With "x:has(y) z" every change of the page makes the browser look for z in everything below x. So x has to be a small
+ * box and z have a class or an id: without that, a long page stood still for minutes.
+ */
+function slowSelectors(css) {
+  const slow = new Set();
+  const group = (names) => new RegExp(`:(?:${names})\\(((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)\\)`, 'g');
+  const isNamed = (box) => /[.#]/.test(box.replace(group('has|not'), '').replace(/\[[^\]]*\]|\.mp-overhaul-active|#(page|page-wrapper|page-content|topofscroll|region-main|region-main-box)\b(?!-)/g, ''));
+  const look = (list) => {
+    for (const selector of cut(list, /,/)) {
+      const boxes = cut(selector, /[\s>+~]/);
+      boxes.forEach((box, i) => {
+        for (const [, inner] of box.matchAll(group('is|where|not'))) look(inner);
+        for (const [, inner] of box.matchAll(group('has'))) if (inner.includes('[class')) slow.add(selector);
+        if (box.includes(':has(') && i < boxes.length - 1 && !(isNamed(box) && isNamed(boxes.at(-1)))) slow.add(selector);
+      });
+    }
+  };
+  for (const [, selectors] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]*:has\([^{};]*)\{/g)) look(selectors);
+  return [...slow];
+}
 function unscopedSelectors(css, scope) {
   const bad = [];
   const stack = [];
@@ -125,16 +159,7 @@ function unscopedSelectors(css, scope) {
       if (p.startsWith('@')) stack.push(/^@(-webkit-)?keyframes/.test(p) ? 'keyframes' : 'block');
       else if (top === 'keyframes') stack.push('frame');
       else {
-        let depth = 0;
-        let cur = '';
-        const parts = [];
-        for (const c of p) {
-          if (c === '(' || c === '[') depth++;
-          if (c === ')' || c === ']') depth--;
-          if (c === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += c;
-        }
-        parts.push(cur);
-        for (const sel of parts.map((s) => s.trim())) {
+        for (const sel of cut(p, /,/)) {
           if (!scope.test(sel)) bad.push(sel);
         }
         stack.push('rule');
@@ -154,8 +179,11 @@ for (const [name, scope] of [
   ['teacher.css', /^html\[data-mp-active="true"\] body\.mp-overhaul-active\[data-mp-teacher\]/],
   ['admin.css', /^((:where\()?html\[data-mp-active="true"\])/]
 ]) {
-  const bad = unscopedSelectors(readFileSync(join(EXT, 'content', name), 'utf8'), scope);
+  const css = readFileSync(join(EXT, 'content', name), 'utf8');
+  const bad = unscopedSelectors(css, scope);
   if (bad.length) fail(`${bad.length} unscoped selector(s) in extension/content/${name}, e.g.:\n  ${bad.slice(0, 5).join('\n  ')}`);
+  const slow = slowSelectors(css);
+  if (slow.length) fail(`${slow.length} selector(s) with :has() in extension/content/${name} make long pages slow:\n  ${slow.join('\n  ')}`);
 }
 
 // 5. Website download ---------------------------------------------------

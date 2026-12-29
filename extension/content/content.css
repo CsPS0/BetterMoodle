@@ -502,7 +502,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-course-nav="text"] .
 /* One zoom root so every page region (hub, hero, sections, sub-page tables,
    buttons, headings) scales together instead of per-component */
 :where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #topofscroll,
-:where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page:not(:has(#topofscroll)) > #page-content {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active:not(.path-mod-supervideo):not(.path-login):not(.pagelayout-login):not([data-mp-page="login"]) #page > #page-content {
   zoom: var(--mp-ui-scale, 1);
 }
 
@@ -866,6 +866,12 @@ html[data-mp-active="true"] body.mp-overhaul-active input.mp-search-input::place
   overflow: hidden !important;
   font-size: 15px !important;
 }
+/* The menu of a row may reach below the table. With one row in the table it was cut off whole. */
+@media (min-width: 768px) {
+  :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable:has(tbody .dropdown-menu.show) {
+    overflow: visible !important;
+  }
+}
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable th,
 :where(html[data-mp-active="true"]) body.mp-overhaul-active #region-main table.generaltable td {
   padding: 8px 12px;
@@ -1166,13 +1172,13 @@ html[data-mp-active="true"]:not([data-mp-theme="light"]) body.mp-overhaul-active
 
 /* Customize trigger inside a native page header card (calendar, profile, reports). The two share the row: with a fixed
    space for the trigger, a number on the bell made it cover Moodle's own button. */
-:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where(:has(> #mp-trigger-host)) {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where([data-mp-buttons]) {
   display: flex !important;
   align-items: flex-start;
   gap: 16px;
   min-height: 56px !important;
 }
-:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where(:has(> #mp-trigger-host)) > :not(#mp-trigger-host) {
+:where(html[data-mp-active="true"]) body.mp-overhaul-active #page-header:where([data-mp-buttons]) > :not(#mp-trigger-host) {
   flex: 1 1 0;
   align-self: center;
   min-width: 0;
@@ -3164,7 +3170,7 @@ html[data-mp-active="true"][data-mp-look="tankonyv"] body.mp-overhaul-active[dat
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section.collapsed .course-section-header,
-html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .section-item:has(.collapse:not(.show)) .course-section-header {
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .course-section-header:has([data-for="sectiontoggler"].collapsed) {
   border-bottom: none !important;
   padding-bottom: 0 !important;
   margin-bottom: 0 !important;
@@ -4704,6 +4710,10 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grade
 /* The averages at the bottom, over the names. (Moodle does this only once it has noticed that the row is stuck.) */
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades tr.lastrow:not(.userrow, .pinned) {
   z-index: 2;
+}
+/* The menu of a grade, once it is open, in front of them */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades td .dropdown-menu.show {
+  z-index: 5;
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.gradingtable, [data-region="grade-panel"]) :is(.submissionstatus, .submissionstatusdraft, .submissionstatussubmitted, .submissionlocked, .submissionreopened, .submissiongraded, .submissionnotgraded, .latesubmission, .earlysubmission, .gradingreminder, .overdue) {
   background-color: transparent;
