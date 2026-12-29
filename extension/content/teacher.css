@@ -319,6 +319,11 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
   }
 
+  /* Which group is chosen says enough; the name of the selector stays in its aria-label. */
+  & .tertiary-navigation .groupsearchwidget .small.d-block {
+    display: none !important;
+  }
+
   & .tertiary-navigation .dropdown-toggle :is(.p-0, .fw-bold):not(.small) {
     font-weight: 600 !important;
   }
@@ -452,8 +457,8 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
 
     & .fitem.row {
-      margin: 0;
-      padding: 6px 0;
+      margin: 0 0 8px !important;
+      padding: 2px 0;
     }
 
     & .fitem.row > [class*="col-"] {
@@ -629,10 +634,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
 
     & td .no-overflow {
-      min-width: 220px;
-      max-height: 4.6em;
-      overflow: hidden auto;
-      scrollbar-width: thin;
+      min-width: 240px;
     }
 
     & td .no-overflow p {
