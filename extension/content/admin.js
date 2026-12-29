@@ -9,7 +9,7 @@
 
 globalThis.BetterMoodleAdmin = (() => {
   const { tr } = BetterMoodleI18n;
-  const { h, icon } = BetterMoodleUI;
+  const { h, icon, partsOfMoodle, linkOfMoodle, staysHere } = BetterMoodleUI;
 
   /** Pages of the administration that somebody can open with rights in one category only, without the site administration. */
   const PARTS = /^page-(admin-roles|course-(management|editcategory|deletecategory|pending)|cohort)(-|$)/;
@@ -39,9 +39,9 @@ globalThis.BetterMoodleAdmin = (() => {
     };
   }
 
-  const siteLink = () => document.querySelector('.primary-navigation [data-key="siteadminnode"] a[href*="/admin/"]');
+  const siteLink = () => linkOfMoodle('.primary-navigation [data-key="siteadminnode"] a[href*="/admin/"]');
   /** Moodle has it in its own bar and footer, for visitors and guests only. */
-  const signInLink = () => document.querySelector(':is(.usermenu, .logininfo) a[href*="/login/index.php"]');
+  const signInLink = () => linkOfMoodle(':is(.usermenu, .logininfo) a[href*="/login/index.php"]');
 
   function here() {
     const { body } = document;
@@ -54,10 +54,10 @@ globalThis.BetterMoodleAdmin = (() => {
   }
 
   /**
-   * What is kept of a change while somebody looks at the site as another user: that user's courses and deadlines are not
-   * the administrator's. A visitor has none, and the lists of whoever signs in here must not be lost over that.
+   * What is kept of a change while somebody looks at the site as another user: that user's courses, deadlines, teachers and
+   * notifications are not the administrator's. A visitor has none, and the lists of whoever signs in here must not be lost over that.
    */
-  const THEIRS = ['cachedCourses', 'cachedDeadlines', 'pluginSites'];
+  const THEIRS = ['cachedCourses', 'cachedDeadlines', 'cachedPeople', 'noticesGone'];
   function toKeep(patch, kind = here()) {
     return kind.other || kind.visitor ? Object.fromEntries(Object.entries(patch).filter(([key]) => !THEIRS.includes(key))) : patch;
   }
@@ -90,7 +90,7 @@ globalThis.BetterMoodleAdmin = (() => {
   /** "New course" and "Manage courses" stand in the part of Moodle's own course list that BetterMoodle replaces: a link, or a form while the list is empty. */
   function courseLink(path) {
     const from = '#page-header, .block_myoverview, #action_bar';
-    const link = document.querySelector(`:is(${from}) a[href*="${path}"]`);
+    const link = [...document.querySelectorAll(`:is(${from}) a[href*="${path}"]`)].find(staysHere);
     if (link) return link.href;
     const form = document.querySelector(`:is(${from}) form[action*="${path}"]`);
     if (!form) return '';
@@ -114,15 +114,14 @@ globalThis.BetterMoodleAdmin = (() => {
     document.getElementById('mp-admin-notice')?.remove();
     const kind = here();
     const lines = [];
-    const info = document.querySelector('.logininfo');
     if (kind.other) {
-      const back = info?.querySelector('a[href*="/course/loginas.php"]') || document.querySelector('.usermenu a[href*="/course/loginas.php"]');
-      const who = info?.querySelector('a[href*="/user/profile.php"]')?.textContent.trim() || document.querySelector('.usermenu .usertext')?.textContent.trim() || '';
+      const back = linkOfMoodle('.logininfo a[href*="/course/loginas.php"]') || linkOfMoodle('.usermenu a[href*="/course/loginas.php"]');
+      const who = (linkOfMoodle('.logininfo a[href*="/user/profile.php"]') || partsOfMoodle('.usermenu .usertext')[0])?.textContent.trim() || '';
       lines.push(h('div', { 'data-line': 'other' }, icon('users', 18),
         h('p', {}, h('b', {}, tr('{1} nevében vagy bent', who)), ' ', h('span', {}, tr('Amit itt csinálsz, az ő nevében történik.'))),
-        back && h('a', { class: 'mp-btn', href: back.href, title: tr('A Moodle kiléptet, utána a saját fiókoddal lépj be újra.') }, icon('log-out', 14), h('span', {}, tr('Vissza a saját fiókomba')))));
+        back && h('a', { class: 'mp-btn', href: back.href, onclick: leave, title: tr('A Moodle kiléptet, utána a saját fiókoddal lépj be újra.') }, icon('log-out', 14), h('span', {}, tr('Vissza a saját fiókomba')))));
     }
-    const failures = document.querySelector('.logininfo .loginfailures') || document.querySelector('.usermenu .loginfailures'); // the first has a link to the log
+    const failures = partsOfMoodle('.logininfo .loginfailures')[0] || partsOfMoodle('.usermenu .loginfailures')[0]; // the first has a link to the log
     if (failures) {
       const text = h('p', {});
       for (const node of failures.childNodes) text.append(document.importNode(node, true));
@@ -132,8 +131,13 @@ globalThis.BetterMoodleAdmin = (() => {
     if (lines.length && page) page.prepend(h('div', { id: 'mp-admin-notice' }, ...lines));
   }
 
+  /** Whoever signs out has no session that could have expired: the sign-in page that comes next must not say so. */
+  function leave() {
+    try { sessionStorage.setItem('bm_visitor', '1'); } catch (_) {}
+  }
+
   /** Where a visitor signs in; empty for whoever is signed in. */
   const signInUrl = (root) => (here().visitor ? signInLink()?.href || `${root}/login/index.php` : '');
 
-  return { kindOf, here, toKeep, isAdminTab, mark, menuLinks, addCourseLinks, notice, signInUrl, siteLink: () => siteLink()?.href || '' };
+  return { kindOf, here, toKeep, isAdminTab, mark, menuLinks, addCourseLinks, notice, leave, signInUrl, siteLink: () => siteLink()?.href || '' };
 })();

@@ -35,6 +35,9 @@ assert.deepEqual(said(['submissionstatussubmitted', 'submissionnotgraded']), [''
 // --- Graded, and given back for another try ---
 assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], ' 88,00 /  100,00 '), ['', '', '88,00 / 100,00']);
 assert.deepEqual(said(['submissionstatusreopened', 'submissionnotgraded'], ['editsubmission'], '40,00 / 100,00'), ['Beadás', 'editsubmission', '40,00 / 100,00']);
+// A grade can be a word. A dash is none.
+assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], ' Kiválóan megfelelt '), ['', '', 'Kiválóan megfelelt']);
+for (const none of ['-', ' – ', '—', '']) assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], none), ['', '', 'Beadva'], none);
 // --- A page without the table (a teacher's, or a site that says it differently) leaves the button as it was ---
 assert.equal(handInOf({ querySelector: () => null }), null);
 
@@ -42,6 +45,9 @@ assert.equal(handInOf({ querySelector: () => null }), null);
 assert.equal(isDeadline({ eventtype: 'open', timesort: 100 }, 200), false);
 assert.equal(isDeadline({ eventtype: 'open', timesort: 300 }, 200), true);
 assert.equal(isDeadline({ eventtype: 'close', timesort: 100 }, 200), true);
+// An online lesson that has begun is going on, not late.
+assert.equal(isDeadline({ eventtype: 'meeting_start', timesort: 100 }, 200), false);
+assert.equal(isDeadline({ eventtype: 'meeting_start', timesort: 300 }, 200), true);
 assert.equal(isDeadline({ eventtype: 'due', timesort: 100 }, 200), true);
 assert.equal(isDeadline({ timesort: 100 }, 200), true);
 

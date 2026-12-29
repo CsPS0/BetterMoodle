@@ -23,7 +23,7 @@ BetterMoodlePlugins.define('letolto', (bm) => {
       section: section.querySelector('.sectionname, [data-for="section_title"] h3, h3, h2')?.textContent.replace(/\s+/g, ' ').trim() || tr('Általános'),
       items: [...section.querySelectorAll('li.activity')].map((act) => {
         const type = /modtype_([a-z]+)/.exec(act.className)?.[1];
-        const link = act.querySelector('a[href*="/mod/"]');
+        const link = BetterMoodleUI.linkOfActivity(act);
         if (!link || !['resource', 'folder'].includes(type)) return null;
         const name = act.querySelector('[data-activityname]')?.dataset.activityname || link.textContent.trim();
         return { id: act.id || link.href, type, name, href: link.href, on: before.get(act.id || link.href) ?? true };

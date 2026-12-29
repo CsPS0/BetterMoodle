@@ -6,6 +6,7 @@
   'use strict';
   const { tr } = BetterMoodleI18n;
   const { textOf, pageTitle } = BetterMoodleNames;
+  const { partsOfMoodle, linkOfMoodle, linkOfActivity } = BetterMoodleUI;
 
   if (typeof window.__mpCleanup === 'function') {
     try { window.__mpCleanup(); } catch (_) {}
@@ -92,6 +93,7 @@
   function moodleUrl(path) {
     return `${getWwwroot()}${path}`;
   }
+  const isOnThisMoodle = (url) => String(url || '').startsWith(moodleUrl('/'));
 
   /** The page to start from. A visitor or a guest has no dashboard, only the front page of the school. */
   function homePage() {
@@ -143,16 +145,14 @@
   }
 
   function getLogoutUrl() {
-    const domLogout = document.querySelector('a[href*="/login/logout.php"]');
-    if (domLogout && domLogout.href) {
-      return domLogout.href;
-    }
+    const own = linkOfMoodle('a[href*="/login/logout.php"]');
+    if (own) return own.href;
     const sesskey = getSesskey();
     return `${getWwwroot()}/login/logout.php${sesskey ? `?sesskey=${encodeURIComponent(sesskey)}` : ''}`;
   }
 
   function performSignOut() {
-    try { sessionStorage.setItem('bm_visitor', '1'); } catch (_) {}
+    BetterMoodleAdmin.leave();
     window.location.assign(getLogoutUrl());
   }
 
@@ -166,10 +166,14 @@
   // 1. Storage Abstraction (chrome.storage.local + localStorage fallback)
   // --------------------------------------------------------------------------
   let early = {}; // what another tab changed before this page had read its settings; null once it has
+  const LISTS = ['cachedCourses', 'cachedDeadlines'];
   async function loadState() {
     const items = hasChromeStorage ? await chrome.storage.local.get(BetterMoodleState.KEYS) : {};
     state = BetterMoodleState.complete({ ...items, ...early });
     early = null;
+    // The courses in this browser are those of whoever signed in last. A visitor has none, an account that is only looked at has its own, and so has another Moodle.
+    const { visitor, other } = BetterMoodleAdmin.here();
+    for (const key of LISTS) state[key] = visitor || other ? [] : (state[key] || []).filter(({ url }) => isOnThisMoodle(url));
     BetterMoodleI18n.use(state.language);
     BetterMoodleCovers.use(state);
     useNames();
@@ -203,7 +207,10 @@
   }
 
   if (hasChromeStorage) {
-    const take = (fresh) => {
+    const take = (changed) => {
+      // What this page would not keep for others it does not take from them either: another tab can be at another Moodle.
+      const fresh = BetterMoodleAdmin.toKeep(changed);
+      for (const key of LISTS) if (fresh[key]?.length && !fresh[key].some(({ url }) => isOnThisMoodle(url))) delete fresh[key];
       if (early) { Object.assign(early, fresh); return; }
       const patch = {};
       for (const [key, value] of Object.entries(fresh)) {
@@ -246,6 +253,7 @@
       renderDashboardHub();
       syncGradesHeader();
       syncTeacherHeader();
+      BetterMoodleStudent.arrange(state.overhaulMode); // these two put up or take away the header that Moodle's buttons stand in
       redrawHeaderCover();
       renameHeader();
     }
@@ -677,10 +685,18 @@
     box.form.submit();
   }
 
+  // Whoever comes back to a page that the browser kept finds it as it was left: with the switch pressed.
+  window.addEventListener('pageshow', (e) => {
+    const box = e.persisted && editSwitch();
+    if (!box) return;
+    box.checked = box.defaultChecked;
+    showTeacherTools();
+  });
+
   /** The switch and the blocks beside the bell, for whoever may edit the page. */
   function showTeacherTools() {
     const box = editSwitch();
-    const teaches = Boolean(box || document.querySelector(`${SETTINGS_TAB}, [data-grade-action="launch"]`) || onStaffPage()) || document.body.matches(GRADERS_PAGES);
+    const teaches = Boolean(box || partsOfMoodle(SETTINGS_TAB).length || document.querySelector('[data-grade-action="launch"]') || onStaffPage()) || document.body.matches(GRADERS_PAGES);
     document.body.toggleAttribute('data-mp-teacher', teaches);
     const host = ensureTriggerHost();
     const edit = triggerRoot.getElementById('mp-top-edit');
@@ -954,6 +970,7 @@
 
     if (!deadlinesKnown && answered) {
       document.querySelectorAll('.block_calendar_upcoming .event a[href*="/mod/"], [data-region="event-list-item"] a[href*="/mod/"]').forEach((a, idx) => {
+        if (!isOnThisMoodle(a.href)) return;
         deadlines.push({
           id: `dom-${idx}`,
           name: textOf(a).trim(),
@@ -987,7 +1004,7 @@
     document.querySelectorAll('a[href*="/course/view.php?id="]').forEach((a) => {
       if (a.closest('#mp-sidebar, #mp-overhaul-dashboard, #mp-mobile-topbar, #mp-course-hero, .secondary-navigation')) return;
       const href = a.href;
-      if (/[?&]lang=/.test(href)) return; // the same page in another language
+      if (!isOnThisMoodle(href) || /[?&]lang=/.test(href)) return; // somebody's link to another site, or the same page in another language
       const m = href.match(/[?&]id=(\d+)/);
       const text = textOf(a).replace(/\s+/g, ' ').trim();
       if (m && text && !merged.has(String(m[1]))) {
@@ -1371,7 +1388,7 @@
 
   /** A teacher can look at the course as a student sees it, and go back. The link is in Moodle's own menu, which is hidden, and only on pages of a course. */
   function switchRoleHtml() {
-    const link = document.querySelector('.usermenu a[href*="/course/switchrole.php?"]:not([href*="lang="])'); // the languages lead to the same page
+    const link = linkOfMoodle('.usermenu a[href*="/course/switchrole.php?"]:not([href*="lang="])'); // the languages lead to the same page
     if (!link) return '';
     const back = new URL(link.href).searchParams.get('switchrole') === '0';
     return `<a href="${escapeAttr(link.href)}" class="mp-nav-link" id="mp-sb-role">${svgIcon('users', 16)}<span>${back ? tr('Vissza a szerepembe') : tr('Szerepváltás')}</span></a>`;
@@ -1399,7 +1416,7 @@
   /** While the menu is open, Tab goes round in it instead of the page behind it. */
   function keepFocusInMenu(e) {
     const menu = document.getElementById('mp-sidebar');
-    const stops = [...menu.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length);
+    const stops = [...menu.querySelectorAll('a[href], button, summary')].filter((el) => el.getClientRects().length);
     const at = document.activeElement;
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (menu.contains(at) && at !== edge) return;
@@ -1702,10 +1719,11 @@
           && ![`${rootPath}/`, `${rootPath}/index.php`, rootPath].includes(ref.pathname));
       } catch (_) {}
       const isLogoutPage = path.includes('/login/logout.php');
-      const isTimedOut = !isLogoutPage && !tryingAgain && (hasAlert || search.includes('testsession') || search.includes('reason=') || cameFromCoursePage);
-
       // Whoever must choose a new password first gets no further than this page, and Moodle's own menu is hidden: the way out has to be here.
-      const mayLeave = !isLogoutPage && Boolean(document.querySelector(':is(.usermenu, .logininfo) a[href*="/login/logout.php"]'));
+      const mayLeave = !isLogoutPage && Boolean(linkOfMoodle(':is(.usermenu, .logininfo) a[href*="/login/logout.php"]'));
+      // Whoever can still sign out is signed in, as where a password is changed.
+      const signedIn = mayLeave || Boolean(document.querySelector('#region-main form[action*="/login/logout.php"]'));
+      const isTimedOut = !signedIn && !isLogoutPage && !tryingAgain && (hasAlert || search.includes('testsession') || search.includes('reason=') || cameFromCoursePage);
 
       // The site already shows its own logo / heading: only add the status banner.
       const hasOwnIdentity = Boolean(document.querySelector('#loginlogo, .login-logo, .loginform h1, .login-container h1, .login-heading'));
@@ -1834,9 +1852,9 @@
     return new Date(y, m + delta, 1, 12, 0, 0);
   }
 
-  // Moodle names a deadline "<activity> esedékes". The date already says that, so the activity's own name is enough.
+  // Moodle names a deadline "<activity> esedékes", and an online lesson "<activity> is scheduled for". The date already says that, so the activity's own name is enough.
   function eventName(ev) {
-    return htmlToText((/^(due|close)$/.test(ev?.eventtype) && ev.activityname) || ev?.name || ev?.popupname);
+    return htmlToText((/^(due|close|meeting_start)$/.test(ev?.eventtype) && ev.activityname) || ev?.name || ev?.popupname);
   }
 
   function courseIdOf(item) {
@@ -2672,7 +2690,10 @@
   }
 
   // The parts of Moodle's assignment page that the preview shows, in Moodle's own words.
-  function readTaskPage(doc, url) {
+  function readTaskPage(page, url) {
+    // Before Moodle 5.2 a locked assignment leads to the page of its course, where only one row is about it.
+    const row = page.getElementById(`module-${new URL(url).searchParams.get('id')}`);
+    const doc = row || (page.body.classList.contains('path-course') ? page.createElement('div') : page);
     const takeFiles = (root) => {
       const files = [...root.querySelectorAll('.fileuploadsubmission a[href*="pluginfile.php"]')]
         .map((a) => ({ name: a.textContent.trim() || tr('Fájl'), url: new URL(a.getAttribute('href'), url).href }));
@@ -2685,7 +2706,7 @@
       if (!value || value.querySelector('[class*="summary_assignsubmission_comments"]')) return null;
       // Moodle writes a long text twice: shortened, and in full behind a plus sign.
       if (value.querySelector('.hidefull')) value.querySelectorAll('.plugincontentsummary').forEach((el) => el.remove());
-      value.querySelectorAll('.expandsummaryicon').forEach((el) => el.remove());
+      value.querySelectorAll('.expandsummaryicon, a:has(> :is(.userinitials, .userpicture)), .userinitials, .userpicture, .spacer').forEach((el) => el.remove()); // a small face without its style is two letters
       const files = takeFiles(value);
       const html = cleanDescription(value, url);
       return { label: label.textContent.trim(), files, html: value.textContent.trim() === '-' ? '' : html };
@@ -2832,9 +2853,9 @@
     if (!state.overhaulMode || isOriginalLook() || !(state.dashCovers || state.sidebarCounts) || !getSesskey()) return;
     await coursesLoaded;
     await new Promise((resolve) => { requestIdleCallback(resolve, { timeout: 2000 }); });
-    if (tasks.fresh || tasks.running || sessionStorage.getItem('bm_one_by_one')) return;
+    if (tasks.fresh || tasks.running || Date.now() - Number(sessionStorage.getItem('bm_one_by_one')) < 600_000) return;
     const got = await fetchTasks((state.cachedCourses || []).map((c) => ({ id: c.id, title: c.title })), true).catch(() => undefined);
-    if (got === null) sessionStorage.setItem('bm_one_by_one', '1'); // an older Moodle; it need not be asked again in this tab
+    if (got === null) sessionStorage.setItem('bm_one_by_one', Date.now()); // an older Moodle, or one that only refuses now: not every page has to ask again
     if (!got || got.failed.length || tasks.fresh || tasks.running) return;
     Object.assign(tasks, { all: got.found, failed: [], closed: got.closed, fresh: true, at: Date.now() });
     keepTasks();
@@ -3109,7 +3130,7 @@
     for (const t of ['supervideo', 'resource', 'folder', 'assign', 'url', 'page', 'quiz', 'forum']) {
       if (act.classList.contains(`modtype_${t}`) || act.classList.contains(t)) return t;
     }
-    const link = act.querySelector('a[href*="/mod/"]');
+    const link = linkOfActivity(act);
     const m = link?.getAttribute('href')?.match(/\/mod\/([a-z0-9_-]+)\//);
     return m ? m[1] : 'other';
   }
@@ -3154,6 +3175,7 @@
 
   function unwrapCourseActivities() {
     const activities = Array.from(document.querySelectorAll('li.activity:not(.modtype_subsection)'));
+    const { other } = BetterMoodleAdmin.here();
     const tasks = [];
 
     activities.forEach((act) => {
@@ -3163,7 +3185,7 @@
       if (act.dataset.mpProcessed === 'true') return;
       act.dataset.mpProcessed = 'true';
 
-      const link = act.querySelector('a.aal_full, a.activityname, a.stretched-link, a[href*="/mod/"]');
+      const link = linkOfActivity(act);
       if (!link) return;
 
       const href = link.href;
@@ -3208,7 +3230,8 @@
           }
         });
       } else if (['supervideo', 'folder', 'assign', 'url'].includes(modType)) {
-        if (state.autoUnwrap) {
+        // Moodle counts opening the page of an activity as a visit: in somebody else's name only what is asked for.
+        if (state.autoUnwrap && !other) {
           tasks.push(() => fetchAndRenderActivityDetails(act, itemContainer, actionsBar, link, href, modType, title));
         } else {
           const btn = document.createElement('button');
@@ -3456,7 +3479,7 @@
    */
   const STAFF_TAB = '.secondary-navigation :is(a[href*="/report/view.php?"], a[href*="/report/log/index.php?"], a[href*="action=grading"], a[href*="/mod/quiz/report.php?"], a[href*="/admin/roles/permissions.php?"])';
   /** Grading one answer of a quiz, and one step of its history: small windows without tabs. Only the staff finds a link to them. */
-  const onStaffPage = () => Boolean(document.querySelector(STAFF_TAB)) || document.body.matches('#page-mod-quiz-comment, #page-mod-quiz-reviewquestion');
+  const onStaffPage = () => partsOfMoodle(STAFF_TAB).length > 0 || document.body.matches('#page-mod-quiz-comment, #page-mod-quiz-reviewquestion');
 
   /**
    * The page of an assignment has a list of numbers for whoever sees the works. Where nothing can be handed in (an oral
@@ -3569,8 +3592,8 @@
 
     if (!document.getElementById('mp-module-header')) {
       const courseId = getCurrentCourseId();
-      const courseLinkEl = courseId ? document.querySelector('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]') : null;
-      const backHref = courseLinkEl?.href || homePage().url;
+      const courseLinkEl = courseId ? linkOfMoodle('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]') : null;
+      const backHref = courseLinkEl?.href || (courseId ? moodleUrl(`/course/view.php?id=${courseId}`) : homePage().url);
       const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
       const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
       const activityTitle = textOf(document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
@@ -3824,6 +3847,7 @@
   // 10. Shadow DOM Lightbox, Modals, Toasts & Download Bridge
   // --------------------------------------------------------------------------
   function initImageLightbox() {
+    if (BetterMoodleAdmin.here().bare) return; // a quiz in the secure window has nothing over its page
     if (!state.lightbox) {
       document.querySelectorAll('img.moodle-plus-zoomable').forEach((img) => {
         img.classList.remove('moodle-plus-zoomable');
@@ -4244,7 +4268,7 @@
     /** Whether the plugins may run here. The first Moodle where the user is signed in is theirs; any page can look like one. */
     isKnown() {
       const root = getWwwroot();
-      if (!state.pluginSites.length && getSesskey() && !isLoginRoute() && !BetterMoodleAdmin.here().visitor) saveState({ pluginSites: [root] });
+      if (!state.pluginSites.length && getSesskey() && pluginsMayRun()) saveState({ pluginSites: [root] });
       return state.pluginSites.includes(root);
     },
     /** A layer of its own over the page, with the colours of the theme. */
@@ -4336,7 +4360,7 @@
       const action = pressed && Object.keys(state.shortcuts).find((name) => state.shortcuts[name] === pressed);
       const run = { settings: toggleSettings, original: toggleOverhaulMode, download: triggerPrimaryPageDownload, palette: openPalette }[action];
       // In an editor Ctrl + K usually makes a link.
-      if (!run || (action === 'palette' && (!paletteIsOn() || e.composedPath()[0]?.isContentEditable))) return;
+      if (!run || (action === 'palette' && (!paletteIsOn() || !pluginsMayRun() || e.composedPath()[0]?.isContentEditable))) return;
       e.preventDefault();
       run();
     };
@@ -4401,8 +4425,6 @@
     }
 
     const admin = BetterMoodleAdmin.mark();
-    // The lists in this browser belong to whoever signed in last; a visitor or a guest gets none of them, and Moodle has none for them either.
-    if (admin.visitor) Object.assign(state, { cachedCourses: [], cachedDeadlines: [] });
     if (!isLoginRoute()) try { if (admin.visitor) sessionStorage.setItem('bm_visitor', '1'); else sessionStorage.removeItem('bm_visitor'); } catch (_) {}
     applyVisualSettings();
     rememberForLoader();

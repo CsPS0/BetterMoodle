@@ -160,6 +160,18 @@ globalThis.BetterMoodleUI = (() => {
     return canvas.getImageData(0, 0, size, size);
   }
 
+  // ---- The page of Moodle ----------------------------------------------------------------------------
+  /** Where people write. Moodle leaves classes and links in that, so a post can be made to look like a part of Moodle's own bar. */
+  const WRITTEN = '#region-main, .block, .modal, .popover-region, [data-region="message-drawer"]';
+  /** Parts of Moodle's bar, tabs and footer. Only from there may anything go into the menu and the buttons of BetterMoodle. */
+  const partsOfMoodle = (selector) => [...document.querySelectorAll(selector)].filter((el) => !el.closest(WRITTEN));
+  const staysHere = (a) => a.href.startsWith(`${window.location.origin}/`);
+  /** A link in one of them that stays on this site: the ways in and out may never lead anywhere else. */
+  const linkOfMoodle = (selector) => partsOfMoodle(selector).find(staysHere);
+  /** The link of an activity in the list of a course. A locked one has none: what its row links to has to be done first, or was written into its description. */
+  const linkOfActivity = (row) => [...row.querySelectorAll('a.aal_full, a.activityname, a.stretched-link, a[href*="/mod/"]')]
+    .find((a) => a.closest('li.activity') === row && !a.closest('.availabilityinfo, .activity-altcontent, .activity-description, .contentafterlink, .contentwithoutlink'));
+
   // ---- Fonts, patterns and keys --------------------------------------------------------------------
   /** Gabarito is what the stylesheets use by themselves. */
   const FONTS = {
@@ -196,5 +208,5 @@ globalThis.BetterMoodleUI = (() => {
     return [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Meta', key].filter(Boolean).join('+');
   }
 
-  return { h, icon, iconHtml, ICONS, markHtml, LOGOS, logo, logoPixels, FONTS, pattern, comboOf };
+  return { h, icon, iconHtml, ICONS, markHtml, LOGOS, logo, logoPixels, partsOfMoodle, linkOfMoodle, staysHere, linkOfActivity, FONTS, pattern, comboOf };
 })();

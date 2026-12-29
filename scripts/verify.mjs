@@ -7,7 +7,7 @@
 //   2. manifest.json validity, that every file it references exists, and that plugins stay shut in
 //   3. No school/branding leaks and no raw emoji in extension + website sources
 //   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too, in teacher.css to the pages of teachers;
-//      and no selector with :has() makes long pages slow
+//      and no selector with :has() makes long pages slow; no script looks for the links of Moodle's bar where people write
 //   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
@@ -184,6 +184,11 @@ for (const [name, scope] of [
   if (bad.length) fail(`${bad.length} unscoped selector(s) in extension/content/${name}, e.g.:\n  ${bad.slice(0, 5).join('\n  ')}`);
   const slow = slowSelectors(css);
   if (slow.length) fail(`${slow.length} selector(s) with :has() in extension/content/${name} make long pages slow:\n  ${slow.join('\n  ')}`);
+}
+// Moodle leaves classes and links in a post, so one can look like a part of Moodle's bar. Found all over the page, its link would become BetterMoodle's own button for signing in.
+const BAR = /document\.querySelector(?:All)?\([^;]*?(?:\.usermenu|\.logininfo|\.primary-navigation|\.langmenu|#user-action-menu|#page-footer|\ba\[href\*="\/(?:login|course\/(?:loginas|switchrole)))/;
+for (const file of walk(join(EXT, 'content')).filter((p) => p.endsWith('.js'))) {
+  readFileSync(file, 'utf8').split('\n').forEach((line, i) => { if (BAR.test(line)) fail(`${rel(file)}:${i + 1} takes a part of Moodle's bar from anywhere on the page: use partsOfMoodle() or linkOfMoodle() (core/ui.js)`); });
 }
 
 // 5. Website download ---------------------------------------------------

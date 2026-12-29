@@ -3,7 +3,7 @@
 
 BetterMoodlePlugins.define('kereso', (bm) => {
   const { tr } = BetterMoodleI18n;
-  const { h, icon } = BetterMoodleUI;
+  const { h, icon, linkOfActivity } = BetterMoodleUI;
   const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let layer = null;
   let before = null;
@@ -17,7 +17,7 @@ BetterMoodlePlugins.define('kereso', (bm) => {
     const line = (name) => () => icon(name, 18);
 
     for (const act of document.querySelectorAll('#region-main li.activity')) {
-      const link = act.querySelector('a[href*="/mod/"]');
+      const link = linkOfActivity(act);
       const name = act.querySelector('[data-activityname]')?.dataset.activityname || link?.textContent.trim();
       if (link && name) add('Ezen az oldalon', name, { url: link.href, lead: line(page.icon(/modtype_([a-z]+)/.exec(act.className)?.[1])), note: act.closest('li.section')?.querySelector('.sectionname, h3')?.textContent.replace(/\s+/g, ' ').trim() });
     }

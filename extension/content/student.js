@@ -7,6 +7,7 @@ globalThis.BetterMoodleStudent = (() => {
   'use strict';
 
   const { tr } = BetterMoodleI18n;
+  const { partsOfMoodle } = BetterMoodleUI;
   const make = (tag, props = {}, ...children) => {
     const el = Object.assign(document.createElement(tag), props);
     el.append(...children);
@@ -35,7 +36,7 @@ globalThis.BetterMoodleStudent = (() => {
 
   /** The user's own menu in Moodle's bar: links, and lists that open from it, such as the languages. */
   function accountPages() {
-    const list = document.querySelector('#user-action-menu #carousel-item-main') || document.querySelector('.usermenu .dropdown-menu');
+    const list = partsOfMoodle('#user-action-menu #carousel-item-main')[0] || partsOfMoodle('.usermenu .dropdown-menu')[0];
     return [...(list?.querySelectorAll('a.dropdown-item') || [])].flatMap((a) => {
       const inside = a.dataset.carouselTargetId && document.getElementById(a.dataset.carouselTargetId);
       if (!inside) return isPage(a) ? [menuLink(a)] : [];
@@ -46,7 +47,7 @@ globalThis.BetterMoodleStudent = (() => {
 
   /** A visitor has no menu of their own in Moodle: the languages stand in its bar, under the name of the one in use. */
   function languages() {
-    const box = document.querySelector('.langmenu');
+    const [box] = partsOfMoodle('.langmenu');
     const links = [...(box?.querySelectorAll('.dropdown-menu a') || [])].filter(isPage);
     return links.length ? [make('details', { className: 'mp-sb-pages' }, make('summary', { className: 'mp-sb-page' }, plain(box.querySelector('.langbutton, .dropdown-toggle')), icon('chevron-down', 14)), ...links.map(menuLink))] : [];
   }
@@ -64,7 +65,7 @@ globalThis.BetterMoodleStudent = (() => {
   /** The links that the school put into Moodle's bar and footer, and the one for requesting a course. */
   function sitePages(known) {
     const seen = new Set(known.map((a) => a.href));
-    return [...document.querySelectorAll('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a'), ...requestPage(), ...document.querySelectorAll('#page-footer a')]
+    return [...partsOfMoodle('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a'), ...requestPage(), ...partsOfMoodle('#page-footer a')]
       .filter((a) => isPage(a) && plain(a) && !a.closest('.logininfo, .footer-content-debugging, [data-key="siteadminnode"]') && !seen.has(a.href) && seen.add(a.href))
       .map(menuLink);
   }
@@ -92,8 +93,8 @@ globalThis.BetterMoodleStudent = (() => {
     const own = visitor ? languages() : accountPages();
     const site = sitePages(own.filter((el) => el.href));
     if (!own.length && !site.length) return;
-    const face = visitor ? icon('list', 16) : document.querySelector('.usermenu .avatar :is(img, .userinitials)')?.cloneNode(true) || icon('users', 16);
-    const name = visitor ? tr('Továbbiak') : plain(document.querySelector('#page-footer .logininfo a[href*="/user/profile.php"]')) || tr('Fiókom');
+    const face = visitor ? icon('list', 16) : partsOfMoodle('.usermenu .avatar :is(img, .userinitials)')[0]?.cloneNode(true) || icon('users', 16);
+    const name = visitor ? tr('Továbbiak') : plain(partsOfMoodle('#page-footer .logininfo a[href*="/user/profile.php"]')[0]) || tr('Fiókom');
     const pages = make('div', { className: 'mp-sb-account-pages' }, ...own);
     if (own.length && site.length) pages.append(make('hr'));
     pages.append(...site);
@@ -154,6 +155,8 @@ globalThis.BetterMoodleStudent = (() => {
 
   /** "Késznek jelölés" and whatever else Moodle puts beside the name of an activity. */
   function showHeaderActions() {
+    // The header that held them is gone when the original look was chosen on a page that has none in it.
+    for (const [node, home] of homes) if (!node.isConnected) { home.replaceWith(node); homes.delete(node); }
     const top = document.querySelector('#mp-module-header .mp-course-hero-top');
     const actions = document.querySelector('#page-header [data-region="header-actions-container"]');
     if (top && actions?.children.length) top.insertBefore(borrow(actions), top.querySelector(':scope > #mp-trigger-host'));
@@ -232,7 +235,7 @@ globalThis.BetterMoodleStudent = (() => {
     const graded = Boolean(table.querySelector('.submissiongraded'));
     const again = Boolean(table.querySelector('.submissionstatusreopened'));
     const grade = plain(doc.querySelector('.feedback table tr:first-child td:last-child'));
-    const note = (graded || again) && /\d/.test(grade) ? grade : sent ? tr('Beadva') : draft ? tr('Piszkozat') : '';
+    const note = (graded || again) && /[^\s–—-]/.test(grade) ? grade : sent ? tr('Beadva') : draft ? tr('Piszkozat') : ''; // a dash is no grade
     if (draft && can('submit')) return { label: tr('Beadás'), icon: 'upload', action: '', note };
     if (can('editsubmission')) {
       return sent || draft ? { label: tr('Szerkesztés'), icon: 'pencil', action: 'editsubmission', note } : { label: tr('Beadás'), icon: 'upload', action: 'editsubmission', note };
@@ -258,8 +261,8 @@ globalThis.BetterMoodleStudent = (() => {
   /** Icons of the activities that content.js has none for. */
   const KIND_ICONS = { book: 'book', glossary: 'list', wiki: 'pencil', data: 'grid', feedback: 'note', lesson: 'map', scorm: 'play', h5pactivity: 'play', imscp: 'archive', bigbluebuttonbn: 'video', workshop: 'users' };
 
-  /** A quiz that has opened is not a deadline that is over. */
-  const isDeadline = (event, now) => !(/^open/.test(event?.eventtype || '') && Number(event.timesort) < now);
+  /** A quiz that has opened, or an online lesson that has begun, is not a deadline that is over. */
+  const isDeadline = (event, now) => !(/^(open|meeting_start)/.test(event?.eventtype || '') && Number(event.timesort) < now);
 
   return { fillMenu, arrange, dressNewEditors, hasBlocks, addKinds, handInOf, showHandIn, KIND_ICONS, isDeadline };
 })();

@@ -1,12 +1,13 @@
 // What administrators see of the extension: node scripts/test-admin.mjs
-// Which pages stay Moodle's own, and what is kept while somebody is signed in as another user (extension/content/admin.js).
+// Which pages stay Moodle's own, what is kept while somebody is signed in as another user (extension/content/admin.js),
+// and whose links may go into the menu (extension/core/ui.js).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
+import '../extension/core/i18n.js';
+import '../extension/core/ui.js';
 
 const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-globalThis.BetterMoodleI18n = { tr: (text) => text };
-globalThis.BetterMoodleUI = { h: () => null, icon: () => null };
 runInThisContext(file('extension/content/admin.js'));
 const { kindOf, toKeep, isAdminTab } = globalThis.BetterMoodleAdmin;
 const kind = (path, id, classes = '', more = {}) => kindOf({ path, id, classes: classes.split(' '), ...more });
@@ -54,15 +55,44 @@ assert.deepEqual(kind('/mod/quiz/attempt.php', 'page-mod-quiz-attempt', 'path-mo
 // Signed in as another user: what belongs to that user is shown, but not kept.
 const other = kind('/my/', 'page-my-index', 'path-my userloggedinas');
 assert(other.other && !other.page && !other.sees);
-const patch = { cachedCourses: [1], cachedDeadlines: [2], pluginSites: ['x'], theme: 'light' };
-assert.deepEqual(toKeep(patch, other), { theme: 'light' });
+const patch = { cachedCourses: [1], cachedDeadlines: [2], cachedPeople: { a: ['1'] }, noticesGone: { b: [3] }, pluginSites: ['x'], theme: 'light' };
+const kept = { pluginSites: ['x'], theme: 'light' }; // where plugins may run is said by whoever sits there, whatever account is open
+assert.deepEqual(toKeep(patch, other), kept);
 assert.equal(toKeep(patch, kind('/my/', 'page-my-index', 'path-my')), patch);
 
 // Nobody is signed in, or only a guest, whom Moodle does not mark but still offers to sign in: neither has courses, and the kept ones stay.
 for (const visitor of [kind('/', 'page-site-index', 'pagelayout-frontpage notloggedin'), kind('/course/view.php', 'page-course-view-topics', 'course-2', { signIn: true })]) {
   assert(visitor.visitor && !visitor.other && !visitor.page && !visitor.sees);
-  assert.deepEqual(toKeep(patch, visitor), { theme: 'light' });
+  assert.deepEqual(toKeep(patch, visitor), kept);
 }
+
+// The ways in and out come from Moodle's own bar or footer. A post can have the same classes, and a link that leads anywhere.
+const SITE = 'https://moodle.example.org';
+const link = (href, ...within) => ({ href, closest: (places) => places.split(', ').some((place) => within.includes(place)) });
+const { linkOfMoodle, partsOfMoodle, linkOfActivity } = globalThis.BetterMoodleUI;
+const page = (...links) => {
+  globalThis.window = { location: new URL(`${SITE}/mod/forum/discuss.php?d=7`) };
+  globalThis.document = { querySelectorAll: () => links };
+};
+const own = link(`${SITE}/login/index.php`);
+page(own);
+assert.equal(linkOfMoodle('a'), own);
+for (const place of ['#region-main', '.block', '.modal', '.popover-region', '[data-region="message-drawer"]']) {
+  page(link(`${SITE}/login/index.php`, place), link('https://evil.example/login/index.php', place));
+  assert.equal(linkOfMoodle('a'), undefined, place);
+  assert.deepEqual(partsOfMoodle('a'), [], place);
+}
+for (const href of ['https://evil.example/login/index.php', `${SITE}.evil.example/login/index.php`, 'http://moodle.example.org/login/index.php', 'javascript:alert(1)']) {
+  page(link(href), own);
+  assert.equal(linkOfMoodle('a'), own, href);
+}
+delete globalThis.document;
+delete globalThis.window;
+
+// A locked activity has no link of its own. The one in its row leads to what has to be done first, and its state must not be taken for this one's.
+const row = (...links) => { const li = { querySelectorAll: () => links.map(([href, place]) => ({ href, closest: (s) => (s === 'li.activity' ? li : s.split(', ').includes(place)) })) }; return li; };
+assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=12', '.activityname'], ['/mod/assign/view.php?id=11', '.availabilityinfo']))?.href, '/mod/assign/view.php?id=12');
+for (const place of ['.availabilityinfo', '.activity-altcontent', '.activity-description', '.contentafterlink', '.contentwithoutlink']) assert.equal(linkOfActivity(row(['/mod/assign/view.php?id=11', place])), undefined, place);
 
 // Moodle's tabs of the administration keep their words on a phone; those of a course have icons.
 for (const href of ['#linkgrades', 'https://moodle.example.org/admin/search.php#linkusers', '/iskola/admin/search.php?lang=hu#linkcourses']) assert(isAdminTab(href), href);
