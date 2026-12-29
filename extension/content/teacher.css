@@ -1686,7 +1686,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
 
     /* A menu of a row would be cut off by the box that scrolls. */
-    & #region-main table.generaltable:has(tbody .dropdown-menu.show) {
+    &:not(#page-mod-assign-grading, .path-grade-report-grader) #region-main table.generaltable:has(tbody .dropdown-menu.show) {
       padding-bottom: 300px;
     }
 
