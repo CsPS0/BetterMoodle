@@ -37,7 +37,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 - An assignment on the course's page offers only what you may do. **Leadott munkák** opens the works that you can see but not grade. Where the groups are separate and you are in none, Moodle's reason stands there in place of **Beadás**.
 - **Feladatok** names the courses whose assignments Moodle does not show you because you are in no group. They were missing without a word.
 - Assignments that you can neither grade nor hand in are no longer among your own tasks and deadlines there.
-- Where nothing is handed in, such as an oral exam, the course's page no longer says "0 / 4 beadva".
+- Assignments without works say **Nincs leadott munka**. Moodle counts "0 / 4 beadva" for an oral exam too, where nobody hands in anything.
 - The small window for grading one answer of a quiz has no menu in it any more, and fits a phone.
 - **Szerepváltás** showed up on one page for people who may not switch roles.
 - A course that you only came across, or where your time is over, no longer gets into the menu.
@@ -87,6 +87,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 - When you changed **Kinézet** with a page of the gradebook or the participants open, the buttons at its top were gone until you loaded it again.
 - After the browser's back button the **Szerkesztés** switch could show the opposite of what was on.
 - With two Moodles open in two tabs, the courses and deadlines of one no longer turn up in the other, nor do they disappear because the other has none.
+- If you use two Moodles, each has its own short names, covers, pinned and hidden courses. A course of the second one could get the name and the cover of another course that has the same number. What you have set up so far stays with the Moodle that you opened last. A full backup keeps them apart too.
 - Where a school has a link to a course in its own menu, every activity had the cover and the name of that course, and its way back led there. In a course that is one activity only, the way back now leads to the dashboard: the course's own page opens the same activity again.
 - If a Moodle does not hand out the list of your courses, a link in a post or in the calendar no longer gets into the menu as one of them.
 - A grade written in words ("Megfelelt") is shown as it is. It used to be a dash.
@@ -146,7 +147,7 @@ Without a connection, or while Moodle is being maintained, the web app says that
 
 A section inside a section stands where the teacher put it. In both apps its name led nowhere, and its activities were at the very end of the course. A section that is still locked says what opens it; without a description it was missing from the course. The web app says it for locked activities as well.
 
-The short names and covers that you gave to courses stay with their Moodle in both apps. If you signed in to another school's, its courses with the same numbers had them too.
+The short names and covers that you gave to courses stay with their Moodle in both apps as well. If you signed in to another school's, its courses with the same numbers had them too.
 
 ### Firefox
 

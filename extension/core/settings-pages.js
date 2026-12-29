@@ -105,9 +105,10 @@
     const settings = BetterMoodleState.cleanSettings(data.settings);
     const themes = (Array.isArray(data.themes) ? data.themes : []).slice(0, 40).map(Themes.cleanTheme).filter(Boolean);
     const packs = (Array.isArray(data.packs) ? data.packs : []).slice(0, 20).map(cleanPack).filter(Boolean);
-    const courses = cleanCourses(data.courses);
+    // A backup says whose courses they are. One from an older version or from the apps does not: then they are for the Moodle that is open.
+    const moodles = cleanMoodles(data.byMoodle ?? { '': { courseStyles: data.courses, pinnedCourses: data.pins } });
+    const count = (key) => Object.values(moodles).reduce((n, one) => n + Object.keys(one[key]).length, 0);
     const names = Names.clean(data.names);
-    const pins = (Array.isArray(data.pins) ? data.pins : []).map(String).filter((id) => /^\d{1,12}$/.test(id));
     const plugins = BetterMoodleSettings.cleanPluginStates(data.plugins);
     // From a backup: what was written in the plugins, and the ones from other people. Those arrive switched off.
     const kept = Object.entries(data.pluginData && typeof data.pluginData === 'object' ? data.pluginData : {}).filter(([id, value]) => BetterMoodlePlugins.fitsPlugin(id, value));
@@ -120,7 +121,7 @@
     const wallpaper = data.wallpaperData && BetterMoodleState.isData('wallpaperData', data.wallpaperData) ? data.wallpaperData : picture ? '' : null;
     const contents = [
       [Object.keys(settings).length, (n) => tr('{1} beállítás', n)], [wallpaper ? 1 : 0, (n) => tr('{1} háttérkép', n)], [themes.length, (n) => tr('{1} saját téma', n)], [packs.length, (n) => tr('{1} borítócsomag', n)],
-      [Object.keys(courses).length, (n) => tr('{1} kurzus borítója vagy neve', n)], [Object.keys(names).length, (n) => tr('{1} rövid név', n)], [pins.length, (n) => tr('{1} kitűzött kurzus', n)], [Object.keys(plugins).length, (n) => tr('{1} kiegészítő beállításai', n)],
+      [count('courseStyles'), (n) => tr('{1} kurzus borítója vagy neve', n)], [Object.keys(names).length, (n) => tr('{1} rövid név', n)], [count('pinnedCourses'), (n) => tr('{1} kitűzött kurzus', n)], [Object.keys(plugins).length, (n) => tr('{1} kiegészítő beállításai', n)],
       [kept.length + (activity ? 1 : 0), (n) => tr('{1} kiegészítő adatai: jegyzetek, kártyák, jegyek', n)], [others.length, (n) => tr('{1} kiegészítő másoktól, kikapcsolva', n)]
     ].filter(([n]) => n);
     if (!contents.length) return h('div', { class: 'bms-warn', role: 'alert' }, icon('alert-circle', 18), tr('Ebben nincs semmi, amit be lehetne tölteni.'));
@@ -129,9 +130,16 @@
       note(tr('A betöltés felülírja a mostani beállításaidat{1}. A saját témáid és csomagjaid megmaradnak.', kept.length || activity ? tr(' és azt, amit a kiegészítőkben felírtál') : '')),
       h('div', { class: 'bms-actions' }, button(tr('Betöltés'), () => {
         const merge = (old, fresh) => [...old.filter((o) => !fresh.some((f) => f.id === o.id)), ...fresh];
+        const byMoodle = { ...state().byMoodle, ...Object.fromEntries(Object.entries(moodles).map(([key, fresh]) => {
+          const old = BetterMoodleState.ofMoodle(state().byMoodle, key);
+          return [key, {
+            courseStyles: { ...old.courseStyles, ...Object.fromEntries(Object.entries(fresh.courseStyles).map(([id, one]) => [id, { ...old.courseStyles[id], ...one }])) },
+            pinnedCourses: fresh.pinnedCourses.length ? fresh.pinnedCourses : old.pinnedCourses, sameCovers: fresh.sameCovers.length ? fresh.sameCovers : old.sameCovers
+          }];
+        })) };
         win().set({
           ...settings, ...(wallpaper !== null && { wallpaperData: wallpaper }), customThemes: merge(state().customThemes, themes), coverPacks: merge(state().coverPacks, packs),
-          ...(Object.keys(courses).length && { courseStyles: { ...state().courseStyles, ...Object.fromEntries(Object.entries(courses).map(([id, one]) => [id, { ...state().courseStyles[id], ...one }])) } }), ...(Object.keys(names).length && { names: { ...state().names, ...names } }), ...(pins.length && { pinnedCourses: pins }),
+          ...(Object.keys(moodles).length && { byMoodle, ...BetterMoodleState.ofMoodle(byMoodle, win().host.moodle()) }), ...(Object.keys(names).length && { names: { ...state().names, ...names } }),
           ...((Object.keys(plugins).length || others.length) && { plugins: { ...state().plugins, ...plugins, ...Object.fromEntries(others.map(([id]) => [id, { on: false, unseen: true }])) } }),
           ...(others.length && { userPlugins: [...state().userPlugins, ...others.map(([id, code]) => ({ id, code }))] })
         });
@@ -146,6 +154,15 @@
     const days = Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([day, done]) => /^\d{4}-\d\d-\d\d$/.test(day) && done && typeof done === 'object').slice(-400);
     return days.length ? Object.fromEntries(days.map(([day, done]) => [day, Object.fromEntries(Object.entries(done).filter(([kind, n]) => /^[a-z]{1,20}$/.test(kind) && Number.isFinite(n)))])) : null;
   }
+  const cleanIds = (raw) => (Array.isArray(raw) ? raw : []).map(String).filter((id) => /^\d{1,12}$/.test(id));
+  /** What somebody gave to the courses of one Moodle. */
+  const cleanMoodle = (raw) => ({
+    courseStyles: cleanCourses(raw?.courseStyles), pinnedCourses: cleanIds(raw?.pinnedCourses),
+    sameCovers: (Array.isArray(raw?.sameCovers) ? raw.sameCovers : []).slice(0, 100).map(cleanIds).filter((group) => group.length > 1)
+  });
+  /** Those of more than one. Without an address they are for the one that is open. */
+  const cleanMoodles = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([key]) => key.length <= 300).slice(0, 20)
+    .map(([key, one]) => [key || BetterMoodleState.moodleKey(win().host.moodle()), cleanMoodle(one)]).filter(([, one]) => Object.values(one).some((what) => Object.keys(what).length)));
   function cleanCourses(raw) {
     const result = {};
     for (const [id, one] of Object.entries(raw && typeof raw === 'object' ? raw : {}).slice(0, 500)) {
@@ -721,7 +738,7 @@
     const used = (list, ids) => list.filter((one) => everything || ids.includes(one.id));
     return {
       settings: BetterMoodleState.settingsOf(s, everything), themes: used(s.customThemes, [s.theme, s.themeLight, s.themeDark]), packs: used(s.coverPacks, [s.coverStyle, s.coverInks]),
-      ...(everything && { courses: s.courseStyles, names: s.names, pins: s.pinnedCourses, plugins: BetterMoodleSettings.cleanPluginStates(s.plugins) })
+      ...(everything && { courses: s.courseStyles, names: s.names, pins: s.pinnedCourses, byMoodle: s.byMoodle, plugins: BetterMoodleSettings.cleanPluginStates(s.plugins) })
     };
   };
   /** Everything, with what is written in the plugins. */

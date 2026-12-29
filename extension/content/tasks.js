@@ -192,8 +192,8 @@ globalThis.BetterMoodleTasks = (() => {
   /** Whether the user has something to do with it: hand it in, or grade it. A teacher waits for the rest. */
   const isOpen = (t, now) => (t.grading ? t.grading.waiting > 0 : partOf(t, now) !== 'past');
 
-  /** "20 / 22 beadva" */
-  const handedIn = ({ submitted, total }) => (total ? tr('{1} / {2} beadva', submitted, total) : tr('{1} beadva', submitted));
+  /** "20 / 22 beadva". Moodle says "0 of 22" of an oral exam too, where nobody hands in anything: so not a number then, but what is true of both. */
+  const handedIn = ({ submitted, total }) => (!submitted ? tr('Nincs leadott munka') : total ? tr('{1} / {2} beadva', submitted, total) : tr('{1} beadva', submitted));
   /** "5 javításra vár", or nothing */
   const toGrade = ({ waiting }) => (waiting ? tr('{1} javításra vár', waiting) : '');
 

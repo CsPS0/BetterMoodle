@@ -8,11 +8,27 @@ globalThis.BetterMoodleDress = (() => {
   // The picture behind the Moodle page can be megabytes, and only the settings need it.
   const KEYS = BetterMoodleState.KEYS.filter((key) => key !== 'wallpaperData');
 
+  /** The courses in the storage are those of the Moodle that was open last, so names, covers and pins have to be too. */
+  const ofLast = (state) => BetterMoodleState.at(state, state.lastMoodleWwwroot);
+
   /** The settings; from here on the page speaks the user's language. */
   async function read(keys = KEYS) {
-    const state = BetterMoodleState.complete(await chrome.storage.local.get(keys));
+    const state = ofLast(BetterMoodleState.complete(await chrome.storage.local.get(keys)));
     speak(state);
     return state;
+  }
+  /** Puts what changed in the storage into [state]. */
+  function take(state, changes) {
+    Object.assign(state, BetterMoodleState.complete({ ...state, ...Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])) }));
+    // Otherwise they stay as they are: what is being typed is only stored a moment later.
+    if (changes.byMoodle || changes.lastMoodleWwwroot) Object.assign(state, ofLast(state));
+  }
+  /** Changes [state] and stores the change. */
+  function save(state, patch) {
+    Object.assign(state, patch);
+    const stored = BetterMoodleState.toStore(patch, state, state.lastMoodleWwwroot);
+    if (stored.byMoodle) state.byMoodle = stored.byMoodle;
+    return chrome.storage.local.set(stored);
   }
   function speak(state) {
     BetterMoodleI18n.use(state.language);
@@ -52,5 +68,5 @@ globalThis.BetterMoodleDress = (() => {
       .sort((a, b) => rank(a) - rank(b) || BetterMoodleI18n.compare(a.title, b.title));
   }
 
-  return { read, speak, dress, coursesOf };
+  return { read, take, save, speak, dress, coursesOf };
 })();

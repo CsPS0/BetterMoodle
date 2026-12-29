@@ -170,7 +170,7 @@
   const LISTS = ['cachedCourses', 'cachedDeadlines'];
   async function loadState() {
     const items = hasChromeStorage ? await chrome.storage.local.get(BetterMoodleState.KEYS) : {};
-    state = BetterMoodleState.complete({ ...items, ...early });
+    state = BetterMoodleState.at(BetterMoodleState.complete({ ...items, ...early }), getWwwroot());
     early = null;
     // The courses in this browser are those of whoever signed in last. A visitor has none, an account that is only looked at has its own, and so has another Moodle.
     const { visitor, other } = BetterMoodleAdmin.here();
@@ -186,9 +186,11 @@
   function saveState(changed) {
     const patch = LISTS.some((key) => key in changed) ? { ...changed, ...thisMoodle } : changed;
     Object.assign(state, patch);
+    const stored = BetterMoodleState.toStore(BetterMoodleAdmin.toKeep(patch), state, getWwwroot());
+    if (stored.byMoodle) state.byMoodle = stored.byMoodle;
     if (hasChromeStorage) {
       // After an update of the extension this page still has the old one; it goes on working without saving.
-      try { return chrome.storage.local.set(BetterMoodleAdmin.toKeep(patch)).catch((err) => { if (/quota/i.test(err?.message)) showToast(tr('Nem sikerült elmenteni: megtelt a böngésző tárhelye.'), 'alert-circle'); }); } catch (_) {}
+      try { return chrome.storage.local.set(stored).catch((err) => { if (/quota/i.test(err?.message)) showToast(tr('Nem sikerült elmenteni: megtelt a böngésző tárhelye.'), 'alert-circle'); }); } catch (_) {}
     }
   }
 
@@ -216,7 +218,9 @@
       // The list says it itself when that address is already the next one's.
       const theirs = (fresh.lastMoodleWwwroot ?? state?.lastMoodleWwwroot) !== getWwwroot();
       for (const key of LISTS) if (theirs || (fresh[key]?.length && !fresh[key].some(({ url }) => isOnThisMoodle(url)))) delete fresh[key];
+      if (theirs) delete fresh.cachedPeople;
       if (early) { Object.assign(early, fresh); return; }
+      if (fresh.byMoodle) Object.assign(fresh, BetterMoodleState.ofMoodle(fresh.byMoodle, getWwwroot()));
       const patch = {};
       for (const [key, value] of Object.entries(fresh)) {
         // Otherwise this page made the change itself and has shown it already.
@@ -233,7 +237,7 @@
     });
     // A page that the browser kept for its back button has not heard of what changed since.
     window.addEventListener('pageshow', (e) => {
-      if (e.persisted && state) chrome.storage.local.get(BetterMoodleState.KEYS).then((items) => take(BetterMoodleState.complete(items))).catch(() => {});
+      if (e.persisted && state) chrome.storage.local.get(BetterMoodleState.KEYS).then((items) => take(BetterMoodleState.at(BetterMoodleState.complete(items), getWwwroot()))).catch(() => {});
     });
   }
 
@@ -1596,6 +1600,7 @@
       return () => showChanges(patch);
     },
     save: saveState,
+    moodle: getWwwroot,
     /** After a change of language. The settings open again on the page they were on (dressPage). */
     reload(at) {
       try { sessionStorage.setItem('bm_reopen', at); } catch (_) {}
@@ -4444,7 +4449,16 @@
     await loadState();
 
     thisMoodle = { lastMoodleOrigin: window.location.origin, lastMoodleWwwroot: getWwwroot(), lastMoodleTitle: getMoodleSiteLabel() };
-    if (Object.entries(thisMoodle).some(([key, value]) => state[key] !== value)) saveState(thisMoodle);
+    if (Object.entries(thisMoodle).some(([key, value]) => state[key] !== value)) {
+      const moved = state.lastMoodleWwwroot !== getWwwroot();
+      // `byMoodle` with it: until it is stored, the old names and covers are those of the last Moodle, and that is this one from here on.
+      saveState({ ...thisMoodle, byMoodle: state.byMoodle });
+      // The teachers are those of the last one too. saveState() would leave them on the page for signing in, and that is often the first to open.
+      if (moved && hasChromeStorage) {
+        state.cachedPeople = {};
+        try { chrome.storage.local.remove('cachedPeople').catch(() => {}); } catch (_) {}
+      }
+    }
 
     const admin = BetterMoodleAdmin.mark();
     if (!isLoginRoute()) try { if (admin.visitor) sessionStorage.setItem('bm_visitor', '1'); else sessionStorage.removeItem('bm_visitor'); } catch (_) {}

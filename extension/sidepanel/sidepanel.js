@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       if ('language' in changes && BetterMoodleI18n.idOf(changes.language.newValue) !== BetterMoodleI18n.language) { location.reload(); return; }
-      Object.assign(state, BetterMoodleState.complete({ ...state, ...Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])) }));
+      BetterMoodleDress.take(state, changes);
       if ('wallpaperData' in changes && Object.keys(changes).length === 1) return;
       BetterMoodleCovers.use(state);
       BetterMoodleDress.dress(state);
@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (nextSet.has(course.id)) nextSet.delete(course.id);
         else nextSet.add(course.id);
         state.pinnedCourses = Array.from(nextSet);
-        await chrome.storage.local.set({ pinnedCourses: state.pinnedCourses });
+        await BetterMoodleDress.save(state, { pinnedCourses: state.pinnedCourses });
         renderCourses();
       });
 

@@ -60,6 +60,7 @@ assert.equal(teaching[0].grading.url, 'https://moodle.example.edu/mod/assign/vie
 assert.deepEqual(teaching.filter((t) => t.hidden).map((t) => t.id), ['44']);
 assert.ok(read.every((t) => !('grading' in t) && !('hidden' in t)), 'nothing is added to the assignments of a student');
 assert.deepEqual([handedIn(teaching[0].grading), toGrade(teaching[0].grading), handedIn(teaching[6].grading), toGrade(teaching[1].grading)], ['20 / 22 beadva', '5 javításra vár', '3 beadva', '']);
+assert.equal(handedIn(teaching[3].grading), 'Nincs leadott munka', 'also right for an oral exam, which Moodle does not tell apart');
 // What waits for a grade comes first, the oldest deadline first; without a deadline it is last. Somebody can teach one course and learn in another.
 assert.deepEqual(parts(teaching, 1000).map((p) => [p.key, ...p.tasks.map((t) => t.id)]), [['grading', '46', '41', '43', '45'], ['coming', '48', '44'], ['undated', '47'], ['past', '42']]);
 // On the start page the works of last year's courses come after this year's, however old they are.

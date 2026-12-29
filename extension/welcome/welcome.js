@@ -141,8 +141,10 @@
       if (!site) { say(tr('Ezen a címen nem találtunk Moodle-t. Nézd meg, jól írtad-e be, vagy lépj tovább.'), 'alert-circle', 'is-bad'); input.focus(); return false; }
       typed = '';
       input.value = site.wwwroot;
+      // Names and covers of up to 1.4.0 are those of the last Moodle, so they get its address before that changes. This page may have been open for long: what is stored now counts.
+      const { byMoodle } = BetterMoodleState.at(BetterMoodleState.complete(await chrome.storage.local.get(BetterMoodleState.KEYS)));
       // The user says that this is their school, so the plugins may run there. An answer from before stays.
-      set({ lastMoodleOrigin: new URL(site.wwwroot).origin, lastMoodleWwwroot: site.wwwroot, lastMoodleTitle: site.name, ...(state.pluginSites.length ? {} : { pluginSites: [site.wwwroot] }) });
+      set({ lastMoodleOrigin: new URL(site.wwwroot).origin, lastMoodleWwwroot: site.wwwroot, lastMoodleTitle: site.name, byMoodle, ...(state.pluginSites.length ? {} : { pluginSites: [site.wwwroot] }) });
       drawCover();
       known();
       return true;

@@ -52,6 +52,9 @@ node scripts/test-admin.mjs
 # Shorter names: what is replaced and what is not (extension/core/names.js); --write also writes the list for the Android app
 node scripts/test-names.mjs
 
+# Whose courses the short names, covers and pins are for (extension/core/state.js)
+node scripts/test-state.mjs
+
 # New versions: which one is later, when GitHub is asked, who is told (extension/background.js)
 node scripts/test-updates.mjs
 

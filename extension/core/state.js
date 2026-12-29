@@ -98,7 +98,8 @@ globalThis.BetterMoodleState = (() => {
     customThemes: list([]),
     coverPacks: list([]),
     coverArt: map({}), // the pictures of coverSet, for the pages, which do not have the sets
-    courseStyles: map({}), // { courseId: { name, art, colour, hidden } }
+    byMoodle: map({}), // { a Moodle: { courseStyles, pinnedCourses, sameCovers } }, see at()
+    courseStyles: map({}), // { courseId: { name, art, colour, hidden } }, like the other two of the Moodle that is open
     names: map({}), // { what stands in Moodle: what to show }: teachers and anything else, see core/names.js
     wallpaperData: text('', 6_000_000, /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]*)?$/),
     plugins: map({}), // { pluginId: { on, settings } }
@@ -133,6 +134,40 @@ globalThis.BetterMoodleState = (() => {
   const isData = (key, value) => fits(DATA, key, value);
   /** Everything read from the storage, with the default in place of what is missing or broken. */
   const complete = (items) => Object.fromEntries(Object.entries(DEFAULTS).map(([key, value]) => [key, fits(SETTINGS, key, items?.[key]) || fits(DATA, key, items?.[key]) ? items[key] : structuredClone(value)]));
+
+  // ---- Whose courses -----------------------------------------------------------------------------
+  // Every Moodle numbers its courses from one on, and what the user gave a course goes by that number. So these three are
+  // stored for each Moodle, in `byMoodle`. In the state of a page they are those of its own Moodle.
+  const OF_COURSES = ['courseStyles', 'pinnedCourses', 'sameCovers'];
+  /** A Moodle in `byMoodle`. Without the protocol: a school that goes over to https is still the same one. */
+  const moodleKey = (root) => String(root || '').replace(/^https?:\/\//, '');
+  const ofMoodle = (byMoodle, root) => {
+    const own = byMoodle?.[moodleKey(root)];
+    return Object.fromEntries(OF_COURSES.map((key) => [key, isData(key, own?.[key]) ? own[key] : structuredClone(DEFAULTS[key])]));
+  };
+
+  /** A complete state for a page of the Moodle at [root]. */
+  function at(state, root) {
+    let { byMoodle } = state;
+    // Up to 1.4 there was one of each for all Moodles. They stay with the one that was open last.
+    if (!Object.keys(byMoodle).length) byMoodle = { [moodleKey(state.lastMoodleWwwroot)]: Object.fromEntries(OF_COURSES.map((key) => [key, state[key]])) };
+    // What was loaded from a backup before any Moodle was open is for the first one.
+    const key = moodleKey(root);
+    if (key && byMoodle[''] && !byMoodle[key]) {
+      const { '': first, ...others } = byMoodle;
+      byMoodle = { ...others, [key]: first };
+    }
+    return { ...state, byMoodle, ...ofMoodle(byMoodle, root) };
+  }
+
+  /** What to store when [changed] is in such a [state] now. */
+  function toStore(changed, state, root) {
+    const [own, others] = [true, false].map((are) => Object.fromEntries(Object.entries(changed).filter(([key]) => OF_COURSES.includes(key) === are)));
+    if (!Object.keys(own).length) return changed;
+    const key = moodleKey(root);
+    return { ...others, byMoodle: { ...state.byMoodle, [key]: { ...state.byMoodle[key], ...own } } };
+  }
+
   // What a shared look is made of. How somebody works (keys, sizes, reading aids, what the pages do) stays their own.
   const LOOK = ['theme', 'themeAuto', 'themeLight', 'themeDark', 'customAccent', 'customBg', 'look', 'coverSet', 'coverStyle', 'coverInks', 'coverLabels', 'font', 'cardRadius',
     'navStyle', 'sidebarCovers', 'dashCovers', 'courseNavStyle', 'courseNavBg', 'pattern', 'patternStrength', 'wallpaperUrl', 'wallpaperDim', 'wallpaperBlur', 'loaderStyle', 'toolbarIcon', 'brandIcon', 'tabIcon'];
@@ -169,5 +204,5 @@ globalThis.BetterMoodleState = (() => {
   /** How much may move: 'teljes', 'keves' or 'nincs'. What the user chose here goes before the system. */
   const motionOf = ({ motion }) => (motion === 'rendszer' ? (systemIsStill() ? 'nincs' : 'teljes') : motion);
 
-  return { systemIsStill, motionOf, DEFAULTS, KEYS: Object.keys(DEFAULTS), SETTINGS: Object.keys(SETTINGS), DATA: Object.keys(DATA), isShortcut, isData, cleanSettings, complete, settingsOf, bounds, clamp, isNewer, updatesItself, newVersion };
+  return { systemIsStill, motionOf, DEFAULTS, KEYS: Object.keys(DEFAULTS), SETTINGS: Object.keys(SETTINGS), DATA: Object.keys(DATA), isShortcut, isData, cleanSettings, complete, moodleKey, ofMoodle, at, toStore, settingsOf, bounds, clamp, isNewer, updatesItself, newVersion };
 })();

@@ -26,7 +26,8 @@
       Object.assign(state, patch);
       return show;
     },
-    save: (patch) => chrome.storage.local.set(patch).catch(() => host.toast(tr('Nem sikerült elmenteni. Lehet, hogy megtelt a böngésző tárhelye.'), 'alert-circle')),
+    save: (patch) => BetterMoodleDress.save(state, patch).catch(() => host.toast(tr('Nem sikerült elmenteni. Lehet, hogy megtelt a böngésző tárhelye.'), 'alert-circle')),
+    moodle: () => state.lastMoodleWwwroot,
     reload(at) {
       location.hash = at;
       location.reload();
@@ -50,9 +51,8 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if ('language' in changes && BetterMoodleI18n.idOf(changes.language.newValue) !== BetterMoodleI18n.language) { location.reload(); return; }
-    const fresh = Object.entries(changes).filter(([key, change]) => key in state && JSON.stringify(state[key]) !== JSON.stringify(change.newValue));
-    if (!fresh.length) return;
-    Object.assign(state, BetterMoodleState.complete({ ...state, ...Object.fromEntries(fresh.map(([key, change]) => [key, change.newValue])) }));
+    if (!Object.entries(changes).some(([key, change]) => key in state && JSON.stringify(state[key]) !== JSON.stringify(change.newValue))) return;
+    BetterMoodleDress.take(state, changes);
     show();
     settings.sync();
   });

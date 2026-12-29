@@ -48,6 +48,9 @@ jobs:
       - name: Test the short names
         run: node scripts/test-names.mjs
 
+      - name: Test what belongs to which Moodle
+        run: node scripts/test-state.mjs
+
       - name: Test the plugins
         run: node scripts/test-plugins.mjs
 
