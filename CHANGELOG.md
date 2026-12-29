@@ -2,6 +2,25 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
+## Unreleased
+
+### What's new
+
+**The extension is for teachers too.** What you see depends on what you may do in each course, so if you teach in one and learn in another, both are right. Students see what they saw before.
+
+- **Editing.** The **Szerkesztés** switch is back at the top of your courses, and edit mode has BetterMoodle's look: adding, moving, hiding, copying and deleting, the dialogs, and **Tömeges műveletek** for changing several activities at once.
+- **Blocks.** **Blokkok**, beside the bell, opens Moodle's panel on the right, where you can also add blocks.
+- **Grading.** Assignments that you grade have a **Javítás** button in place of **Beadás**, with numbers beside it: "20 / 22 beadva, 5 javításra vár". It opens the list of the works.
+- **Feladatok** starts with what waits for your grades, the earliest deadline first. The first five are on the dashboard as well (in the textbook look, on Moodle 5.1 or newer).
+- **Szerepváltás**, at the bottom of the menu, shows a course as a student sees it. **Vissza a szerepembe** brings you back.
+- The table of works, the gradebook, the full-screen grading page, the quiz editor and the quiz results are readable in every theme. The top of the big tables stays in view while you scroll, and in the gradebook the names do too.
+- Plugins such as the reminders only count the assignments that you hand in yourself, not those that you grade.
+
+### Fixed
+
+- The **Tovább** menu of a course was open all the time.
+- An empty strip stayed on the right side of the page for those who had left Moodle's blocks open.
+
 ## 1.4.0
 
 ### What's new

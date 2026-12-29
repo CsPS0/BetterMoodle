@@ -77,6 +77,7 @@ The project has no build step and no runtime dependencies: `extension/` is exact
    - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
    - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+   - Every page that the user may edit or grade → `showTeacherTools()` ([Teachers](#teachers))
 5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
 6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
 
@@ -97,6 +98,15 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+
+## Teachers
+
+- Nobody is "a teacher": the same person can teach one course and learn in another. So it is decided for each page and each assignment, by what Moodle itself puts on the page, never by a role's name.
+- `body[data-mp-teacher]` stands on the pages where Moodle has its edit switch, the course's or activity's settings, or a page for grading. The styles of edit mode, blocks, grading tables and the gradebook are in the section "Teachers" of `content.css` and all ask for it, so a student's page cannot change with them.
+- Moodle's edit switch and the button of its blocks are in the bar that BetterMoodle hides. The buttons beside the bell press the hidden ones: **Szerkesztés** submits Moodle's own form, **Blokkok** opens Moodle's own drawer (`body[data-mp-blocks]`).
+- An assignment that the user grades has `grading: { submitted, total, waiting, url }` in `tasks.js`; a student's has no such field. Moodle 5.1 and newer send the numbers with the overview of a course. On older ones they are read from the course's list of assignments, where `total` is 0, because Moodle does not say how many could hand it in.
+- On a course's page **Javítás** is there when the assignment's own page links to the grading page. Links in the description do not count, those are the teacher's text. The numbers come from one request for the whole course, sent only then.
+- Plugins do not get the assignments that the user grades (`bm.tasks()`), as they are about one's own work.
 
 ## Languages
 

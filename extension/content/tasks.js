@@ -46,6 +46,20 @@ globalThis.BetterMoodleTasks = (() => {
   }
 
   /**
+   * An assignment that the user grades. In place of a state of their own Moodle says how many handed it in and how many of
+   * those have no grade yet; where groups hand in together, it counts groups. Somebody can teach one course and learn in
+   * another, so this is decided for each assignment.
+   * `sentence` is Moodle's "20, összesen 22" or "20 of 22": the only place where all of them are counted. `total` is 0 when it does not say.
+   */
+  function taught(course, id, name, url, due, dueText, submitted, sentence, waiting) {
+    const numbers = (plain(sentence).match(/\d+/g) || []).map(Number);
+    const at = numbers.indexOf(submitted);
+    if (at >= 0) numbers.splice(at, 1);
+    const total = at >= 0 && numbers.length === 1 && numbers[0] >= submitted ? numbers[0] : 0;
+    return { ...task(course, id, name, url, due, dueText, '', '', new Map()), grading: { submitted, total, waiting, url: `${url}&action=grading` } };
+  }
+
+  /**
    * Moodle 5.1 and later: the answer of core_courseformat_get_overview_information.
    * @param {(html: string) => string} text turns Moodle's formatted text into plain text
    */
@@ -56,10 +70,18 @@ globalThis.BetterMoodleTasks = (() => {
         try { content = JSON.parse(item.contentjson) || {}; } catch (_) {}
         return [item.key, { item, content }];
       }));
+      const due = Number(items.get('duedate')?.content.timestamp) || 0;
+      // Only whoever may grade the assignment gets this number.
+      const works = items.get('submissions')?.content;
+      if (works?.value != null) {
+        const waiting = Number(items.get('actions')?.item.alertcount) || 0;
+        const found = taught(course, a.cmid, text(a.name), a.url, due, '', Number(works.value) || 0, text(works.content), waiting);
+        return items.get('name')?.content.hidden ? { ...found, hidden: true } : found;
+      }
       // A grade column has no key of its own, only its name in the course's language.
       const grade = [...items.values()].find(({ item, content }) => item.key === item.name && content.value != null)?.content;
       return task(
-        course, a.cmid, text(a.name), a.url, Number(items.get('duedate')?.content.timestamp) || 0, '',
+        course, a.cmid, text(a.name), a.url, due, '',
         text(items.get('submissionstatus')?.content.content), text(grade?.content), names
       );
     });
@@ -79,10 +101,17 @@ globalThis.BetterMoodleTasks = (() => {
       const marked = [...row.querySelectorAll('[data-mdl-overview-item]')];
       if (marked.length) {
         const cell = (key) => marked.find((c) => c.getAttribute('data-mdl-overview-item') === key);
+        const due = Number(cell('duedate')?.getAttribute('data-mdl-overview-value')) || 0;
+        const works = cell('submissions');
+        if (works) {
+          const waiting = Number(cell('actions')?.getAttribute('data-mdl-overview-alertcount')) || 0;
+          found.push(taught(course, id, link.textContent, link.href, due, '', Number(works.getAttribute('data-mdl-overview-value')) || 0, works.textContent, waiting));
+          continue;
+        }
         const known = ['name', 'duedate', 'completion', 'submissionstatus', 'submissions', 'actions'];
         const grade = marked.find((c) => !known.includes(c.getAttribute('data-mdl-overview-item')) && c.getAttribute('data-mdl-overview-value'));
         found.push(task(
-          course, id, link.textContent, link.href, Number(cell('duedate')?.getAttribute('data-mdl-overview-value')) || 0, '',
+          course, id, link.textContent, link.href, due, '',
           cell('submissionstatus')?.textContent, grade?.textContent, names
         ));
         continue;
@@ -90,6 +119,12 @@ globalThis.BetterMoodleTasks = (() => {
       const cells = [...row.children];
       const at = cells.findIndex((c) => c.contains(link));
       const [due, state, grade] = [1, 2, 3].map((n) => cells[at + n]?.textContent);
+      // A teacher finds the number of works in the place of the state, and a link to the ones without a grade.
+      const toGrade = cells[at + 3]?.querySelector('a[href*="action=grading"]');
+      if (toGrade) {
+        found.push(taught(course, id, link.textContent, link.href, readDate(due, lang), due, Number(plain(state)) || 0, state, Number(/\d+/.exec(toGrade.textContent)?.[0]) || 0));
+        continue;
+      }
       found.push(task(course, id, link.textContent, link.href, readDate(due, lang), due, state, grade, names));
     }
     return found;
@@ -126,10 +161,11 @@ globalThis.BetterMoodleTasks = (() => {
   }
 
   const PARTS = [
-    ['late', 'Lejárt, még nincs kész'], ['coming', 'Közelgő'], ['undated', 'Határidő nélkül'], ['past', 'Kész és korábbi']
+    ['grading', 'Javításra vár'], ['late', 'Lejárt, még nincs kész'], ['coming', 'Közelgő'], ['undated', 'Határidő nélkül'], ['past', 'Kész és korábbi']
   ];
 
   function partOf(t, now) {
+    if (t.grading?.waiting) return 'grading';
     if (t.state === 'submitted' || t.state === 'graded') return 'past';
     if (!t.due) return 'undated';
     if (t.due >= now) return 'coming';
@@ -137,12 +173,20 @@ globalThis.BetterMoodleTasks = (() => {
     return t.state === 'unknown' ? 'past' : 'late';
   }
 
+  /** Whether the user has something to do with it: hand it in, or grade it. A teacher waits for the rest. */
+  const isOpen = (t, now) => (t.grading ? t.grading.waiting > 0 : partOf(t, now) !== 'past');
+
+  /** "20 / 22 beadva" */
+  const handedIn = ({ submitted, total }) => (total ? tr('{1} / {2} beadva', submitted, total) : tr('{1} beadva', submitted));
+  /** "5 javításra vár", or nothing */
+  const toGrade = ({ waiting }) => (waiting ? tr('{1} javításra vár', waiting) : '');
+
   /** What still needs doing comes first, soonest first; what is over follows, newest first. */
   function parts(tasks, now) {
     return PARTS.map(([key, title]) => ({
       key, title: tr(title),
       tasks: tasks.filter((t) => partOf(t, now) === key).sort((a, b) => (
-        (key === 'past' ? b.due - a.due : a.due - b.due)
+        (key === 'past' ? b.due - a.due : (a.due || Infinity) - (b.due || Infinity))
         || BetterMoodleI18n.compare(a.courseName, b.courseName) || BetterMoodleI18n.compare(a.name, b.name)
       ))
     })).filter((p) => p.tasks.length > 0);
@@ -221,5 +265,5 @@ globalThis.BetterMoodleTasks = (() => {
     return row;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, parts, dayOf, timeLeft, dueSide, cover, deadlineRow };
+  return { STATE_STRINGS, stateNames, fromOverview, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
 })();

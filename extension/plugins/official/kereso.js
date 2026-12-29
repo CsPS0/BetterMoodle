@@ -24,7 +24,7 @@ BetterMoodlePlugins.define('kereso', (bm) => {
     for (const c of await page.courses()) add('Kurzusok', c.name, { url: c.url, words: c.title, lead: () => page.courseCover(c.id) });
     for (const t of page.openTasks()) {
       const done = t.state === 'submitted' || t.state === 'graded';
-      add('Feladatok', t.name, { url: t.url, note: [t.courseName, t.due && !done ? BetterMoodleTasks.dayOf(t.due, Date.now() / 1000) : done ? tr('leadva') : ''].filter(Boolean).join(', '), lead: () => page.courseCover(t.courseId), low: done });
+      add('Feladatok', t.name, { url: t.url, note: [t.courseName, t.grading?.waiting ? BetterMoodleTasks.toGrade(t.grading) : t.due && !done ? BetterMoodleTasks.dayOf(t.due, Date.now() / 1000) : done ? tr('leadva') : ''].filter(Boolean).join(', '), lead: () => page.courseCover(t.courseId), low: done });
     }
     for (const c of page.host().commands()) add('Kiegészítők', c.title, { run: c.run, words: `${c.words} ${c.plugin.name}`, note: c.plugin.name, lead: () => BetterMoodlePluginView.coverOf(c.plugin.art, c.colour) });
     add('Ugrás', tr('Irányítópult'), { run: () => page.goTo('/my/'), lead: line('home'), words: tr('kezdőlap főoldal') });

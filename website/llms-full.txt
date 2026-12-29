@@ -12,6 +12,7 @@
 - **Any Moodle site**: The extension detects any Moodle site automatically via runtime tokens (`M.cfg`, login forms, standard Moodle assets) and stays inactive everywhere else.
 - **Videos and downloads**: Shows `mod/supervideo` and HTML5 videos in a wide cinema view and downloads videos, PDFs and other files. Google Drive videos you can watch can be saved with sound even when downloading is turned off.
 - **Settings (`Testreszabás`)**: A window over the page with 18 themes and an editor for your own, four sets of pictures, 11 drawing styles and 10 colour sets for the course covers, patterns and pictures behind the page, animations, 15 icons, a different cover or name for each course, shortcuts, and a switch for every part of the page. Search finds any of them.
+- **For teachers**: Moodle's edit mode and blocks in BetterMoodle's look, a grading button with the number of works that wait, and everything to grade in one list. It goes by course, so it also fits those who teach in one and learn in another.
 - **Shorter names (`Nevek`)**: Give courses, teachers and any other long text a short name that only you see, everywhere in the extension, the web app and the Android app. The original stays in Moodle, in file names and in the search.
 - **Plugins (`Kiegészítők`)**: 14 come with the extension: quick search, own to-dos, weekly timetable, focus timer, notes, flash cards, grade average, reminders, saving every file of a course and more. Anyone can write another as one JavaScript file; it runs in a sandbox and sees only what it asked for ([docs/plugins.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/plugins.md)).
 - **Sharing**: Your theme, cover pack or whole look becomes a code. The extension, the web app and the Android app read the same codes ([docs/themes.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/themes.md)).
@@ -223,7 +224,7 @@ bm.data.count = (bm.data.count || 0) + 1;
 | Call | What it does |
 | :--- | :--- |
 | `await bm.courses()` | `[{ id, name, title, url, colour }]` in the user's order. `name` is what the user calls it |
-| `await bm.tasks()` | `[{ id, name, courseId, course, url, due, done, state, grade }]`, every assignment of every course. `due` is in milliseconds, 0 when there is none. It is an error when Moodle does not answer, so catch it, and keep what you had |
+| `await bm.tasks()` | `[{ id, name, courseId, course, url, due, done, state, grade }]`, every assignment of every course, without those that the user grades as a teacher. `due` is in milliseconds, 0 when there is none. It is an error when Moodle does not answer, so catch it, and keep what you had |
 | `await bm.calendar(from, to)` | `[{ name, courseId, course, url, at }]` between two moments, 200 days at most |
 | `await bm.page()` | `{ kind, type, courseId, course, title, url, text }` of the open page. `kind`: `dashboard`, `tasks`, `course`, `activity`, `other`; `type`: `assign`, `quiz`, `resource`, … |
 | `await bm.remind([{ id, title, text, at, until, url }])` | Notifications at given moments, also when no Moodle page is open. After a sleep of the computer they come late, but not after `until`. A new list replaces the old one. Answers `{ allowed }`: the user has to allow notifications once |
@@ -426,6 +427,7 @@ The project has no build step and no runtime dependencies: `extension/` is exact
    - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
    - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+   - Every page that the user may edit or grade → `showTeacherTools()` ([Teachers](#teachers))
 5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
 6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
 
@@ -446,6 +448,15 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - A theme defines tokens (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--accent`, ...) on `<html>`. Moodle 5 / Bootstrap 5 components are themed by mapping `--bs-*` variables to those tokens, not by overriding each component.
 - Injected floating UI (settings window, plugin cards, toasts, modals, the "Testreszabás" trigger) lives in closed Shadow DOM roots (a page must not press the buttons in them or read what the user writes there) with `:host { all: initial; }`. Their palette is written onto the host element, so they never depend on inherited page variables.
 - UI scale uses a single `zoom` root (`#topofscroll`); sidebar, top bar, cinema header and login card scale on their own.
+
+## Teachers
+
+- Nobody is "a teacher": the same person can teach one course and learn in another. So it is decided for each page and each assignment, by what Moodle itself puts on the page, never by a role's name.
+- `body[data-mp-teacher]` stands on the pages where Moodle has its edit switch, the course's or activity's settings, or a page for grading. The styles of edit mode, blocks, grading tables and the gradebook are in the section "Teachers" of `content.css` and all ask for it, so a student's page cannot change with them.
+- Moodle's edit switch and the button of its blocks are in the bar that BetterMoodle hides. The buttons beside the bell press the hidden ones: **Szerkesztés** submits Moodle's own form, **Blokkok** opens Moodle's own drawer (`body[data-mp-blocks]`).
+- An assignment that the user grades has `grading: { submitted, total, waiting, url }` in `tasks.js`; a student's has no such field. Moodle 5.1 and newer send the numbers with the overview of a course. On older ones they are read from the course's list of assignments, where `total` is 0, because Moodle does not say how many could hand it in.
+- On a course's page **Javítás** is there when the assignment's own page links to the grading page. Links in the description do not count, those are the teacher's text. The numbers come from one request for the whole course, sent only then.
+- Plugins do not get the assignments that the user grades (`bm.tasks()`), as they are about one's own work.
 
 ## Languages
 

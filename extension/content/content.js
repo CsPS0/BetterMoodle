@@ -584,6 +584,20 @@
         button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         button[hidden] { display: none; }
         #mp-top-bell { min-width: 38px; padding: 0 10px; }
+        #mp-top-blocks { width: 38px; padding: 0; }
+        #mp-top-blocks[aria-expanded="true"] { background: var(--bg-hover); }
+        #mp-top-edit { padding: 0 12px; }
+        #mp-top-edit i { width: 30px; height: 18px; box-sizing: border-box; padding: 2px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-hover); transition: background-color 120ms ease-out; }
+        #mp-top-edit i::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-secondary); transition: transform 120ms ease-out; }
+        #mp-top-edit[aria-checked="true"] i { background: var(--mp-accent-fill); border-color: transparent; }
+        #mp-top-edit[aria-checked="true"] i::before { background: var(--accent-fg); transform: translateX(12px); }
+        #mp-top-edit svg { display: none; }
+        #mp-top-edit:disabled { opacity: 0.6; cursor: progress; }
+        /* Moodle's tabs need the room beside a teacher's buttons. */
+        :host([data-teacher]:not([data-slot="fixed"])) #mp-top-cust-btn { width: 38px; padding: 0; }
+        :host([data-teacher]:not([data-slot="fixed"])) #mp-top-cust-btn span { display: none; }
+        /* Where Moodle's own header is on the page, its own switch is too. */
+        :host([data-slot="fixed"]) :is(#mp-top-edit, #mp-top-blocks) { display: none; }
         #mp-top-bell b { min-width: 21px; box-sizing: border-box; padding: 4px 6px; margin-right: -3px; border-radius: 11px; background: var(--mp-accent-fill); color: var(--accent-fg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
         #mp-top-bell b:empty { display: none; }
         /* The top bar is short of room on a phone. */
@@ -598,13 +612,20 @@
         :host([data-original]) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
         :host([data-original]) button { gap: 6px; height: 32px; padding: 0 12px; font-size: 13px; }
         :host([data-original]) #mp-top-bell { min-width: 32px; padding: 0 8px; }
+        :host([data-original]) #mp-top-blocks, :host([data-original][data-teacher]:not([data-slot="fixed"])) #mp-top-cust-btn { width: 32px; padding: 0; }
         :host([data-original]) #mp-top-bell b { padding: 3px 5px; min-width: 18px; font-size: 11px; }
         /* On a phone the number sits on the corner of the bell. */
         @media (max-width: 560px) {
           #mp-top-bell { width: 38px; padding: 0; }
           #mp-top-bell b, :host([data-original]) #mp-top-bell b { position: absolute; top: -6px; right: -5px; min-width: 18px; margin: 0; padding: 3px 5px; font-size: 12px; }
+          #mp-top-edit, :host([data-original]) #mp-top-edit { width: 38px; padding: 0; }
+          #mp-top-edit :is(i, span) { display: none; }
+          #mp-top-edit svg { display: block; }
+          #mp-top-edit[aria-checked="true"] { background: var(--mp-accent-fill); border-color: transparent; color: var(--accent-fg); }
         }
       </style>
+      <button type="button" id="mp-top-edit" role="switch" title="${tr('Szerkesztés')}" aria-label="${tr('Szerkesztés')}" hidden>${svgIcon('pencil', 16)}<span>${tr('Szerkesztés')}</span><i aria-hidden="true"></i></button>
+      <button type="button" id="mp-top-blocks" title="${tr('Blokkok')}" aria-label="${tr('Blokkok')}" aria-expanded="false" hidden>${svgIcon('panel-right', 16)}</button>
       <button type="button" id="mp-top-bell" aria-haspopup="dialog" hidden>${svgIcon('bell', 16)}<b></b></button>
       <button type="button" id="mp-top-cust-btn" aria-label="${tr('Testreszabás')}" aria-haspopup="dialog">
         ${svgIcon('sliders', 13)}
@@ -613,10 +634,58 @@
     `;
     root.getElementById('mp-top-cust-btn').addEventListener('click', () => toggleSettings());
     root.getElementById('mp-top-bell').addEventListener('click', (e) => openNotices(e.currentTarget));
+    root.getElementById('mp-top-edit').addEventListener('click', switchEditing);
+    root.getElementById('mp-top-blocks').addEventListener('click', () => blocksToggle()?.click());
     applyShadowHostScheme(triggerHost);
     showShortcutHints();
     showNoticeCount();
     return triggerHost;
+  }
+
+  // --------------------------------------------------------------------------
+  // 2b. What a teacher needs of the header that BetterMoodle hides
+  // --------------------------------------------------------------------------
+  /**
+   * Moodle's "Edit mode" switch. It stands on everybody's own dashboard and profile too, students' included; there
+   * BetterMoodle has nothing to edit.
+   */
+  const editSwitch = () => (document.body.matches('.path-my, #page-user-profile, .path-mod-supervideo') ? null : document.querySelector('form.editmode-switch-form input[name="setmode"]'));
+  const blocksToggle = () => document.querySelector('.drawer-toggles [data-target="theme_boost-drawers-blocks"]');
+  /** The settings of the course or the activity in Moodle's tabs: some pages have no switch, such as the list of participants. */
+  const SETTINGS_TAB = '.secondary-navigation :is(a[href*="/course/edit.php?"], a[href*="/course/modedit.php?"])';
+  /** Pages that only those see who grade, also without the right to edit. */
+  const GRADERS_PAGES = '#page-mod-assign-grading, #page-mod-assign-grader, #page-mod-quiz-report, .path-grade-report-grader, .path-grade-report-singleview, .path-grade-report-summary';
+
+  function switchEditing(e) {
+    const box = editSwitch();
+    if (!box) return;
+    e.currentTarget.disabled = true; // Moodle loads the page again
+    box.checked = !box.checked;
+    box.form.submit();
+  }
+
+  /** The switch and the blocks beside the bell, for whoever may edit the page. */
+  function showTeacherTools() {
+    const box = editSwitch();
+    const teaches = Boolean(box || document.querySelector(SETTINGS_TAB)) || document.body.matches(GRADERS_PAGES);
+    document.body.toggleAttribute('data-mp-teacher', teaches);
+    const host = ensureTriggerHost();
+    const edit = triggerRoot.getElementById('mp-top-edit');
+    edit.hidden = !box;
+    edit.disabled = false;
+    edit.setAttribute('aria-checked', String(Boolean(box?.checked)));
+    const blocks = triggerRoot.getElementById('mp-top-blocks');
+    const drawer = document.getElementById('theme_boost-drawers-blocks');
+    blocks.hidden = !teaches || !drawer || !blocksToggle();
+    document.body.toggleAttribute('data-mp-blocks', !blocks.hidden);
+    host.toggleAttribute('data-teacher', !edit.hidden || !blocks.hidden);
+    if (blocks.hidden) return;
+    // The button is another one after BetterMoodle was turned off and on again.
+    const show = () => triggerRoot?.getElementById('mp-top-blocks')?.setAttribute('aria-expanded', String(drawer.classList.contains('show')));
+    show();
+    if (drawer.dataset.mpWatched) return;
+    drawer.dataset.mpWatched = 'true';
+    new MutationObserver(show).observe(drawer, { attributes: true, attributeFilter: ['class'] });
   }
 
   function isRenderedElement(el) {
@@ -654,6 +723,8 @@
     }
 
     if (!bar) return;
+    // Moodle's page for grading one work fills the window, with its own buttons where these would stand.
+    bar.hidden = document.body.id === 'page-mod-assign-grader';
     if (host.parentNode !== bar) bar.appendChild(host);
     host.removeAttribute('data-in-bar');
     host.removeAttribute('data-in-cinema');
@@ -986,6 +1057,7 @@
         bottom: 16px;
         left: 16px;
       }
+      #mp-top-right-bar[hidden] { display: none; }
 
       /* Lightbox & Modals inside Shadow DOM */
       .mp-modal-overlay {
@@ -1179,6 +1251,7 @@
         </div>
         <div class="mp-sidebar-courses" id="mp-sidebar-courses"></div>
         <div class="mp-sidebar-footer">
+          ${switchRoleHtml()}
           <button type="button" class="mp-nav-link" id="mp-sb-logout-btn" title="${tr('Kijelentkezés a Moodle fiókból')}">${svgIcon('log-out', 16)}<span>${tr('Kijelentkezés')}</span></button>
         </div>
       `;
@@ -1197,6 +1270,14 @@
 
     renderBrand();
     renderSidebarCourses();
+  }
+
+  /** A teacher can look at the course as a student sees it, and go back. The link is in Moodle's own menu, which is hidden, and only on pages of a course. */
+  function switchRoleHtml() {
+    const link = document.querySelector('.usermenu a[href*="/course/switchrole.php?"]');
+    if (!link) return '';
+    const back = new URL(link.href).searchParams.get('switchrole') === '0';
+    return `<a href="${escapeAttr(link.href)}" class="mp-nav-link" id="mp-sb-role">${svgIcon('users', 16)}<span>${back ? tr('Vissza a szerepembe') : tr('Szerepváltás')}</span></a>`;
   }
 
   // On small screens, and when the menu is a top bar, the menu opens over the page.
@@ -1298,7 +1379,7 @@
   /** How many tasks of a course are still to be done. Only right after they were read: an old number would be wrong. */
   function openTasksOf(courseId) {
     const now = Math.floor(Date.now() / 1000);
-    return tasks.fresh ? tasks.all.filter((t) => t.courseId === String(courseId) && BetterMoodleTasks.partOf(t, now) !== 'past').length : 0;
+    return tasks.fresh ? tasks.all.filter((t) => t.courseId === String(courseId) && BetterMoodleTasks.isOpen(t, now)).length : 0;
   }
 
   function renderSidebarCourses() {
@@ -1897,6 +1978,7 @@
         </div>
 
         <aside id="mp-deadlines-panel" aria-label="${tr('Határidők')}"${state.dashDeadlines ? '' : ' hidden'}>
+          <section id="mp-dash-grading" hidden></section>
           <div class="mp-deadlines-hdr">
             <h2>${tr('Határidők')}</h2>
           </div>
@@ -1914,6 +1996,7 @@
 
     keepPluginsOn(hub);
     placeDeadlines();
+    showGrading();
     hub.querySelector('#mp-newer-get')?.addEventListener('click', () => openSettings('nevjegy'));
     hub.querySelector('#mp-newer-leave')?.addEventListener('click', () => {
       saveState({ updateLeft: state.updateFound });
@@ -1967,6 +2050,20 @@
 
     renderCalendarViewport();
     syncTopRightTriggerPosition();
+  }
+
+  /** What waits for the user's grades, above the deadlines. Only where the numbers are there at once, as with those on the books; "Eredeti" has them in Feladatok. */
+  function showGrading() {
+    const spot = document.getElementById('mp-dash-grading');
+    if (!spot) return;
+    const now = Math.floor(Date.now() / 1000);
+    const waiting = (tasks.fresh && !isOriginalLook() && BetterMoodleTasks.parts(tasks.all, now).find((part) => part.key === 'grading')?.tasks) || [];
+    spot.hidden = waiting.length === 0;
+    spot.innerHTML = waiting.length === 0 ? '' : `
+      <h2>${tr('Javításra vár')}</h2>
+      <div class="mp-tasks-rows">${waiting.slice(0, 5).map((t) => renderTaskRowHtml(t, 'grading', now, t.grading.url)).join('')}</div>
+      ${waiting.length > 5 ? `<p>${tr('és még {1} feladat', waiting.length - 5)}</p>` : ''}
+    `;
   }
 
   /** In one column the deadlines come first: right after the shelf, before the plugins and the calendar. */
@@ -2331,7 +2428,7 @@
     const now = Math.floor(Date.now() / 1000);
     const all = tasks.all || [];
     const isPast = (t) => BetterMoodleTasks.partOf(t, now) === 'past';
-    const filters = [['all', tr('Mind'), all], ['open', tr('Teendő'), all.filter((t) => !isPast(t))], ['past', tr('Korábbi'), all.filter(isPast)]];
+    const filters = [['all', tr('Mind'), all], ['open', tr('Teendő'), all.filter((t) => BetterMoodleTasks.isOpen(t, now))], ['past', tr('Korábbi'), all.filter(isPast)]];
     const query = document.getElementById('mp-tasks-search').value.trim().toLowerCase();
     const shown = filters.find(([key]) => key === tasks.filter)[2]
       .filter((t) => `${t.name}\n${BetterMoodleNames.say(t.name)}\n${t.courseName}\n${courseName(t.courseId, '')}`.toLowerCase().includes(query));
@@ -2370,7 +2467,7 @@
   }
 
   /**
-   * The preview starts with the task that is due next. Moodle counts that as a view, so it is one task, once,
+   * The preview starts with the task that is due next, or with what waits longest for a grade. Moodle counts that as a view, so it is one task, once,
    * from the finished list, and only where the preview is on the screen.
    */
   function openNextTask(now) {
@@ -2378,7 +2475,7 @@
     if (tasks.filter === 'past' || document.getElementById('mp-tasks-search').value.trim()) return;
     if (!document.getElementById('mp-task-preview').offsetWidth) return;
     const open = BetterMoodleTasks.parts(tasks.all || [], now).filter((part) => part.key !== 'past');
-    const next = (open.find((part) => part.key === 'coming') || open[0])?.tasks[0];
+    const next = (open.find((part) => part.key === 'grading') || open.find((part) => part.key === 'coming') || open[0])?.tasks[0];
     if (!next) return;
     tasks.opened = true;
     tasks.selected = next.id;
@@ -2405,15 +2502,22 @@
         ? BetterMoodleI18n.date(t.due * 1000, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })
         : (t.dueText || tr('Nincs határidő'));
       const left = t.due > now && !['submitted', 'graded'].includes(t.state) ? `, ${BetterMoodleI18n.lower(BetterMoodleTasks.timeLeft(t.due - now))}` : '';
-      const body = `<div id="mp-preview-body">${renderTaskPageHtml(tasks.pages.get(t.id))}</div>`;
+      const body = `<div id="mp-preview-body">${renderTaskPageHtml(tasks.pages.get(t.id), t)}</div>`;
+      const course = `${courseName(t.courseId, t.courseName)}${t.hidden ? `, ${tr('rejtett')}` : ''}`;
+      const open = (more) => `<a href="${escapeAttr(t.url)}" class="mp-btn${more}">${isOriginalLook() ? svgIcon('arrow-right', 13) : ''}<span>${tr('Feladat megnyitása')}</span></a>`;
+      const buttons = !t.grading ? open(' mp-btn-primary') : `
+          <div class="mp-preview-buttons">
+            <a href="${escapeAttr(t.grading.url)}" class="mp-btn mp-btn-primary">${isOriginalLook() ? svgIcon('check', 13) : ''}<span>${tr('Javítás')}</span></a>
+            ${open('')}
+          </div>`;
       html = isOriginalLook() ? `
         <div class="mp-preview-head">
           ${courseMark(t.courseId)}
           <div class="mp-task-main">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</span>
+            <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(course)}</span>
           </div>
-          <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary">${svgIcon('arrow-right', 13)}<span>${tr('Feladat megnyitása')}</span></a>
+          ${buttons}
         </div>
         <p class="mp-preview-due tabular"><span>${escapeHtml(due)}</span><span class="mp-task-state" data-tone="${tone}">${escapeHtml(left && t.state === 'todo' ? BetterMoodleTasks.timeLeft(t.due - now) : (t.state === 'todo' ? tr('Nincs beadva') : state))}</span></p>
         ${body}
@@ -2422,10 +2526,10 @@
           ${courseCover(t.courseId, t.courseName)}
           <div class="mp-preview-in">
             <h2 class="mp-preview-title">${escapeHtml(t.name)}</h2>
-            <p class="mp-preview-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</p>
+            <p class="mp-preview-course" title="${escapeAttr(t.courseName)}">${escapeHtml(course)}</p>
             <p class="mp-preview-when">${escapeHtml(due + left)}</p>
             <p class="mp-preview-when"><span class="mp-task-state" data-tone="${tone}">${escapeHtml(state || tr('Még nincs beadva'))}</span></p>
-            <a href="${escapeAttr(t.url)}" class="mp-btn mp-btn-primary"><span>${tr('Feladat megnyitása')}</span></a>
+            ${buttons}
           </div>
         </div>
         ${body}
@@ -2510,7 +2614,7 @@
     return root.textContent.trim() || root.querySelector('img, video, audio, iframe') ? root.innerHTML.trim() : '';
   }
 
-  function renderTaskPageHtml(page) {
+  function renderTaskPageHtml(page, t) {
     if (!page || page.loading) return `<p class="mp-preview-hint" role="status">${tr('A feladat betöltése...')}</p>`;
     if (page.failed) return `<p class="mp-preview-hint" role="status">${tr('Ezt most nem sikerült betölteni. Nyisd meg a feladatot, vagy próbáld újra a Frissítés gombbal.')}</p>`;
     const filesHtml = (files) => files.length ? `<div class="mp-preview-files">${files.map((f) => `
@@ -2522,7 +2626,7 @@
     ` : '';
     return `
       <h3 class="mp-preview-label">${tr('Leírás')}</h3>
-      ${page.intro ? `<div class="mp-preview-text no-overflow">${page.intro}</div>` : (page.files.length ? '' : `<p class="mp-preview-hint">${tr('A tanárod nem írt leírást.')}</p>`)}
+      ${page.intro ? `<div class="mp-preview-text no-overflow">${page.intro}</div>` : (page.files.length ? '' : `<p class="mp-preview-hint">${t.grading ? tr('Ennek a feladatnak nincs leírása.') : tr('A tanárod nem írt leírást.')}</p>`)}
       ${filesHtml(page.files)}
       ${rowsHtml(tr('Beadásom'), page.status)}
       ${rowsHtml(tr('Értékelés'), page.feedback)}
@@ -2530,6 +2634,7 @@
   }
 
   function describeTask(t, part) {
+    if (t.grading) return { state: [BetterMoodleTasks.handedIn(t.grading), BetterMoodleTasks.toGrade(t.grading)].filter(Boolean).join(', '), tone: t.grading.waiting ? 'soon' : '' };
     if (t.state === 'graded') return { state: tr('Értékelve: {1}', t.grade), tone: 'done' };
     if (t.state === 'submitted') return { state: tr('Beadva'), tone: 'done' };
     if (t.state === 'draft') return { state: tr('Piszkozat'), tone: 'soon' };
@@ -2538,8 +2643,10 @@
     return { state: t.stateText, tone: '' };
   }
 
-  function renderTaskRowHtml(t, part, now) {
+  function renderTaskRowHtml(t, part, now, url = t.url) {
     const { state, tone } = describeTask(t, part);
+    // Hungarian writes months small in the middle of a line, the other languages do not.
+    const inLine = (day) => (t.due && BetterMoodleI18n.language === 'hu' ? BetterMoodleI18n.lower(day) : day);
     let side;
     if (isOriginalLook()) {
       const coming = part === 'coming';
@@ -2550,21 +2657,25 @@
         state: open ? (coming ? BetterMoodleTasks.timeLeft(t.due - now) : tr('Nincs beadva')) : state,
         tone: open && coming && t.due - now < 86400 ? 'soon' : tone
       };
+    } else if (part === 'grading') {
+      const day = t.due ? BetterMoodleTasks.dayOf(t.due, now) : '';
+      // "Tegnap" and the like are small in the middle of a line in every language, a month is not.
+      const small = [BetterMoodleTasks.handedIn(t.grading), /\d/.test(day) ? inLine(day) : day.toLowerCase()];
+      side = { main: BetterMoodleTasks.toGrade(t.grading), small: small.filter(Boolean).join(', '), tone: '' };
     } else if (part === 'late' || part === 'coming') {
       side = BetterMoodleTasks.dueSide(t.due, now);
+      if (t.grading) side.tone = ''; // the hurry is the students'
       // That it is not handed in yet goes without saying here; anything else does not.
       if (t.state !== 'todo' && state) side.small += `, ${BetterMoodleI18n.lower(state)}`;
     } else {
-      // Hungarian writes months small in the middle of a line, the other languages do not.
-      const day = t.due ? BetterMoodleTasks.dayOf(t.due, now) : t.dueText;
-      side = { main: state, small: t.due && BetterMoodleI18n.language === 'hu' ? BetterMoodleI18n.lower(day) : day, tone: tone === 'done' ? '' : tone };
+      side = { main: state, small: inLine(t.due ? BetterMoodleTasks.dayOf(t.due, now) : t.dueText), tone: tone === 'done' ? '' : tone };
     }
     return `
-      <a href="${escapeAttr(t.url)}" class="mp-task-row" data-task-id="${escapeAttr(t.id)}" title="${escapeAttr(t.name)}">
+      <a href="${escapeAttr(url)}" class="mp-task-row" data-task-id="${escapeAttr(t.id)}" title="${escapeAttr(t.name)}">
         ${courseMark(t.courseId, t.courseName)}
         <span class="mp-task-main">
           <span class="mp-task-name">${escapeHtml(t.name)}</span>
-          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}</span>
+          <span class="mp-task-course" title="${escapeAttr(t.courseName)}">${escapeHtml(courseName(t.courseId, t.courseName))}${t.hidden ? `, ${tr('rejtett')}` : ''}</span>
         </span>
         <span class="mp-task-side">
           ${side.when ? `<span class="mp-task-when">${escapeHtml(side.when)}</span>` : ''}
@@ -2610,6 +2721,7 @@
     sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at: tasks.at, all: tasks.all, failed: [] }));
     renderSidebarCourses();
     markShelf();
+    showGrading();
     pluginEvent('tasks');
   }
 
@@ -2636,6 +2748,7 @@
     renderTasksList();
     renderSidebarCourses();
     markShelf();
+    showGrading();
     if (tasks.lost !== tasks.at && !tasks.failed.includes(tr('a feladatok listája'))) pluginEvent('tasks');
   }
 
@@ -2721,6 +2834,7 @@
             </div>
           </div>
           <div class="mp-course-hero-tools" style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${document.querySelector('#page-header .bulkEnable') ? `<button type="button" class="mp-btn" id="mp-course-bulk">${svgIcon('check', 13)}<span>${tr('Tömeges műveletek')}</span></button>` : ''}
             <button type="button" class="mp-btn" id="mp-course-expand-all">${svgIcon('chevron-down', 13)}<span>${tr('Összes kinyitása')}</span></button>
             <button type="button" class="mp-btn" id="mp-course-collapse-all">${svgIcon('chevron-up', 13)}<span>${tr('Összes becsukása')}</span></button>
           </div>
@@ -2743,6 +2857,8 @@
       hero.querySelector('.mp-cover').dataset.name = courseTitle;
       regionMain.insertBefore(hero, regionMain.firstChild);
       hero.querySelector('.mp-rename').addEventListener('click', renameCourseHere);
+      // Moodle's own button is in the header that this one stands in for.
+      hero.querySelector('#mp-course-bulk')?.addEventListener('click', () => document.querySelector('#page-header .bulkEnable')?.click());
 
       hero.querySelector('#mp-course-expand-all').addEventListener('click', () => {
         document.querySelectorAll('li.section a[data-for="sectiontoggler"][aria-expanded="false"], li.section button[aria-expanded="false"], .course-section-header a[aria-expanded="false"]').forEach((el) => el.click());
@@ -2994,6 +3110,18 @@
     await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
   }
 
+  let gradingHere = null;
+  /** What waits for a grade in this course, by the number of the assignment. Asked once, when the first assignment turns out to be the user's to grade. */
+  function gradingOfCourse() {
+    gradingHere ??= fetchTasks([{ id: getCurrentCourseId(), title: '' }], true)
+      .then((got) => new Map((got?.found || []).filter((t) => t.grading).map((t) => [t.id, t.grading])))
+      .catch(() => new Map());
+    return gradingHere;
+  }
+
+  /** Whether the user grades this assignment: then its page leads to the works. What a teacher links to in the description does not count. */
+  const isGraded = (doc) => [...doc.querySelectorAll('a[href*="action=grading"], a[href*="action=grader"]')].some((a) => !a.closest('#intro, .activity-description, .no-overflow'));
+
   async function fetchAndRenderActivityDetails(act, itemContainer, actionsBar, mainLink, href, modType, title) {
     const resp = await fetch(href, { credentials: 'same-origin' });
     if (!resp.ok) return;
@@ -3143,13 +3271,22 @@
         });
       });
 
-      const submitUrl = `${href}${href.includes('?') ? '&' : '?'}action=editsubmission`;
+      const grades = isGraded(doc);
+      const actionUrl = `${href}${href.includes('?') ? '&' : '?'}action=${grades ? 'grading' : 'editsubmission'}`;
       actionsBar.innerHTML = `
         ${attachments.map((att) => `
           <button type="button" class="mp-btn mp-assign-dl" data-url="${escapeAttr(att.dlUrl)}" data-name="${escapeAttr(att.name)}">${svgIcon('download', 13)}<span>${escapeHtml(att.name)}</span></button>
         `).join('')}
-        <a href="${escapeAttr(submitUrl)}" class="mp-btn">${svgIcon('upload', 13)}<span>${tr('Beadás')}</span></a>
+        <a href="${escapeAttr(actionUrl)}" class="mp-btn">${svgIcon(grades ? 'check' : 'upload', 13)}<span>${grades ? tr('Javítás') : tr('Beadás')}</span></a>
       `;
+      if (grades) {
+        gradingOfCourse().then((all) => {
+          const grading = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
+          if (!grading) return;
+          const waits = BetterMoodleTasks.toGrade(grading);
+          actionsBar.insertAdjacentHTML('beforeend', `<span class="mp-grading-note tabular">${escapeHtml(BetterMoodleTasks.handedIn(grading))}${waits ? `, <b>${escapeHtml(waits)}</b>` : ''}</span>`);
+        });
+      }
 
       actionsBar.querySelectorAll('a, button').forEach((el) => {
         el.addEventListener('click', (e) => e.stopPropagation());
@@ -3823,7 +3960,8 @@
       const justFailed = Date.now() - (tasks.lost || 0) < 60_000;
       if (!justFailed && (!tasks.all || Date.now() - (tasks.at || 0) > 600_000)) await loadTasks();
       if (!tasks.all) throw new Error(tr('A feladatok listáját most nem adja a Moodle.'));
-      return tasks.all.map((t) => ({
+      // What the user has to do themself: a reminder to hand in is not for the teacher who gave out the assignment.
+      return tasks.all.filter((t) => !t.grading).map((t) => ({
         id: String(t.id), name: t.name, courseId: String(t.courseId), course: courseName(t.courseId, t.courseName), url: t.url, due: (t.due || 0) * 1000,
         done: t.state === 'submitted' || t.state === 'graded', state: t.state, grade: t.grade || ''
       }));
@@ -3998,6 +4136,7 @@
       document.getElementById(id)?.remove();
     });
     document.body?.classList?.remove('mp-mod-has-header');
+    for (const name of ['data-mp-teacher', 'data-mp-blocks']) document.body?.removeAttribute(name);
     document.documentElement.removeAttribute('data-mp-active');
     document.documentElement.removeAttribute('data-mp-scaled');
     document.querySelector('meta[name="darkreader-lock"][data-mp-owned="true"]')?.remove();
@@ -4052,6 +4191,7 @@
     applyVisualSettings();
     rememberForLoader();
     initAppShell();
+    showTeacherTools();
     bindKeyboardShortcuts();
     BetterMoodleMoves.watchHandIn();
     BetterMoodleMoves.watchDone(() => state.doneStamp && mayMove());

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import '../extension/core/i18n.js';
 import '../extension/content/tasks.js';
 
-const { stateNames, fromOverview, fromPage, readDate, partOf, parts, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
+const { stateNames, fromOverview, fromPage, readDate, partOf, isOpen, parts, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
 
 // Moodle's own sentences; a course can have another language than the user.
 const names = stateNames([
@@ -39,6 +39,33 @@ assert.deepEqual(fromOverview(course, { activities: [] }, names, text), []);
 assert.deepEqual(read.map((t) => partOf(t, 1000)), ['past', 'past', 'late', 'undated', 'past', 'coming', 'coming']);
 assert.deepEqual(parts(read, 1000).map((p) => [p.key, ...p.tasks.map((t) => t.id)]), [['late', '3'], ['coming', '7', '6'], ['undated', '4'], ['past', '1', '2', '5']]);
 
+// --- For whoever grades an assignment: how many handed it in, and how many of those wait for a grade ---
+// As Moodle 5.2 answers a teacher; a student gets the state instead of the last two.
+const taught = (cmid, due, submitted, sentence, waiting, hidden = false) => ({
+  cmid, name: `Dolgozat ${cmid}`, url: `https://moodle.example.edu/mod/assign/view.php?id=${cmid}`, haserror: false,
+  items: [
+    item('name', { activityname: `Dolgozat ${cmid}`, hidden }, 'Név'), item('duedate', due ? { timestamp: due } : { value: null }, 'Határidő'),
+    item('submissions', { value: submitted, datatype: 'integer', content: sentence }, 'Leadott munkák'),
+    { ...item('actions', { content: 'Értékelés', linkurl: `https://moodle.example.edu/mod/assign/view.php?id=${cmid}&action=grading` }, 'Műveletek'), alertcount: waiting }
+  ]
+});
+const teaching = fromOverview(course, {
+  activities: [
+    taught(41, 900, 20, '20, összesen 22', 5), taught(42, 900, 18, '18 of 22', 0), taught(43, 2000, 9, '9, összesen 22', 9), taught(44, 2000, 0, '0, összesen 22', 0, true),
+    taught(45, 0, 4, '4, összesen 22', 4), taught(46, 800, 22, '22, összesen 22', 1), taught(47, 0, 3, 'három', 0), activity(48, 1500, 'Nincs leadott munka')
+  ]
+}, names, text);
+assert.deepEqual(teaching.map((t) => t.grading && [t.grading.submitted, t.grading.total, t.grading.waiting]), [[20, 22, 5], [18, 22, 0], [9, 22, 9], [0, 22, 0], [4, 22, 4], [22, 22, 1], [3, 0, 0], undefined]);
+assert.equal(teaching[0].grading.url, 'https://moodle.example.edu/mod/assign/view.php?id=41&action=grading');
+assert.deepEqual(teaching.filter((t) => t.hidden).map((t) => t.id), ['44']);
+assert.ok(read.every((t) => !('grading' in t) && !('hidden' in t)), 'nothing is added to the assignments of a student');
+assert.deepEqual([handedIn(teaching[0].grading), toGrade(teaching[0].grading), handedIn(teaching[6].grading), toGrade(teaching[1].grading)], ['20 / 22 beadva', '5 javításra vár', '3 beadva', '']);
+// What waits for a grade comes first, the oldest deadline first; without a deadline it is last. Somebody can teach one course and learn in another.
+assert.deepEqual(parts(teaching, 1000).map((p) => [p.key, ...p.tasks.map((t) => t.id)]), [['grading', '46', '41', '43', '45'], ['coming', '48', '44'], ['undated', '47'], ['past', '42']]);
+// An assignment of one's own that nobody waits for is nothing to do.
+assert.deepEqual(teaching.filter((t) => isOpen(t, 1000)).map((t) => t.id), ['41', '43', '45', '46', '48']);
+assert.deepEqual(read.map((t) => isOpen(t, 1000)), read.map((t) => partOf(t, 1000) !== 'past'));
+
 // --- Older Moodle: written dates ---
 const at = (...date) => new Date(...date).getTime() / 1000;
 assert.equal(readDate('2027. március 5., péntek, 23:59', 'hu'), at(2027, 2, 5, 23, 59));
@@ -52,7 +79,7 @@ for (const none of ['-', '', undefined, 'holnap', '2027']) assert.equal(readDate
 // --- Older Moodle: its page with a course's assignments ---
 // Just enough of a page for fromPage(): cells with text and attributes, one of them holding the link.
 const url = 'https://moodle.example.edu/mod/assign/view.php?id=';
-const cell = (textContent, attributes = {}, link = null) => ({ textContent, contains: (node) => node === link, getAttribute: (name) => attributes[name] ?? null, link });
+const cell = (textContent, attributes = {}, link = null, grading = null) => ({ textContent, contains: (node) => node === link, getAttribute: (name) => attributes[name] ?? null, querySelector: () => grading, link });
 const linkCell = (id, name, attributes) => cell(name, attributes, { textContent: name, href: url + id, getAttribute: () => url + id });
 const page = (...rows) => ({
   querySelectorAll: () => rows.map((cells) => ({
@@ -70,12 +97,25 @@ assert.deepEqual(facts(fromPage(course, page(
   [linkCell(22, 'Labor'), cell('-'), cell('Értékelésre leadva'), cell('5,00')]
 ), names, 'hu')), [['21', 'Esszé', at(2027, 2, 5, 23, 59), 'todo', ''], ['22', 'Labor', 0, 'graded', '5,00']]);
 
+// A teacher finds the number of works there, and a link to the ones without a grade.
+const gradingCell = (textContent) => cell(textContent, {}, null, { textContent });
+const numbersOf = (list) => list.map((t) => [t.id, t.grading?.submitted, t.grading?.total, t.grading?.waiting, t.grading?.url, t.state, t.grade]);
+assert.deepEqual(numbersOf(fromPage(course, page(
+  [cell('1. téma'), linkCell(23, 'Esszé'), cell('2027. március 5., péntek, 23:59'), cell('12'), gradingCell('Értékelésre vár: 5')],
+  [linkCell(24, 'Labor'), cell('-'), cell('0'), gradingCell('Értékelésre vár: 0')]
+), names, 'hu')), [['23', 12, 0, 5, `${url}23&action=grading`, 'unknown', ''], ['24', 0, 0, 0, `${url}24&action=grading`, 'unknown', '']]);
+
 // 5.0: the same page leads to the course overview, whose cells carry the values.
 const marked = (key, content, value = '') => cell(content, { 'data-mdl-overview-item': key, 'data-mdl-overview-value': String(value) });
 assert.deepEqual(facts(fromPage(course, page(
   [linkCell(31, 'Projekt', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Projekt' }), marked('duedate', 'Holnap', 1500), marked('submissionstatus', 'Draft (not submitted)', 'x')],
   [linkCell(32, 'Kész', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Kész' }), marked('duedate', '-'), marked('submissionstatus', 'Submitted for grading', 'x')]
 ), names, 'hu')), [['31', 'Projekt', 1500, 'draft', ''], ['32', 'Kész', 0, 'submitted', '']]);
+
+assert.deepEqual(numbersOf(fromPage(course, page(
+  [linkCell(33, 'Teszt', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Teszt' }), marked('duedate', 'Holnap', 1500), marked('submissions', '20 / 22', 20), cell('Értékelés 5', { 'data-mdl-overview-item': 'actions', 'data-mdl-overview-value': 'Értékelés', 'data-mdl-overview-alertcount': '5' })],
+  [linkCell(34, 'Új', { 'data-mdl-overview-item': 'name', 'data-mdl-overview-value': 'Új' }), marked('duedate', '-'), marked('submissions', '0 / 22', 0), marked('actions', 'Értékelés', 'Értékelés')]
+), names, 'hu')), [['33', 20, 22, 5, `${url}33&action=grading`, 'unknown', ''], ['34', 0, 22, 0, `${url}34&action=grading`, 'unknown', '']]);
 
 // Where months are only numbers, Moodle's own text is shown instead of a guess.
 assert.deepEqual(['zh', 'ja'].map((l) => readDate('2027年3月5日 星期五 23:59', l)), [0, 0]);

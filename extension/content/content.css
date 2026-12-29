@@ -361,7 +361,7 @@ html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .navig
 
 html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .nav-tabs,
 html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .more-nav,
-html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation ul {
+html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation ul:not(.dropdown-menu) {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -380,6 +380,20 @@ html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation li {
   margin: 0 !important;
   padding: 0 !important;
   list-style: none !important;
+}
+
+/* The menu of what does not fit in the row, "Tovább" */
+html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .dropdown-menu {
+  padding: 6px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .dropdown-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: var(--mp-radius-inner) !important;
+  font-size: 15px !important;
 }
 
 html[data-mp-active="true"] body.mp-overhaul-active .secondary-navigation .nav-tabs .nav-link,
@@ -2458,8 +2472,15 @@ html[data-mp-active="true"] .mp-preview-when + .mp-preview-when {
   margin-top: 0;
 }
 
-html[data-mp-active="true"] .mp-preview-in .mp-btn {
+html[data-mp-active="true"] .mp-preview-in > .mp-btn,
+html[data-mp-active="true"] .mp-preview-in .mp-preview-buttons {
   margin-top: auto;
+}
+
+html[data-mp-active="true"] .mp-preview-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 html[data-mp-active="true"] .mp-preview-in .mp-preview-when:nth-last-child(2) {
@@ -4508,6 +4529,321 @@ html[data-mp-active="true"]::view-transition-new(root) {
 
 html[data-mp-active="true"] .mp-just-done [data-toggletype="manual:undo"] {
   animation: mp-stamp 380ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+/* ==========================================================================
+   Teachers: body[data-mp-teacher] stands on the pages that the user may edit or grade (showTeacherTools() in content.js).
+   Everything here asks for it, so a student's pages stay as they are.
+   ========================================================================== */
+/* What the sticky parts of a wide table must keep clear of, and tables that are wider than the window scroll sideways. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
+  --mp-beside: var(--mp-sidebar-width, 250px);
+  --mp-above: 0px;
+  --mp-bar: 56px;
+  overflow-x: auto !important;
+}
+html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active[data-mp-teacher] {
+  --mp-bar: 48px;
+}
+html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active[data-mp-teacher]:not([data-mp-nav="topbar"]) {
+  --mp-beside: 244px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-nav="topbar"] {
+  --mp-beside: 0px;
+  --mp-above: var(--mp-bar);
+}
+@media (max-width: 960px) {
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
+    --mp-beside: 0px !important;
+    --mp-above: var(--mp-bar);
+  }
+}
+
+/* A teacher has more tabs and more buttons: they go into a second row before they squeeze each other. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .secondary-navigation {
+  flex-wrap: wrap !important;
+  gap: 8px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .secondary-navigation > :is(nav, .moremenu, .navigation) {
+  flex: 1 1 360px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .mp-course-hero-top:has(> .mp-course-hero-tools) > .mp-course-hero-name {
+  flex: 1 1 260px;
+}
+
+/* Moodle's dialogs are below BetterMoodle's menu, and the wide ones reach under it. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
+  z-index: 900 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn-close {
+  background: none !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn-close::before {
+  content: "";
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .dropdown-item.text-danger {
+  color: var(--mp-danger) !important;
+}
+
+/* ---- Blocks: Moodle's own drawer, opened with the button beside the bell ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
+  display: block !important;
+  top: calc(var(--mp-above) * var(--mp-ui-scale, 1));
+  height: calc(100vh - var(--mp-above) * var(--mp-ui-scale, 1));
+  z-index: 9999;
+  background: var(--mp-surface) !important;
+  border-left: 1px solid var(--mp-border-strong);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks :is(.drawerheader, .drawercontent) {
+  zoom: var(--mp-ui-scale, 1);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher][data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
+  color: var(--mp-text) !important;
+}
+
+/* Moodle remembers that the blocks are open. Where they are not shown, nothing may be kept free for them. */
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-blocks]) #page.drawers.show-drawer-right {
+  margin-right: 0 !important;
+}
+
+/* ---- Edit mode ---- */
+/* The dashed lines are where something can be added, so the thin ones between the rows can go. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].editing[data-mp-page="course"] li.activity + li.activity > .activity-item,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].editing[data-mp-page="course"] li.activity + li.activity > :not(.activity-item) > .activity-item {
+  border-top: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .course-content .divider hr {
+  border-color: var(--mp-border-strong) !important;
+  opacity: 1;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .course-content .divider .divider-content {
+  background: linear-gradient(transparent 40%, var(--mp-surface) 40% 60%, transparent 60%) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .course-content .divider:hover hr {
+  border-color: var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn:is(.add-content, .btn-add-content) {
+  background-color: var(--mp-surface-2) !important;
+  border-color: var(--mp-border-strong) !important;
+  color: var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn:is(.add-content, .btn-add-content):is(:hover, :focus-visible, .show) {
+  background-color: var(--mp-accent-fill) !important;
+  color: var(--accent-fg) !important;
+}
+/* Moodle darkens these for a light page: on a dark one they were gone. */
+html[data-mp-active="true"] body.mp-overhaul-active .activity-item.hiddenactivity :is(.activityiconcontainer, .badge),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].editing .activity-item :is(.activityiconcontainer, .badge) {
+  mix-blend-mode: normal !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].editing .activity-item:is(:hover:not(:has(.activity:hover)), .selected) {
+  outline-color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .optionscontainer .option:not(.selected):hover,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .nav-link:not(.active):hover {
+  background-color: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .optionscontainer .option.selected {
+  border-color: var(--mp-accent) !important;
+  background-color: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .modchooser .optionsummary {
+  background-color: var(--mp-surface) !important;
+}
+/* Moodle's bar at the bottom: the buttons of the activities stood above it, and its own went under the menu. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .stickyfooter {
+  z-index: 900;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content-wrapper {
+  margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1)) !important;
+  padding: 0 8px !important;
+}
+@media (max-width: 767.98px) {
+  /* The save buttons of a form need more than one row here, and Moodle's bar has room for one. */
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .stickyfooter {
+    height: auto;
+    min-height: 64px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content {
+    padding: 8px !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .sticky-footer-content .fitem:has(> .form-submit, > span > .form-submit, .btn) .d-flex {
+    gap: 6px;
+  }
+  /* Moodle hides the bar while the page scrolls down, as far as its own height. The room for it stays, or the page would jump. */
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:not(.hasstickyfooter) .stickyfooter {
+    transform: translateY(100%);
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]:has(.stickyfooter) #page-content {
+    padding-bottom: 96px !important;
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn.btn-icon {
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .btn.btn-icon:is(:hover, :focus-visible) {
+  background-color: var(--mp-surface-hover);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] .mp-grading-note {
+  margin-left: 4px;
+  color: var(--mp-text-muted);
+  font-size: 14px;
+}
+html[data-mp-active="true"] .mp-grading-note b {
+  color: var(--mp-text);
+  font-weight: 600;
+}
+
+/* ---- The row of selectors and buttons above a table ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .tertiary-navigation .d-flex:has(> .navitem) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .tertiary-navigation :is(.dropdown-toggle, .select-menu .btn) {
+  display: inline-flex !important;
+  align-items: center;
+  height: auto !important;
+  min-height: 34px !important;
+  padding: 3px 12px !important;
+  line-height: 1.3 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info {
+  border-color: var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info .groupmode-information {
+  gap: 6px;
+}
+/* A small picture of Moodle's that is black: this grey shows on a light and on a dark page. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.comment-link, .groupmode-information) img.icon {
+  filter: grayscale(1) invert(0.56);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.slot img.activityicon, #questionscontainer td.qtype img) {
+  box-sizing: content-box;
+  padding: 1px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.86);
+}
+
+/* ---- Tables of works and grades ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grading .gradingtable table.generaltable,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher].path-grade-report-grader table#user-grades {
+  overflow: visible !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .gradingtable thead tr,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades tr.heading {
+  top: var(--mp-above);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grading #region-main .gradingtable table.generaltable thead th,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades tr:is(.heading, .avg, .lastrow) > :is(th, td),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades th.header {
+  background-color: var(--mp-surface) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades th.header.c0 {
+  left: var(--mp-beside);
+}
+/* The averages at the bottom, over the names. (Moodle does this only once it has noticed that the row is stuck.) */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] #user-grades tr.lastrow:not(.userrow, .pinned) {
+  z-index: 2;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.gradingtable, [data-region="grade-panel"]) :is(.submissionstatus, .submissionstatusdraft, .submissionstatussubmitted, .submissionlocked, .submissionreopened, .submissiongraded, .submissionnotgraded, .latesubmission, .earlysubmission, .gradingreminder, .overdue) {
+  background-color: transparent;
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.gradingtable, [data-region="grade-panel"]) :is(.submissionstatussubmitted, .submissiongraded, .earlysubmission) {
+  color: var(--mp-success);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.gradingtable, [data-region="grade-panel"]) :is(.submissionstatusdraft, .submissionlocked) {
+  color: var(--mp-warning);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] :is(.gradingtable, [data-region="grade-panel"]) :is(.latesubmission, .gradingreminder, .overdue) {
+  color: var(--mp-danger);
+}
+
+/* ---- Grading one work on the whole screen: Moodle's page fills the window, so everything of BetterMoodle's steps aside ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader :is(#mp-sidebar, #mp-mobile-topbar, #mp-trigger-host) {
+  display: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader #page {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader [data-region="grade-panel"] {
+  background-color: var(--mp-bg) !important;
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader :is([data-region="grading-navigation-panel"], [data-region="grade-actions-panel"]) {
+  background-color: var(--mp-surface);
+  color: var(--mp-text);
+}
+
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader :is([data-region="grading-navigation-panel"], [data-region="grade-actions-panel"], [data-region="review-panel"], [data-region="resizer"], .pageheader) {
+  border-color: var(--mp-border) !important;
+}
+/* Three lines have to fit in 60 pixels. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader [data-region="user-info"] h4 {
+  margin: 0;
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader [data-region="user-info"] small {
+  font-size: 13px;
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader [data-region="grading-actions-form"] .btn-primary {
+  background-color: var(--mp-accent-fill) !important;
+  border-color: transparent !important;
+  color: var(--accent-fg) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-assign-grader [data-region="grading-actions-form"] .btn-secondary {
+  background-color: var(--mp-surface-2) !important;
+  border-color: var(--mp-border-strong) !important;
+  color: var(--mp-text) !important;
+}
+
+/* ---- Quizzes: the list of questions, and the attempts ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-edit :is(.statusdisplay, .content, .slot, .actions, .pagenumber, .instancemaxmarkcontainer, .slotnumber) {
+  background-color: transparent !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-edit .slot {
+  border-top: 1px solid var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-edit .questionname {
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-edit .questiontext {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-report :is(.highlight, .gradedattempt),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher]#page-mod-quiz-report .gradedattempt > td {
+  background-color: var(--mp-accent-tint) !important;
+  color: var(--mp-text) !important;
+}
+
+/* ---- Feladatok and the dashboard ---- */
+html[data-mp-active="true"] #mp-dash-grading:not([hidden]) {
+  display: block;
+}
+html[data-mp-active="true"] #mp-dash-grading .mp-tasks-rows {
+  margin-top: 16px;
+}
+html[data-mp-active="true"]:where([data-mp-look="tankonyv"]) #mp-deadlines-panel #mp-dash-grading .mp-task-side {
+  flex-direction: column;
+}
+html[data-mp-active="true"] #mp-dash-grading p {
+  margin: 8px 0 0;
+  color: var(--mp-text-muted);
 }
 
 /* --------------------------------------------------------------------------

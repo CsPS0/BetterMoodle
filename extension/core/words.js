@@ -23,6 +23,10 @@ BetterMoodleI18n.add({
   'Kitűzve a tetejére: {1}': ['Pinned to the top: {1}', 'Oben angeheftet: {1}'],
   'Testreszabás': ['Customise', 'Anpassen'],
   'Testreszabás{1}': ['Customise{1}', 'Anpassen{1}'],
+  'Szerepváltás': ['Switch role', 'Rolle wechseln'],
+  'Vissza a szerepembe': ['Back to my own role', 'Zurück zu meiner Rolle'],
+  'Szerkesztés': ['Edit', 'Bearbeiten'],
+  'Blokkok': ['Blocks', 'Blöcke'],
   'Kijelentkezés': ['Log out', 'Abmelden'],
   'Kijelentkezés a Moodle fiókból': ['Log out of Moodle', 'Von Moodle abmelden'],
   'Betöltés': ['Loading', 'Wird geladen'],
@@ -149,6 +153,15 @@ BetterMoodleI18n.add({
   'Még nincs beadva': ['Not handed in yet', 'Noch nicht abgegeben'],
   'Piszkozat': ['Draft', 'Entwurf'],
   'Újranyitva': ['Reopened', 'Wieder geöffnet'],
+  // For teachers
+  'Javításra vár': ['To grade', 'Zu bewerten'],
+  '{1} javításra vár': ['{1} to grade', '{1} zu bewerten'],
+  '{1} / {2} beadva': ['{1} of {2} handed in', '{1} von {2} abgegeben'],
+  '{1} beadva': ['{1} handed in', '{1} abgegeben'],
+  'és még {1} feladat': [['and {1} more assignment', 'and {1} more assignments'], ['und {1} weitere Aufgabe', 'und {1} weitere Aufgaben']],
+  'rejtett': ['hidden', 'verborgen'],
+  'Javítás': ['Grade', 'Bewerten'],
+  'Ennek a feladatnak nincs leírása.': ['This assignment has no description.', 'Diese Aufgabe hat keine Beschreibung.'],
   'A feladatok listáját most nem adja a Moodle.': ['Moodle is not giving the list of assignments right now.', 'Moodle gibt die Liste der Aufgaben gerade nicht heraus.'],
 
   // ---- Course pages ------------------------------------------------------------------------------
@@ -194,6 +207,7 @@ BetterMoodleI18n.add({
   'Bezárás': ['Close', 'Schließen'],
   'Bezárás (Esc)': ['Close (Esc)', 'Schließen (Esc)'],
   'Beadás': ['Hand in', 'Abgeben'],
+  'Tömeges műveletek': ['Bulk actions', 'Mehrfachaktionen'],
 
   // ---- Videos and pictures -----------------------------------------------------------------------
   'Videó keresése...': ['Looking for the video...', 'Video wird gesucht...'],

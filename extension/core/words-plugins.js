@@ -76,7 +76,6 @@ BetterMoodleI18n.add({
   'Hozzáadás': ['Add', 'Hinzufügen'],
   'Törlöd?': ['Delete it?', 'Löschen?'],
   'Tényleg törlöd?': ['Really delete it?', 'Wirklich löschen?'],
-  'Szerkesztés': ['Edit', 'Bearbeiten'],
   'Másolás': ['Copy', 'Kopieren'],
   'Mentés fájlba': ['Save to file', 'Als Datei speichern'],
   'Indítás': ['Start', 'Starten'],
