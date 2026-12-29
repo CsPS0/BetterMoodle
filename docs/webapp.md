@@ -39,11 +39,13 @@ The install icon in the app's top bar opens the same help and stays there until 
 | Sign-in | `POST <site>/login/token.php` with `service=moodle_mobile_app`, then `core_webservice_get_site_info` |
 | Dashboard | `core_calendar_get_action_events_by_timesort` (upcoming and recently overdue deadlines), `core_enrol_get_users_courses` |
 | Course | `core_course_get_contents`: sections, activities and files |
-| Assignment | `mod_assign_get_assignments`, `mod_assign_get_submission_status`, upload with `<site>/webservice/upload.php`, then `mod_assign_save_submission` |
+| Assignment | `mod_assign_get_assignments`, `mod_assign_get_submission_status`, upload with `<site>/webservice/upload.php`, then `mod_assign_save_submission`. For those who grade it, `core_courseformat_get_overview_information` has the numbers of the works; on a Moodle before 5.1 they come from the state of the submission, with the limits described in [android.md](android.md#screens) |
 | Video | SuperVideo activities: `mod_supervideo_get_playback_data` (the call the official app uses) gives the source and a player URL, and `mod_supervideo_view_supervideo` records the view. Video files in plain file activities play the same way (`mod_resource_view_resource`). |
 | File download | `GET <site>/webservice/pluginfile.php/...?token=` (fetched as a blob, then saved) |
 
 All of these endpoints send `Access-Control-Allow-Origin: *`, so the app calls the Moodle site straight from the browser, with no proxy. Moodle does not answer CORS preflight requests, so every call is a "simple" request: a `URLSearchParams` or `FormData` POST body and no custom headers. The token goes in the POST body. Only file downloads carry it in the URL, because `pluginfile.php` reads it from there.
+
+Answers stay in memory for five minutes (`createMemory()` in `js/api.js`). After that they are asked for again, and the old one is only used when Moodle cannot be reached. What is not found in an answer from memory, such as an assignment that is new since then, is looked for once more in a fresh one. Coming back to the start page after a while does the same as **Frissítés**.
 
 ### Site address
 
@@ -52,7 +54,7 @@ The address field accepts a bare host (`moodle.iskola.hu`), the site root, or an
 ### Sign-in and sign-out
 
 - The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
-- **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website.
+- **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website. The other open tabs of the app follow: they belong to the same person.
 - Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
 - Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …). Three of them (`forcepasswordchangenotice`, `usernotfullysetup`, `sitepolicynotagreed`) stay until the user has done something on Moodle's website, so their message has a link there. The sign-in stays valid meanwhile.
 
@@ -64,7 +66,7 @@ When two courses have the same picture on their covers, **Kezdőlap** says so. *
 
 ### Shorter names
 
-The pencil on a course's page, or **Megjelenés → Nevek**, gives a course, a teacher or any other text a shorter name ([architecture.md](architecture.md#shorter-names)). The teachers come from `core_course_get_courses_by_field`; where the site does not allow it, they can be typed in. The names stay in `localStorage` with the look (`bm.style`), but not in the code of a look.
+The pencil on a course's page, or **Megjelenés → Nevek**, gives a course, a teacher or any other text a shorter name ([architecture.md](architecture.md#shorter-names)). The teachers come from `core_course_get_courses_by_field`; where the site does not allow it, they can be typed in. The names stay in `localStorage` with the look (`bm.style`), but not in the code of a look. A course is known by its number, so its name and cover belong to one site: `BMLook.useSite()` puts them aside while the user is signed in to another.
 
 ### Notifications
 
@@ -104,7 +106,7 @@ webapp/
 ├── manifest.webmanifest   # Installable PWA manifest (relative start_url/scope)
 ├── sw.js                  # Offline app shell
 ├── js/site.js             # normaliseSite(): address -> site root
-├── js/api.js              # Moodle client: token.php, REST, upload.php, pluginfile.php, error mapping
+├── js/api.js              # Moodle client: token.php, REST, upload.php, pluginfile.php, error mapping, what is kept in memory, what answers mean
 ├── js/words.js            # The texts in English and German
 ├── js/names.js            # The shorter names; a copy of extension/core/names.js
 ├── js/report.js           # Bug reports; a copy of extension/core/report.js, with the extension's version in it

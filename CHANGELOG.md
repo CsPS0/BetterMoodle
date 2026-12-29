@@ -48,7 +48,7 @@ For those who grade and look after a course but may not edit it, or may do only 
 
 - **Webhely kezelése** and **Minden kurzus** are in the menu and in the quick search. Until now the only way to the site administration was to type its address.
 - **Új kurzus** and **Kurzusok kezelése** are on the page of your own courses, if you may use them.
-- When you are signed in as another user, a line at the top says who you are and takes you back. Meanwhile the plugins rest, nothing of that user's is kept in your browser, and **Feladatok** opens no assignment by itself, because Moodle would count it as that user's visit.
+- When you are signed in as another user, a line at the top says who you are and takes you back. Meanwhile the plugins rest, nothing of that user's is kept in your browser, and neither **Feladatok** nor a course's page opens anything by itself, because Moodle would count it as that user's visit.
 - The dashboard and the profile that everybody starts with can be arranged again, and reset for everybody.
 - Updating Moodle: the page has no menu that leads away, fits the window, and shows each step as it is done.
 - What Moodle writes at the bottom of a page for developers is there again.
@@ -71,6 +71,18 @@ For those who grade and look after a course but may not edit it, or may do only 
 - The text editor in full-screen mode really fills the screen. BetterMoodle's menu covered its left side.
 - The small calendar for picking a date has the colours of the theme. It was white in all of them.
 - The menu of a row opens whole when its table has only that one row, such as a database with a single field. It was cut off at the edge of the table.
+- Blocks on your own dashboard and profile can be added and moved again: the button for it looks like one, and the menus of the blocks are readable.
+- An assignment that opens only after another one showed the state and the button of that other one on the course's page.
+- "Munkamenet lejárt" also stood on the page for changing your password.
+- The bar in the progress of a course was full at any value on some pages.
+- Marks in Moodle's tables, such as the failed tasks, the newest attempt or what was changed between two versions of a wiki page, had light text on a light ground in the dark themes.
+- More pages no longer reach over the edge of a phone: the templates and presets of a database, the window for a new question, who has not answered a feedback form, a user's activity report, and the lists of permissions and messages in the administration.
+- When you changed **Kinézet** with a page of the gradebook or the participants open, the buttons at its top were gone until you loaded it again.
+- After the browser's back button the **Szerkesztés** switch could show the opposite of what was on.
+- With two Moodles open in two tabs, the courses and deadlines of one no longer turn up in the other.
+- A grade written in words ("Megfelelt") is shown as it is. It used to be a dash.
+- **Ctrl+K** and the permission for plugins no longer come up where plugins may not run, such as in a quiz's secure window or before signing in.
+- An online lesson that has begun is no longer overdue. This also goes for the Android app and the web app.
 
 ### For students, and for everybody
 
@@ -110,10 +122,17 @@ Fixed: something that had opened was listed as overdue on the dashboard, and cho
 An assignment that you grade says how many works came in and how many wait for your grade. Both apps used to call it your own work that you had not handed in.
 
 - **Leadott munkák** on its page opens the works on Moodle's website.
-- In the Android app **Feladatok** starts with what waits for your grades, and only that counts as **Teendő**. The first ones are on **Kezdőlap** as well.
+- In the Android app **Feladatok** starts with what waits for your grades, and only that counts as **Teendő**. The first ones are on **Kezdőlap** as well, those of courses that have ended last.
 - Where the groups are separate, the numbers are those of your own groups.
+- The numbers are Moodle's own if your school has Moodle 5.1 or newer. An older one does not tell the apps everything: works that a group handed in together never wait for a grade there, somebody in two groups counts twice, and whoever may only look at the works gets numbers too.
+- Pulling the list down on **Kezdőlap** asks for the numbers again.
+- Whoever looks after courses without being enrolled in them can open their assignments.
 
-Fixed: some dates that Moodle sends are no deadlines. The day by which the teacher should finish grading was shown as the deadline of the assignment, a quiz that had opened was listed under **Lejárt**, and the phone announced the opening as a deadline. In the Android app **Feladatok** no longer opens with half of the list, which then moved about, and the app signs in once when Moodle has ended the session, also if you go to another page meanwhile.
+Fixed: some dates that Moodle sends are no deadlines. The day by which the teacher should finish grading was shown as the deadline of the assignment, a quiz that had opened was listed under **Lejárt**, and the phone announced the opening as a deadline. In the Android app **Feladatok** no longer opens with half of the list, which then moved about, and the app signs in once when Moodle has ended the session, also if you go to another page meanwhile. **Naptár** no longer repeats the date beside the time.
+
+The web app now asks Moodle again after five minutes. It showed the deadlines of the morning until you closed it, and an assignment that was new since then could not be opened. If you sign out in one tab, the other tabs sign out too.
+
+The short names and covers that you gave to courses stay with their Moodle in both apps. If you signed in to another school's, its courses with the same numbers had them too.
 
 ### Firefox
 

@@ -478,12 +478,14 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 ## Students, and what everybody shares
 
 - BetterMoodle hides Moodle's top bar, its drawers, its footer and, on activity pages, its page header. What a user needs from them is taken from the page by `content/student.js`; it asks Moodle for nothing more. As with teachers, it goes by what Moodle put on the page.
+- **Nothing that somebody wrote may get into the menu or the buttons.** Moodle leaves classes and links in posts, descriptions and messages, so a post can be made to look like Moodle's own bar, with a "sign out" that leads to another site. Whoever takes something from Moodle's bar, tabs or footer asks `BetterMoodleUI.partsOfMoodle()`, and for a link `linkOfMoodle()`, which also has to stay on this site. The link of a course's activity is `linkOfActivity()`: a row can also link to what has to be done first. `scripts/verify.mjs` finds scripts that look for these parts themselves.
 - **Üzenetek** in the menu is there when Moodle's bar has its messages button; the number is that button's, and it changes with it. The user's name at the bottom of the menu opens the pages of Moodle's user menu (with the languages) and the links that the school put into its bar and footer. Logging out, switching roles, administration and links to moodle.com are left out.
 - A quiz's questions, a book's contents, a lesson's menu and clock are blocks that the activity adds itself (`.block_fake`). `arrange(true)` moves them into `#mp-page-blocks`: beside the page from 1200px, above it on smaller screens. It also moves **Késznek jelölés** and the other buttons of Moodle's page header into BetterMoodle's. They are moved, not copied, so Moodle's scripts keep working. A comment keeps each one's place, and `arrange(false)` puts them back. The other blocks stay in Moodle's drawer, behind **Blokkok**.
 - The text in Moodle's editor is a page in a frame. It gets the theme's colours in a `<style>` of its own, which is never part of what is saved. The page changes often (some quiz questions do it ten times a second), so a change only looks for new editors.
 - On a course's page, what an assignment's row says comes from the assignment's own page (`handInOf()`): Moodle has a button there only for what is possible. When there is none, the row shows what Moodle's table says of the state: Moodle marks an oral exam and a closed assignment alike, only its sentence is different. If the page has no table of states, the row stays as it was.
 - The list of courses comes from Moodle's answer in `fetchMoodleData()`. The links on a page stand in for it only when Moodle answers without a list (`mayHarvest`). No answer at all changes nothing: in Firefox every request fails when its page is left.
-- An event that says when something opens is not shown as overdue once it has opened (`isDeadline()`).
+- An event that says when something opens, or when an online lesson begins, is not shown as overdue afterwards (`isDeadline()`; `isOver()` in the web app, `Models.kt` in the Android app).
+- The lists of courses and deadlines belong to one Moodle and one user. `content.js` drops them on another site or for another user, so two Moodles in two tabs do not mix. The short names and covers of courses (`courseStyles`) are not kept apart like that in the extension yet; in both apps they are.
 - `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody. A rule for one role only belongs in that role's file; one for everybody stands here once, never again in the others. Rubrics and marking guides are here too: the student sees the result.
 - Moodle's small pictures are black. `student.css` finds them by their address and turns those of one colour into a grey that shows on a light and on a dark page. The kinds of files, questions and database fields also have white in them, so they are inverted, in the dark themes only.
 - What sticks to an edge of the window keeps clear of the menu with three values on `body`: `--mp-beside` (its width when it stands on the left, otherwise 0), `--mp-above` (its height when it is on top, otherwise 0) and `--mp-bar` (the height of the bar on top). Multiply them by `--mp-ui-scale`. The numbers of the original look are in `eredeti.css`.
@@ -504,7 +506,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - A page of the administration stays Moodle's own, also when its address is under `/mod/` or `/my/`. The same page for the rights in a course belongs to the course.
 - In a quiz's secure window (`body.pagelayout-secure`) there is no menu, no header with a way back, no bell and no plugin, whoever is there. Its layout is in `student.css`.
 - While Moodle is being updated there is no menu, no loading screen (`loader.js`), no plugin and no request: the page grows line by line, and the site cannot answer yet.
-- Signed in as another user, `saveState()` leaves out that user's courses and deadlines, no plugin runs, and **Feladatok** opens no assignment by itself. Moodle has no way back without signing in again, and the button says so.
+- Signed in as another user, `saveState()` leaves out that user's courses, deadlines, teachers and notifications, no plugin runs, and neither **Feladatok** nor a course's page opens anything by itself. Moodle has no way back without signing in again, and the button says so.
 - Moodle's footer is hidden, but two things in it are not for everybody to miss: the failed sign-ins (shown once, `notice()`) and what Moodle writes for developers.
 
 ## Visitors, guests and the first day
@@ -607,6 +609,7 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 - **Nevek** (`ui/screens/Names.kt`) gives courses, teachers and other texts a shorter name; the pencil on a course's page does the same for that one. The rules are in `core/Names.kt` ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#shorter-names)). Every screen uses the `Text` of `ui/Components.kt`, which knows the names; only `Names.kt` has Material's own, as the long ones have to stay there. Where a course's number is known, use `app.names.course(id, name)`.
 - When two courses have the same picture, **Kezdőlap** says so and leads to them (`settings/same`); **Maradjon így** hides the message until another course gets that picture too.
+- A course's own name and cover are kept by its number, and another Moodle has other courses under the same ones. So signing in to another site puts them aside (`moveCourses()`, the last five sites); they come back with it.
 - `core/Aside.kt` is what an account has put aside: deleted notifications, and courses that may have the same picture. It is not in `Settings`, so a code never carries it, and signing out deletes it. Why notifications are only hidden: [architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#notifications).
 - `core/Themes.kt` and `ui/CoverStyles.kt` do what `themes.js` and `covers-draw.js` do in the extension. `CoreTest` compares them with results that `scripts/covers.mjs` writes from the JavaScript.
 - Each launcher icon is an `activity-alias` in the manifest, and one of them is on. The real activity is `AppActivity`; the usual icon is still called `.MainActivity`, so it stays on home screens after an update. Android closes a task that was opened through an icon that is turned off, so `AppActivity.changeIcon()` first starts one that does not depend on any.
@@ -615,7 +618,9 @@ The site must have its mobile service enabled (most do). No school domain is bui
 
 **Feladatok** (`core/Tasks.kt`, `data/TaskLoader.kt`) reads the assignments of all courses in one call, then the state of each one separately, five at a time, because Moodle has no call for all states. Answers about finished work are kept for six hours; the rest is asked again after a minute. Pulling the list down asks for everything.
 
-Moodle's answer about an assignment has an attempt (`lastattempt`) for those who can hand it in, and numbers (`gradingsummary`) for those who grade it. The app goes by that and never by the name of a role, because the same person can teach one course and learn in another. For those who grade, the list and the assignment's page say how many works came in and how many wait for a grade; **Leadott munkák** opens the works on the website, where they are graded. In separate groups Moodle gives no numbers until it is asked about one group, so `TaskLoader` asks about each group that the user may see and adds them up. **Kezdőlap** shows the first of those that wait for a grade. It reads the states once, when nothing is saved yet, and after that only for those who grade something, so for everybody else it makes no calls of its own. Those who can neither hand in nor grade see the assignment under **Mind**, with its deadline only.
+Moodle's answer about an assignment has an attempt (`lastattempt`) for those who can hand it in, and numbers (`gradingsummary`) for those who grade it. The app goes by that and never by the name of a role, because the same person can teach one course and learn in another. For those who grade, the list and the assignment's page say how many works came in and how many wait for a grade; **Leadott munkák** opens the works on the website, where they are graded. **Kezdőlap** shows the first of those that wait for a grade, courses that have ended last. It reads the states once, when nothing is saved yet, and after that only for those who grade something, so for everybody else it makes no calls of its own. Those who can neither hand in nor grade see the assignment under **Mind**, with its deadline only.
+
+The numbers come from the overview of the course (`core_courseformat_get_overview_information`, Moodle 5.1 and newer), one call for each course where the user grades something. It has the same ones as the website: works of a team, who is in which group, and whether the user may grade at all. An older Moodle has only `gradingsummary`, which counts works that a team handed in as never waiting, counts a person in two groups twice, and also comes to whoever may only look. In separate groups it is empty until Moodle is asked about one group, so `TaskLoader` asks about each group that the user may see and adds them up. `Parse.grading` and `gradingOf()` in `webapp/js/api.js` read both the same way.
 
 Assignments, videos (SuperVideo and video files), files, folders, pages and forums have native screens. Everything else (quizzes, workshops, messages) opens on the Moodle website inside the app, already signed in when the site allows it.
 
@@ -740,11 +745,13 @@ The install icon in the app's top bar opens the same help and stays there until 
 | Sign-in | `POST <site>/login/token.php` with `service=moodle_mobile_app`, then `core_webservice_get_site_info` |
 | Dashboard | `core_calendar_get_action_events_by_timesort` (upcoming and recently overdue deadlines), `core_enrol_get_users_courses` |
 | Course | `core_course_get_contents`: sections, activities and files |
-| Assignment | `mod_assign_get_assignments`, `mod_assign_get_submission_status`, upload with `<site>/webservice/upload.php`, then `mod_assign_save_submission` |
+| Assignment | `mod_assign_get_assignments`, `mod_assign_get_submission_status`, upload with `<site>/webservice/upload.php`, then `mod_assign_save_submission`. For those who grade it, `core_courseformat_get_overview_information` has the numbers of the works; on a Moodle before 5.1 they come from the state of the submission, with the limits described in [android.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/android.md#screens) |
 | Video | SuperVideo activities: `mod_supervideo_get_playback_data` (the call the official app uses) gives the source and a player URL, and `mod_supervideo_view_supervideo` records the view. Video files in plain file activities play the same way (`mod_resource_view_resource`). |
 | File download | `GET <site>/webservice/pluginfile.php/...?token=` (fetched as a blob, then saved) |
 
 All of these endpoints send `Access-Control-Allow-Origin: *`, so the app calls the Moodle site straight from the browser, with no proxy. Moodle does not answer CORS preflight requests, so every call is a "simple" request: a `URLSearchParams` or `FormData` POST body and no custom headers. The token goes in the POST body. Only file downloads carry it in the URL, because `pluginfile.php` reads it from there.
+
+Answers stay in memory for five minutes (`createMemory()` in `js/api.js`). After that they are asked for again, and the old one is only used when Moodle cannot be reached. What is not found in an answer from memory, such as an assignment that is new since then, is looked for once more in a fresh one. Coming back to the start page after a while does the same as **Frissítés**.
 
 ### Site address
 
@@ -753,7 +760,7 @@ The address field accepts a bare host (`moodle.iskola.hu`), the site root, or an
 ### Sign-in and sign-out
 
 - The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
-- **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website.
+- **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website. The other open tabs of the app follow: they belong to the same person.
 - Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
 - Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …). Three of them (`forcepasswordchangenotice`, `usernotfullysetup`, `sitepolicynotagreed`) stay until the user has done something on Moodle's website, so their message has a link there. The sign-in stays valid meanwhile.
 
@@ -765,7 +772,7 @@ When two courses have the same picture on their covers, **Kezdőlap** says so. *
 
 ### Shorter names
 
-The pencil on a course's page, or **Megjelenés → Nevek**, gives a course, a teacher or any other text a shorter name ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#shorter-names)). The teachers come from `core_course_get_courses_by_field`; where the site does not allow it, they can be typed in. The names stay in `localStorage` with the look (`bm.style`), but not in the code of a look.
+The pencil on a course's page, or **Megjelenés → Nevek**, gives a course, a teacher or any other text a shorter name ([architecture.md](https://github.com/CsPS0/BetterMoodle/blob/main/docs/architecture.md#shorter-names)). The teachers come from `core_course_get_courses_by_field`; where the site does not allow it, they can be typed in. The names stay in `localStorage` with the look (`bm.style`), but not in the code of a look. A course is known by its number, so its name and cover belong to one site: `BMLook.useSite()` puts them aside while the user is signed in to another.
 
 ### Notifications
 
@@ -805,7 +812,7 @@ webapp/
 ├── manifest.webmanifest   # Installable PWA manifest (relative start_url/scope)
 ├── sw.js                  # Offline app shell
 ├── js/site.js             # normaliseSite(): address -> site root
-├── js/api.js              # Moodle client: token.php, REST, upload.php, pluginfile.php, error mapping
+├── js/api.js              # Moodle client: token.php, REST, upload.php, pluginfile.php, error mapping, what is kept in memory, what answers mean
 ├── js/words.js            # The texts in English and German
 ├── js/names.js            # The shorter names; a copy of extension/core/names.js
 ├── js/report.js           # Bug reports; a copy of extension/core/report.js, with the extension's version in it
@@ -892,7 +899,7 @@ node scripts/test-updates.mjs
 # Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
 node scripts/test-report.mjs
 
-# The web app: what it makes of Moodle's refusals (webapp/js/api.js)
+# The web app: what it makes of Moodle's answers and refusals, and what it keeps (webapp/js/api.js, look.js)
 node scripts/test-webapp.mjs
 
 # Languages: every text of the extension and the web app in English and German
