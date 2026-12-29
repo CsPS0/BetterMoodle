@@ -19,7 +19,7 @@ run('core/i18n.js');
 // ---- The tables ------------------------------------------------------------------------------------
 const words = new Map(); // text -> [file, translations]
 const add = BetterMoodleI18n.add;
-const TABLES = ['core/words.js', 'core/words-plugins.js', 'core/words-settings.js', 'welcome/words.js'];
+const TABLES = ['core/words.js', 'core/words-student.js', 'core/words-plugins.js', 'core/words-settings.js', 'welcome/words.js'];
 for (const file of TABLES) {
   BetterMoodleI18n.add = (table) => {
     for (const [text, entry] of Object.entries(table)) {
@@ -88,12 +88,12 @@ for (const [file, texts] of Object.entries(names)) for (const text of texts) wan
 /** The same in every language. */
 const SAME = new Set(['BetterMoodle', 'Moodle', 'Neon', 'Catppuccin', 'Pixel', 'Frontend', 'Backend', 'Python', 'Java', 'GitHub', 'Google Drive', 'Magyar (Hungarian)']);
 for (const [text, file] of wanted) if (!words.has(text) && !SAME.has(text)) problems.push(`${file}: no translation for "${text}"`);
-// A Moodle page has the first table only; the others come with the settings window or a plugin, too late for its own texts.
+// A Moodle page has the first tables only; the others come with the settings window or a plugin, too late for its own texts.
 const everyPage = JSON.parse(read('manifest.json')).content_scripts.flatMap((script) => script.js);
 for (const file of everyPage.filter((name) => !/^core\/(words|i18n)/.test(name))) {
   for (const [, literal] of read(file).matchAll(/\btr\(\s*('(?:[^'\\\n]|\\.)*')/g)) {
     const text = runInThisContext(literal);
-    if (words.has(text) && words.get(text)[0] !== TABLES[0]) problems.push(`${file}: the translation of "${text}" has to be in ${TABLES[0]}, not in ${words.get(text)[0]}`);
+    if (words.has(text) && !everyPage.includes(words.get(text)[0])) problems.push(`${file}: the translation of "${text}" has to be in ${TABLES[0]}, not in ${words.get(text)[0]}`);
   }
 }
 for (const [text, [file]] of words) if (!wanted.has(text)) problems.push(`${file}: nothing uses "${text}"`);

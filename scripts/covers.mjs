@@ -220,7 +220,7 @@ const pluginList = globalThis.BetterMoodlePlugins.OFFICIAL.map((plugin) => {
 const words = new Map();
 const { add } = globalThis.BetterMoodleI18n;
 globalThis.BetterMoodleI18n.add = (table) => { for (const [text, translations] of Object.entries(table)) words.set(text, translations); };
-for (const file of ['words', 'words-plugins', 'words-settings']) runInThisContext(read(`extension/core/${file}.js`));
+for (const file of ['words', 'words-student', 'words-plugins', 'words-settings']) runInThisContext(read(`extension/core/${file}.js`));
 globalThis.BetterMoodleI18n.add = add;
 const nameList = [...globalThis.BetterMoodleThemes.THEMES.map(({ name }) => name), ...SETS.map(({ name }) => name), ...STYLES.map(([, name]) => name), ...INK_SETS.map(([, name]) => name)];
 const sitePage = (file) => original(file === 'index.html' ? within('website/index.html', pluginList, HTML_BLOCK) : read(`website/${file}`).replace(/\r\n/g, '\n'), file);

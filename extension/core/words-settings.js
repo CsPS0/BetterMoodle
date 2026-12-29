@@ -405,7 +405,6 @@ BetterMoodleI18n.add({
   'Könyvespolc': ['Bookshelf', 'Bücherregal'],
   'A kurzusaid borítói egy sorban a naptár fölött. A menüben enélkül is ott vannak.': ['The covers of your courses in a row above the calendar. They are in the menu either way.', 'Die Cover deiner Kurse in einer Reihe über dem Kalender. Im Menü stehen sie auch so.'],
   'A naptár ezzel nyíljon': ['The calendar opens with', 'Der Kalender öffnet mit'],
-  'Oldalak': ['Pages', 'Seiten'],
   'A tartalom szélessége': ['Width of the content', 'Breite des Inhalts'],
   'Nagy képernyőn a keskenyebb szöveget könnyebb olvasni.': ['On a large screen, narrower text is easier to read.', 'Auf einem großen Bildschirm liest sich schmalerer Text leichter.'],
   'Teljes': ['Full', 'Voll'],

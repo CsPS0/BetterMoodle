@@ -149,6 +149,7 @@ function unscopedSelectors(css, scope) {
 }
 for (const [name, scope] of [
   ['content.css', /^((:where\()?html\[data-mp-active="true"\]|html\[data-mp-login\] )/], // both are set by BetterMoodle alone
+  ['student.css', /^html\[data-mp-active="true"\] body\.mp-overhaul-active|^html\[data-mp-active="true"\] #mp-/],
   ['eredeti.css', /^(html\[data-mp-active="true"\]:where\(\[data-mp-look="eredeti"\]\)|:where\(html\[data-mp-active="true"\]\[data-mp-look="eredeti"\]\))/]
 ]) {
   const bad = unscopedSelectors(readFileSync(join(EXT, 'content', name), 'utf8'), scope);

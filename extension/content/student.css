@@ -1,0 +1,777 @@
+/* ==========================================================================
+   BetterMoodle - What a student needs, and the parts of Moodle that every user shares (content/student.js)
+   Loaded after content.css and before eredeti.css, so it holds for both looks.
+   ========================================================================== */
+
+/* ---- Menu: messages, and the user's own pages ---- */
+html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-account > summary {
+  list-style: none;
+  user-select: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-account summary::-webkit-details-marker {
+  display: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-account summary > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--mp-text-muted);
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-account[open] > summary > svg,
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-pages[open] > summary > svg {
+  transform: rotate(180deg);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -4px -4px -4px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-face > :is(img, .userinitials) {
+  width: 24px !important;
+  height: 24px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 10.5px !important;
+  line-height: 24px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-account-pages {
+  max-height: min(46vh, 420px);
+  padding: 2px 0 6px;
+  overflow-y: auto;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-account-pages hr {
+  margin: 6px 10px;
+  border: none;
+  border-top: 1px solid var(--mp-border);
+  opacity: 1;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px 6px 37px;
+  border-radius: var(--mp-radius-inner);
+  color: var(--mp-text) !important;
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-page:hover {
+  background: var(--mp-surface-hover);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-page[aria-current] {
+  color: var(--mp-accent) !important;
+  font-weight: 600;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-pages > .mp-sb-page:not(summary) {
+  padding-left: 51px;
+}
+
+/* ---- What the activity itself put into Moodle's drawer: beside the page, or above it on a small screen ---- */
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks > details {
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks > details > summary::-webkit-details-marker {
+  display: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks > details[open] > summary > svg {
+  transform: rotate(180deg);
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .block {
+  margin: 0 !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .block .card-body {
+  padding: 0 16px 14px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .block .card-title {
+  display: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .block .card-text {
+  margin: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks ul ul {
+  padding-left: 14px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks li {
+  padding: 4px 0;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .allquestionsononepage,
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .qn_buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks .othernav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+@media (min-width: 1200px) {
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main:has(> #mp-page-blocks) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-rows: repeat(20, auto) 1fr;
+    column-gap: 20px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main:has(> #mp-page-blocks) > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main > #mp-module-header:has(~ #mp-page-blocks) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main > #mp-page-blocks {
+    grid-column: 2;
+    grid-row: 2 / 22;
+    align-self: start;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh / var(--mp-ui-scale, 1) - 32px);
+    overflow-y: auto;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-nav="topbar"] #region-main > #mp-page-blocks {
+    top: 72px;
+    max-height: calc(100vh / var(--mp-ui-scale, 1) - 88px);
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton {
+  position: relative;
+  float: none !important;
+  width: 34px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  overflow: hidden;
+  border-radius: var(--mp-radius-small) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+  font-weight: 600;
+  line-height: 24px !important;
+  text-align: center;
+  text-decoration: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton .thispageholder {
+  border: 1px solid var(--mp-border-strong) !important;
+  border-radius: inherit;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton.thispage .thispageholder {
+  border: 2px solid var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton .trafficlight {
+  height: 14px !important;
+  margin-top: 24px !important;
+  border: none !important;
+  background: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton:is(.answersaved, .requiresgrading, .complete) .trafficlight {
+  background: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton.correct .trafficlight {
+  background: var(--mp-success) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton:is(.partiallycorrect, .invalidanswer) .trafficlight {
+  background: var(--mp-warning) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton:is(.notanswered, .incorrect) .trafficlight {
+  background: var(--mp-danger) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .qnbutton.flagged .thispageholder::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 5px solid var(--mp-danger);
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  background: none;
+}
+
+/* The buttons that Moodle puts beside the name of an activity, such as the one that marks it as done */
+html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header [data-region="header-actions-container"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header [data-region="header-actions-container"] .header-action {
+  margin: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header [data-region="header-actions-container"] .btn {
+  min-height: 36px;
+  padding: 6px 14px !important;
+  border: 1px solid var(--mp-border-strong) !important;
+  border-radius: var(--mp-radius-inner) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+  font-size: 15px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header [data-region="header-actions-container"] .btn:hover {
+  background: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header [data-region="header-actions-container"] .btn:is(.btn-success, .btn-subtle-success, [data-toggletype="manual:undo"]) {
+  border-color: color-mix(in srgb, var(--mp-success) 45%, transparent) !important;
+  background: var(--mp-success-tint) !important;
+  color: var(--mp-success) !important;
+}
+@media (max-width: 700px) {
+  html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header .mp-course-hero-top:has(> [data-region="header-actions-container"]) {
+    flex-wrap: wrap;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header .mp-course-hero-top:has(> [data-region="header-actions-container"]) > .mp-course-hero-name {
+    flex: 1 1 150px !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active #mp-module-header .mp-course-hero-top > [data-region="header-actions-container"] {
+    flex: 1 0 100%;
+    margin-bottom: 14px;
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-hide-completion="true"] #mp-module-header .header-action:has([data-action="toggle-manual-completion"], .completion-dropdown) {
+  display: none;
+}
+
+/* ---- Moodle's dialogs, for everybody ---- */
+html[data-mp-active="true"] body.mp-overhaul-active:is(.modal-open, .lockscroll, .tox-dialog__disable-scroll) :is(#mp-sidebar, #mp-mobile-topbar, #theme_boost-drawers-blocks) {
+  z-index: 900 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .btn-close {
+  background: none !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .btn-close::before {
+  content: "";
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M2 2l12 12M14 2L2 14' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e") center / contain no-repeat;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .dropdown-item.text-danger {
+  color: var(--mp-danger) !important;
+}
+
+/* ---- Moodle's drawer with the other blocks, opened with the button beside the bell ---- */
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) {
+  --mp-beside: var(--mp-sidebar-width, 250px);
+  --mp-above: 0px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-nav="topbar"] {
+  --mp-beside: 0px;
+  --mp-above: 56px;
+}
+@media (max-width: 960px) {
+  html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) {
+    --mp-beside: 0px !important;
+    --mp-above: 56px;
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks:not(.not-initialized) {
+  display: block !important;
+  top: calc(var(--mp-above) * var(--mp-ui-scale, 1));
+  height: calc(100vh - var(--mp-above) * var(--mp-ui-scale, 1));
+  z-index: 9999;
+  border-left: 1px solid var(--mp-border-strong);
+  background: var(--mp-surface) !important;
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks :is(.drawerheader, .drawercontent) {
+  zoom: var(--mp-ui-scale, 1);
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher])[data-mp-blocks] #theme_boost-drawers-blocks .drawertoggle {
+  color: var(--mp-text) !important;
+}
+
+/* ---- Moodle's bar with the save buttons at the bottom of a long form ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .stickyfooter {
+  z-index: 900;
+}
+html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-teacher]) .sticky-footer-content-wrapper {
+  margin-left: calc(var(--mp-beside) * var(--mp-ui-scale, 1)) !important;
+  padding: 0 8px !important;
+}
+@media (max-width: 767.98px) {
+  html[data-mp-active="true"] body.mp-overhaul-active .stickyfooter {
+    height: auto;
+    min-height: 64px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .sticky-footer-content {
+    padding: 8px !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active:not(.hasstickyfooter) .stickyfooter {
+    transform: translateY(100%);
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-save-bar] #page-content {
+    padding-bottom: 96px !important;
+  }
+}
+
+/* ---- The row of selectors and buttons above a table ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .tertiary-navigation .d-flex:has(> .navitem) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tertiary-navigation :is(.dropdown-toggle, .select-menu .btn) {
+  display: inline-flex !important;
+  align-items: center;
+  height: auto !important;
+  min-height: 34px !important;
+  padding: 3px 12px !important;
+  line-height: 1.3 !important;
+}
+
+/* ---- Small pictures of Moodle's that are black, and lines that are nearly white ---- */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.comment-link, .groupmode-information, .collapsibleregioncaption, .ygtvcell, .path-mod-workshop #region-main) img.icon,
+html[data-mp-active="true"] body.mp-overhaul-active.path-mod-workshop #region-main img.icon:not(.activityicon),
+html[data-mp-active="true"] body.mp-overhaul-active .calendarwrapper img.icon.activityicon,
+html[data-mp-active="true"] body.mp-overhaul-active.path-calendar img.icon.activityicon {
+  filter: grayscale(1) invert(0.56);
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.border, .border-top, .border-bottom, .border-start, .border-end, .list-group-item, .coursebox, .paged-content-page-container) {
+  border-color: var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .form-control:is(.border, [class*="border-"]) {
+  border-color: var(--mp-border-strong) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active blockquote {
+  margin-left: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--mp-border-strong);
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active blockquote * {
+  color: inherit !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .progress {
+  background-color: var(--mp-surface-hover) !important;
+}
+
+/* ---- Why something cannot be opened yet ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .availabilityinfo:is(.isrestricted, .ishidden, .isfullinfo) {
+  background: none !important;
+  color: var(--mp-text-muted) !important;
+  font-size: 14px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .availabilityinfo.isrestricted :is(div, li, span, strong) {
+  color: inherit !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .availabilityinfo.isrestricted strong {
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #page-header .activity-dates :is(.date-item, .date-item-label) {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .availabilityinfo a {
+  color: var(--mp-accent) !important;
+}
+
+/* ---- The editor. The page being written in it gets its colours from dressEditors() ---- */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.tox.tox-tinymce, .tox .tox-dialog, .tox .tox-menu, .tox .tox-pop__dialog, .tox .tox-toolbar__overflow, .tox .tox-toolbar__secondary) {
+  border-color: var(--mp-border-strong) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-editor-header, .tox-menubar, .tox-toolbar, .tox-toolbar-overlord, .tox-toolbar__primary, .tox-statusbar, .tox-promotion, .tox-sidebar-wrap, .tox-edit-area__iframe, .tox-dialog__header, .tox-dialog__body, .tox-dialog__footer, .tox-dialog__body-content, .tox-anchorbar) {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-edit-area__iframe {
+  background: var(--mp-surface-2) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-statusbar :is(a, .tox-statusbar__path-item, .tox-statusbar__wordcount, .tox-statusbar__help-text) {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-mbtn, .tox-tbtn, .tox-split-button, .tox-button--naked, .tox-collection__item, .tox-dialog__body-nav-item) {
+  background: transparent !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-tbtn, .tox-button--naked, .tox-collection__item, .tox-split-button__chevron, .tox-statusbar__resize-handle, .tox-statusbar__branding) svg {
+  fill: var(--mp-text) !important;
+}
+/* Moodle's own buttons in it are pictures. */
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-tbtn svg:has(image) {
+  filter: grayscale(1) invert(0.56);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-tbtn--disabled, .tox-tbtn:disabled) svg {
+  fill: var(--mp-text-muted) !important;
+  opacity: 0.6;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-mbtn, .tox-tbtn, .tox-split-button, .tox-button--naked):is(:hover, :focus):not(:disabled, .tox-tbtn--disabled),
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-mbtn--active,
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-collection__item--active {
+  background: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-tbtn--enabled, .tox-collection__item--enabled) {
+  background: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-dialog-wrap__backdrop {
+  background: rgba(0, 0, 0, 0.55) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-label {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox :is(.tox-textfield, .tox-textarea, .tox-listbox, .tox-selectfield select) {
+  border-color: var(--mp-border-strong) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-button:not(.tox-button--naked, .tox-button--secondary) {
+  border-color: transparent !important;
+  background: var(--mp-accent-fill) !important;
+  color: var(--accent-fg) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-button--secondary {
+  border-color: var(--mp-border-strong) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tox .tox-collection__group {
+  border-color: var(--mp-border) !important;
+}
+
+/* ---- Quizzes ---- */
+html[data-mp-active="true"] body.mp-overhaul-active #quiz-timer-wrapper #quiz-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--mp-border-strong) !important;
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #quiz-timer-wrapper #quiz-timer[class*="timeleft"] {
+  border-color: var(--mp-danger) !important;
+  background: var(--mp-danger-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .info {
+  border: none !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .info :is(.no, .qno) {
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .info .questionflag :is(a, label, span) {
+  color: var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .info .questionflagimage {
+  filter: grayscale(1) invert(0.56);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .info .questionflag:has(input:checked) .questionflagimage {
+  filter: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que :is(.outcome, .comment, .history) {
+  border: none !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .outcome {
+  background: var(--mp-warning-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que :is(.feedback, .specificfeedback, .generalfeedback, .numpartscorrect, .rightanswer) {
+  background: none !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .answer :is(.correct, .partiallycorrect, .incorrect) .specificfeedback {
+  padding: 0 8px !important;
+  border-radius: var(--mp-radius-small);
+  background: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .qtype_essay_response:is(.readonly, [readonly]) {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que :is(.draghome, .drop):not(.dropbackground) {
+  color: #18181b !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que.ddwtos .drop,
+html[data-mp-active="true"] body.mp-overhaul-active .que.gapselect .drop {
+  background: var(--mp-surface-2);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que :is(.sortablelist li, .ordering .sortableitem) {
+  border-color: var(--mp-border-strong) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .answer :is(.icon.text-success, .fa-circle-check) {
+  color: var(--mp-success) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .que .answer :is(.icon.text-danger, .fa-circle-xmark) {
+  color: var(--mp-danger) !important;
+}
+
+/* ---- Books ---- */
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation {
+  position: static !important;
+  margin: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation .tertiary-navigation {
+  position: static !important;
+  height: auto !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation .tertiary-navigation > .d-flex {
+  flex: 1;
+  justify-content: space-between;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation :is(.btn-previous, .btn-next) {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 44px;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  transform: none !important;
+  border: 1px solid var(--mp-border-strong) !important;
+  border-radius: var(--mp-radius-inner) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation :is(.btn-previous, .btn-next):hover {
+  background: var(--mp-surface-hover) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active #mod_book-chaptersnavigation :is(.btn-previous, .btn-next) .icon {
+  margin: 0 !important;
+  color: inherit !important;
+}
+
+/* ---- Wiki, workshop, packages, notifications ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .wiki-toc {
+  border: 1px solid var(--mp-border) !important;
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .wiki-toc-title {
+  background: none !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active a.wiki_newentry {
+  color: var(--mp-danger) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(.userplan, .userplan dl, .userplan dt, .userplan dd) {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+@media (max-width: 767.98px) {
+  html[data-mp-active="true"] body.mp-overhaul-active .userplan dl.phase {
+    width: 100% !important;
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active .userplan :is(dt, dd).active {
+  background: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .userplan :is(.title, .details, .actions) {
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.path-mod-workshop :is(.grade, .submission-full, .submission-summary, .assessment-full, .assessment-summary, .header, .footer, .content, .attachments):not(.btn) {
+  border-color: var(--mp-border) !important;
+  background-color: transparent !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.path-mod-workshop :is(.submission-full, .submission-summary, .assessment-full, .assessment-summary) {
+  padding: 14px 16px;
+  border: none !important;
+  border-radius: var(--mp-radius);
+  background-color: var(--mp-surface) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.path-mod-workshop :is(.userdate, .created, .modified, .author) {
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(#imscp_layout, #scorm_layout) :is(.yui-layout-unit, .yui-layout-wrap, .yui-layout-hd, .yui-layout-bd, .yui-layout-doc),
+html[data-mp-active="true"] body.mp-overhaul-active :is(#scorm_toc, #scorm_tree, #scorm_toc_title, #scorm_navpanel, #imscp_toc, #imscp_tree) {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(#scorm_toc, #scorm_tree, #imscp_toc) :is(li, li > div, a, span, .ygtvlabel, .yui3-treeview-label, .yui3-treeview-row) {
+  background: none !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(#scorm_toc, #scorm_tree, #imscp_toc) :is(.yui3-treeview-selected > .yui3-treeview-row, .ygtvfocus .ygtvlabel) {
+  background: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(#scorm_nav, #imscp_nav) button {
+  border: 1px solid var(--mp-border-strong) !important;
+  border-radius: var(--mp-radius-small);
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active :is(#scorm_nav, #imscp_nav) button:disabled {
+  opacity: 0.45;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area,
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area :is(.control-area, .content-area) {
+  border-color: var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area .content-item-container {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area .content-item-container.unread {
+  background: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area .content-item-container:is(:hover, .selected) {
+  background: var(--mp-surface-hover) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .notification-area .timestamp {
+  color: var(--mp-text-muted) !important;
+}
+
+/* ---- Messages ---- */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.message-app, .drawer:has(> .message-app)) {
+  border-color: var(--mp-border) !important;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text) !important;
+}
+@media (max-width: 767.98px) {
+  /* Two columns do not fit: the conversations stand above the open one. */
+  html[data-mp-active="true"] body.mp-overhaul-active .message-app.main .row.g-0:has(> .conversationcontainer) {
+    display: block;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .message-app.main .row.g-0 > :is(.conversationcontainer, .col-8) {
+    width: 100%;
+    max-width: none;
+    height: auto !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .message-app.main .conversationcontainer > .border-end {
+    height: auto !important;
+    border: none !important;
+    border-bottom: 1px solid var(--mp-border-strong) !important;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .message-app.main .conversationcontainer .panel-body-container {
+    height: auto !important;
+    max-height: 42vh;
+    overflow-y: auto;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active .message-app.main .row.g-0 > .col-8 {
+    height: 62vh !important;
+  }
+}
+html[data-mp-active="true"] body.mp-overhaul-active .message-app .message {
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .message-app .tail {
+  display: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .message-app .message.send {
+  background: var(--mp-accent-tint) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .message-app .message :is(h1, h2, h3, h4, h5, h6, p, div, span) {
+  color: inherit !important;
+}
+
+/* ---- Cards whose text touches the edge ---- */
+html[data-mp-active="true"] body.mp-overhaul-active :is(.box.generalbox, .box.contentbox, .quizinfo, .quizattempt, .enrol_info):not(:has(> :is(table, .forumpost, .que):only-child), .p-0, .book_content .generalbox) {
+  padding: 14px 16px !important;
+}
+
+/* ---- Course page: what became of an assignment ---- */
+html[data-mp-active="true"] body.mp-overhaul-active .mp-hand-in-note {
+  color: var(--mp-text-muted);
+  font-size: 14px;
+}
+
+/* ---- Small things ---- */
+/* Buttons that Moodle gives no class, such as those of a lesson with a password. */
+html[data-mp-active="true"] body.mp-overhaul-active #region-main input[type="submit"]:not([class]) {
+  padding: 8px 16px;
+  border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius-small);
+  background: var(--mp-surface-2);
+  color: var(--mp-text);
+  font-weight: 600;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .lessonbutton.standardbutton:has(> input:not([class])) {
+  display: inline-block;
+  margin-right: 8px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .tertiary-navigation .navitem > .btn {
+  height: auto !important;
+  white-space: nowrap;
+}
+/* A package has a width of its own: it scrolls, not the page. */
+html[data-mp-active="true"] body.mp-overhaul-active #imscp_layout {
+  max-width: 100%;
+  overflow-x: auto;
+  background: transparent !important;
+}
+/* The notice of a planned maintenance stands over the page: the text behind it must not show through. */
+html[data-mp-active="true"] body.mp-overhaul-active .maintenancewarning {
+  background: var(--mp-surface-2) !important;
+  border: 1px solid var(--mp-warning) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .coursebox {
+  border-color: var(--mp-border) !important;
+}
+@media (max-width: 767.98px) {
+  /* A button with a long text gets two lines, not half of each. */
+  html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn.btn-secondary,
+  html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-page="login"]) #region-main .btn.btn-primary:not(.mp-btn) {
+    height: auto !important;
+    min-height: 38px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active.path-admin-tool-lp #region-main .float-end.border {
+    float: none !important;
+    max-width: 100%;
+    margin: 0 0 12px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active.path-admin-tool-lp #region-main .float-end.border input {
+    max-width: 270px;
+  }
+}

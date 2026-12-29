@@ -376,8 +376,10 @@ BetterMoodle/
 │   │   ├── notices.js      # Moodle's notifications: reading, marking, taking off the list (no page needed)
 │   │   ├── notices-panel.js # The panel that shows them
 │   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
+│   │   ├── student.js      # Messages and account menu, an activity's own blocks and buttons, state of an assignment
 │   │   ├── content.js      # Moodle detection, DOM overhaul, calendar, media, Shadow DOM UI
 │   │   ├── content.css     # Page styles, every selector scoped under html[data-mp-active="true"]
+│   │   ├── student.css     # Styles for activities, messages, dialogs and the text editor
 │   │   ├── eredeti.css     # The original look: only what differs from content.css
 │   │   ├── drive-player.js # Embedded Drive player only (MAIN world): passes on its stream list
 │   │   └── drive-relay.js  # Same frame, extension side: sends the list to the background
@@ -457,6 +459,16 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - An assignment that the user grades has `grading: { submitted, total, waiting, url }` in `tasks.js`; a student's has no such field. Moodle 5.1 and newer send the numbers with the overview of a course. On older ones they are read from the course's list of assignments, where `total` is 0, because Moodle does not say how many could hand it in.
 - On a course's page **Javítás** is there when the assignment's own page links to the grading page. Links in the description do not count, those are the teacher's text. The numbers come from one request for the whole course, sent only then.
 - Plugins do not get the assignments that the user grades (`bm.tasks()`), as they are about one's own work.
+
+## Students, and what everybody shares
+
+- BetterMoodle hides Moodle's top bar, its drawers, its footer and, on activity pages, its page header. What a user needs from them is taken from the page by `content/student.js`; it asks Moodle for nothing more. As with teachers, it goes by what Moodle put on the page.
+- **Üzenetek** in the menu is there when Moodle's bar has its messages button; the number is that button's, and it changes with it. The user's name at the bottom of the menu opens the pages of Moodle's user menu (with the languages) and the links that the school put into its bar and footer. Logging out, switching roles, administration and links to moodle.com are left out.
+- A quiz's questions, a book's contents, a lesson's menu and clock are blocks that the activity adds itself (`.block_fake`). `arrange(true)` moves them into `#mp-page-blocks`: beside the page from 1200px, above it on smaller screens. It also moves **Késznek jelölés** and the other buttons of Moodle's page header into BetterMoodle's. They are moved, not copied, so Moodle's scripts keep working. A comment keeps each one's place, and `arrange(false)` puts them back. The other blocks stay in Moodle's drawer, behind **Blokkok**.
+- The text in Moodle's editor is a page in a frame. It gets the theme's colours in a `<style>` of its own, which is never part of what is saved. The page changes often (some quiz questions do it ten times a second), so a change only looks for new editors.
+- On a course's page, what an assignment's row says comes from the assignment's own page (`handInOf()`): Moodle has a button there only for what is possible. If the page has no table of states, the row stays as it was.
+- An event that says when something opens is not shown as overdue once it has opened (`isDeadline()`).
+- `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody.
 
 ## Languages
 
@@ -794,6 +806,9 @@ node scripts/test-video.mjs
 
 # Reading and sorting assignments (extension/content/tasks.js)
 node scripts/test-tasks.mjs
+
+# What a student can do with an assignment, and which events are deadlines (extension/content/student.js)
+node scripts/test-student.mjs
 
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs

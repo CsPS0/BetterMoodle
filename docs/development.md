@@ -24,6 +24,9 @@ node scripts/test-video.mjs
 # Reading and sorting assignments (extension/content/tasks.js)
 node scripts/test-tasks.mjs
 
+# What a student can do with an assignment, and which events are deadlines (extension/content/student.js)
+node scripts/test-student.mjs
+
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs
 

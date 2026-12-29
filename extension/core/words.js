@@ -13,6 +13,8 @@ BetterMoodleI18n.add({
   'BetterMoodle Irányítópult': ['BetterMoodle dashboard', 'BetterMoodle-Dashboard'],
   'Irányítópult': ['Dashboard', 'Dashboard'],
   'Feladatok': ['Assignments', 'Aufgaben'],
+  'Üzenetek': ['Messages', 'Mitteilungen'],
+  'Oldalak': ['Pages', 'Seiten'],
   'Minden kurzus feladatai egy helyen': ['The assignments of every course in one place', 'Die Aufgaben aller Kurse an einem Ort'],
   'Kurzusaim': ['My courses', 'Meine Kurse'],
   '{1} teendő': ['{1} to do', '{1} offen'],
