@@ -91,7 +91,7 @@ fun CalendarScreen() {
                 if (original) SectionTitle(Format.longDay(selected, today)) else SectionTitle(name, trailing = Format.plainDay(selected).takeIf { !name.contains(it, true) })
             }
             if (list.isEmpty()) item(key = "none") { Quiet(tr("Ezen a napon nincs esemény.")) }
-            cardItems(list.size) { if (original) TimeRow(list[it], now) else EventRow(list[it], now) }
+            cardItems(list.size) { if (original) TimeRow(list[it], now) else DayEventRow(list[it]) }
         }
     }
 }

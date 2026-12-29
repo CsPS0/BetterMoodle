@@ -23,12 +23,16 @@ object Queries {
     fun month(m: YearMonth) = Query("core_calendar_get_calendar_monthly_view", mapOf("year" to m.year, "month" to m.monthValue, "includenavigation" to false))
     fun contents(courseId: Long) = Query("core_course_get_contents", mapOf("courseid" to courseId))
     fun module(cmid: Long) = Query("core_course_get_course_module", mapOf("cmid" to cmid))
-    fun assignments(courseId: Long) = Query("mod_assign_get_assignments", mapOf("courseids" to listOf(courseId)))
+    /** Of one course, which the user may also look at without being enrolled in it. */
+    fun assignments(courseId: Long) = Query("mod_assign_get_assignments", mapOf("courseids" to listOf(courseId), "includenotenrolledcourses" to true))
     /** Of every course the user is enrolled in. */
     fun allAssignments() = Query("mod_assign_get_assignments", key = "all-assignments")
     fun submission(assignId: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId))
     /** The numbers of one group, for those who grade only their own. */
     fun submission(assignId: Long, group: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId, "groupid" to group))
+    /** How the works on a course's assignments stand, all in one answer (Moodle 5.1). */
+    fun overview(courseId: Long) = Query(OVERVIEW, mapOf("courseid" to courseId, "modname" to "assign"))
+    const val OVERVIEW = "core_courseformat_get_overview_information"
     fun groups(cmid: Long) = Query("core_group_get_activity_allowed_groups", mapOf("cmid" to cmid))
     fun allGrades(s: Session) = Query("gradereport_overview_get_course_grades", mapOf("userid" to s.userId))
     fun grades(s: Session, courseId: Long) = Query("gradereport_user_get_grade_items", mapOf("courseid" to courseId, "userid" to s.userId))

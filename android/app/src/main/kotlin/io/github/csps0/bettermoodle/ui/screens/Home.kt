@@ -112,7 +112,9 @@ fun HomeScreen(unread: Int?) {
             same.isNotEmpty() -> item(key = "same") { SameCovers(same) }
         }
 
-        val waiting = Tasks.parts(tasks?.data.orEmpty().filter { it.waiting > 0 }, now).flatMap { it.second }
+        // The oldest first, as among the tasks, but what is left of last year's courses does not push out this year's.
+        val over = courses.data.orEmpty().filter { it.isPast(now) }.map { it.id }.toSet()
+        val waiting = Tasks.parts(tasks?.data.orEmpty().filter { it.waiting > 0 }, now).flatMap { it.second }.sortedBy { it.assignment.courseId in over }
         if (waiting.isNotEmpty()) {
             val rows = if (waiting.size > 4) 3 else waiting.size
             item(key = "grading") { SectionTitle(tr("Javításra vár"), trailing = "${waiting.size}") }
@@ -247,6 +249,13 @@ fun EventRow(event: Event, now: Long) {
     val nav = LocalNav.current
     val side = Format.dueSide(event.time, now)
     DeadlineRow(event.courseId, event.name, event.courseName, side.main, side.small, dueTone(side)) { nav.open(event) }
+}
+
+/** The same under a day of the calendar: the day is known, and what is over there may well have been done. */
+@Composable
+fun DayEventRow(event: Event) {
+    val nav = LocalNav.current
+    DeadlineRow(event.courseId, event.name, event.courseName, Format.time(event.time), "") { nav.open(event) }
 }
 
 internal fun Nav.open(event: Event) = when {

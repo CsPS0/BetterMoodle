@@ -161,8 +161,8 @@ fun rememberTasks(session: Session, toGrade: Boolean = false): Loaded<List<Task>
     val repo = LocalApp.current.repo
     val loader = remember(repo, session) { TaskLoader(repo, session) }
     return rememberLoaded(session.site to session.userId, { loader.inMemory() }) { self, force ->
-        self.refreshing = force && !toGrade
-        loader.load(force && !toGrade, toGrade) { self.data = it }
+        self.refreshing = force
+        loader.load(force, toGrade) { self.data = it }
     }
 }
 

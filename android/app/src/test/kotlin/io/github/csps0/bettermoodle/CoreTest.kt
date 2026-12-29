@@ -339,6 +339,47 @@ class CoreTest {
         assertEquals(listOf(800L, 900L, 0L), order)
     }
 
+    /** What Moodle 5.2 answered to people who teach, with the parts that are not read left out. */
+    @Test fun numbersFromTheOverviewOfACourse() {
+        fun item(key: String, content: String, alerts: Int = 0) = """{"key":"$key","name":"x","alertlabel":"","alertcount":"$alerts","contentjson":${JSONObject.quote(content)},"extrajson":null}"""
+        fun works(value: Int, sentence: String) = item("submissions", """{"value":$value,"datatype":"integer","content":"<strong>$value<\\/strong>$sentence"}""")
+        fun row(cmid: Int, vararg items: String, error: Boolean = false) = """{"name":"x","modname":"assign","contextid":1,"cmid":$cmid,"url":"u","haserror":$error,"items":[${(listOf(item("name", """{"hidden":false}""")) + items).joinToString(",")}]}"""
+        val actions = """{"content":"x","badge":null}"""
+        val rows = listOf(
+            row(76, works(2, ", \\u00f6sszesen 4"), item("actions", actions, 2)),
+            row(78, works(1, " of 1"), item("actions", actions, 1)),
+            row(79, works(0, ", \\u00f6sszesen 4"), item("actions", actions)),
+            row(80, works(4, ", \\u00f6sszesen 4"), item("actions", actions, 4)),
+            row(81, works(3, ""), item("actions", actions, 1)),
+            // Whoever only looks is told the date and their own grade, and a closed one has nothing but its name.
+            row(114, item("duedate", """{"timestamp":1798412340}"""), item("Értékelés", """{"value":"-","datatype":"string","content":"-"}""")),
+            row(100, error = true),
+            // Whoever hands it in.
+            row(120, item("submissionstatus", """{"value":"submitted","content":"Beadva"}""")),
+        )
+        val data = JSONObject("""{"courseid":8,"hasintegration":true,"headers":[],"activities":[${rows.joinToString(",")}]}""")
+        fun numbers(cmid: Long) = Parse.grading(Parse.inOverview(data, cmid)!!)
+        assertEquals(listOf(Grading(4, 2, 2), Grading(1, 1, 1), Grading(4, 0, 0), Grading(4, 4, 4), Grading(0, 3, 1)), listOf(76L, 78, 79, 80, 81).map(::numbers))
+        assertEquals(listOf(null, null, null), listOf(114L, 100, 120).map(::numbers))
+        assertEquals("a new assignment, which an old answer does not know", null, Parse.inOverview(data, 500))
+        assertEquals("without assignments", null, Parse.inOverview(JSONObject("""{"courseid":8,"hasintegration":false,"headers":[],"activities":[]}"""), 76))
+    }
+
+    /** An assignment with a scale, with points, without a grade, and from a Moodle that does not say it. */
+    @Test fun whetherAnAssignmentGivesAGrade() {
+        val list = Parse.assignments(JSONObject("""{"courses":[{"id":1,"fullname":"x","assignments":[{"id":1,"grade":-2},{"id":2,"grade":100},{"id":3,"grade":0},{"id":4}]}]}"""))
+        assertEquals(listOf(true, true, false, true), list.map { it.graded })
+    }
+
+    /** Moodle tells about an online lesson while it is on. It has begun, so nobody is late with it, and its name is only half a sentence. */
+    @Test fun aLessonThatHasBegunIsNoDeadline() {
+        val events = Parse.events(JSONObject("""{"events":[
+            {"id":1,"name":"Online óra is scheduled for","activityname":"Online óra","modulename":"bigbluebuttonbn","eventtype":"meeting_start","timesort":100},
+            {"id":2,"name":"Teszt opens","activityname":"Teszt","modulename":"quiz","eventtype":"open","timesort":200},
+            {"id":3,"name":"Dolgozat is due","activityname":"Dolgozat","modulename":"assign","eventtype":"due","timesort":300}]}"""))
+        assertEquals(listOf("Online óra" to true, "Teszt opens" to true, "Dolgozat" to false), events.map { it.name to it.opens })
+    }
+
     /** The extension writes the same (dueSide() in tasks.js). */
     @Test fun deadlinesInTwoLines() {
         val today = java.time.LocalDate.of(2026, 3, 11) // a Wednesday

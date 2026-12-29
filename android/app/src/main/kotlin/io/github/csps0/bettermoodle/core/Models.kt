@@ -13,7 +13,7 @@ data class Course(
 data class Event(
     val id: Long, val name: String, val module: String, val courseId: Long, val courseName: String,
     val time: Long, val overdue: Boolean, val url: String?, val cmid: Long?,
-    /** Something can be done from then on: a quiz opens. That is no deadline. */
+    /** Something can be done from then on: a quiz opens, a lesson begins. That is no deadline. */
     val opens: Boolean = false,
 )
 
@@ -64,6 +64,8 @@ data class Assignment(
     val opens: Long, val due: Long, val cutoff: Long, val draftsEnabled: Boolean, val team: Boolean,
     val fileEnabled: Boolean, val textEnabled: Boolean, val maxFiles: Int, val maxBytes: Long, val types: List<String>,
     val offline: Boolean = false, val courseId: Long = 0, val courseName: String = "",
+    /** Whether its works get a grade at all. */
+    val graded: Boolean = true,
 )
 
 /** What Moodle tells those who grade an assignment. Where groups hand in together, it counts groups. */
@@ -107,7 +109,8 @@ object Parse {
         val module = e.text("modulename").orEmpty()
         val type = e.text("eventtype").orEmpty()
         // "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded.
-        val plain = type.isEmpty() || type == "due" || type == "close"
+        // Of an online lesson it has only half a sentence, "<activity> is scheduled for".
+        val plain = type.isEmpty() || type == "due" || type == "close" || type == LESSON_BEGINS
         return Event(
             id = e.optLong("id"),
             name = Html.toText(e.text("activityname").takeIf { plain } ?: e.text("name")),
@@ -118,9 +121,12 @@ object Parse {
             overdue = e.flag("overdue"),
             url = url,
             cmid = if (module.isEmpty()) null else Site.query(url, "id")?.toLongOrNull(),
-            opens = type.startsWith("open"),
+            opens = type.startsWith("open") || type == LESSON_BEGINS,
         )
     }
+
+    /** Of BigBlueButton. Moodle tells about it while the lesson is on. */
+    private const val LESSON_BEGINS = "meeting_start"
 
     fun events(data: Any): List<Event> = data.obj().optJSONArray("events").objects().map(::event).sortedBy { it.time }
 
@@ -243,6 +249,7 @@ object Parse {
                 maxBytes = config("file", "maxsubmissionsizebytes")?.toLongOrNull() ?: 0,
                 types = config("file", "filetypeslist").orEmpty().split(Regex("[,;\\s]+")).filter { it.isNotEmpty() },
                 offline = a.flag("nosubmissions"), courseId = course.optLong("id"), courseName = course.plain("fullname"),
+                graded = a.optDouble("grade", 100.0) != 0.0, // points, or a scale's number below zero
             )
         }
 
@@ -272,6 +279,25 @@ object Parse {
                 Grading(it.optInt("participantcount"), it.optInt("submissionssubmittedcount"), it.optInt("submissionsneedgradingcount"))
             },
         )
+    }
+
+    /** What a course's overview says about one of its activities, or null when it does not know it. */
+    fun inOverview(data: Any, cmid: Long): JSONObject? = data.obj().optJSONArray("activities").objects().firstOrNull { it.optLong("cmid") == cmid }
+
+    /**
+     * The numbers of an assignment in a course's overview, or null when the user does not grade it. They are right where those of
+     * the assignment's own answer are not: everybody counts once, groups that hand in together count too, and whoever may only
+     * look gets none. The extension reads the same (taught() in tasks.js).
+     */
+    fun grading(overview: JSONObject): Grading? {
+        val items = overview.optJSONArray("items").objects().associateBy { it.optString("key") }
+        val works = items["submissions"]?.text("contentjson")?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (works == null || works.isNull("value") || overview.flag("haserror")) return null
+        val submitted = works.optInt("value")
+        // All of them stand only in Moodle's sentence: "20, összesen 22" or "20 of 22".
+        val numbers = Regex("\\d+").findAll(works.plain("content")).mapNotNull { it.value.toIntOrNull() }.toMutableList()
+        val total = if (numbers.remove(submitted)) numbers.singleOrNull()?.takeIf { it >= submitted } else null
+        return Grading(total ?: 0, submitted, items["actions"]?.optInt("alertcount") ?: 0)
     }
 
     /** The numbers of the groups that the user may see in one activity. */

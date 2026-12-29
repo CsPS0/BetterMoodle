@@ -487,6 +487,95 @@ class ScreensTest {
         assertTrue(rule.onAllNodesWithText("Leadott munkák").fetchSemanticsNodes().isEmpty())
     }
 
+    /** Moodle 5.1 has the numbers of a whole course in one answer, and only those are right: for groups that hand in together, for works without a grade, and for whoever may only look. */
+    @Test fun numbersFromTheOverviewOfTheCourse() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        val info = moodle.answers.getValue(MoodleApi.SITE_INFO)
+        moodle.answers[MoodleApi.SITE_INFO] = { JSONObject(info(it)).apply { getJSONArray("functions").put(JSONObject("""{"name":"core_courseformat_get_overview_information","version":"1"}""")) }.toString() }
+        moodle.answers["mod_assign_get_submission_status"] = {
+            fun summary(total: Int, submitted: Int, waiting: Int) = """{"gradingsummary":{"participantcount":$total,"submissionssubmittedcount":$submitted,"submissionsneedgradingcount":$waiting}}"""
+            when (it["assignid"]) {
+                "2" -> summary(8, 5, 0) // teams, of which Moodle never says that they wait
+                "4" -> summary(22, 3, 3) // it gives no grade
+                "21" -> summary(8, 5, 3) // the user may only look
+                "22" -> "{}" // separate groups
+                else -> states(it)
+            }
+        }
+        fun item(key: String, content: String, alerts: Int = 0) = """{"key":"$key","alertcount":"$alerts","contentjson":${JSONObject.quote(content)}}"""
+        fun row(cmid: Int, total: Int, submitted: Int, waiting: Int) =
+            """{"cmid":$cmid,"haserror":false,"items":[${item("submissions", """{"value":$submitted,"content":"<strong>$submitted</strong>, összesen $total"}""")},${item("actions", "{}", waiting)}]}"""
+        var waiting = 2
+        moodle.answers["core_courseformat_get_overview_information"] = {
+            """{"courseid":${it["courseid"]},"hasintegration":true,"headers":[],"activities":[${row(102, 8, 5, waiting)},${row(104, 22, 3, 0)},{"cmid":121,"haserror":false,"items":[${item("duedate", "{}")}]},${row(122, 22, 9, 3)}]}"""
+        }
+        fun asked(function: String) = moodle.calls.count { function in it.function }
+        open()
+        waitFor("Javításra vár"); waitFor("2 javításra vár"); waitFor("3 javításra vár")
+        tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); waitFor("5 / 8 beadva")
+        for (text in listOf("9 / 22 beadva", "3 / 22 beadva")) scrollTo(text)
+        assertEquals("only the course with such assignments, and none of its groups", 1 to 0, asked("get_overview_information") to asked("get_activity_allowed_groups"))
+        assertEquals(setOf("24"), moodle.calls.filter { "get_overview_information" in it.function }.map { it.params["courseid"] }.toSet())
+        // Coming back from the website, the numbers are asked for again.
+        waiting = 1
+        tap("Teendő (5)"); rule.waitForIdle()
+        for (text in listOf("Beszámoló beadása", "Alhálózatok számolása")) assertTrue(text, rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty())
+        tap("Packet Tracer labor"); waitFor("1 javításra vár"); waitFor("5 / 8 beadva"); waitFor("Leadott munkák")
+    }
+
+    /** An older Moodle counts works that wait for a grade also where none is given. */
+    @Test fun withoutAGradeNothingWaits() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        val list = moodle.answers.getValue("mod_assign_get_assignments")
+        moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] in listOf("2", "4")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":7}}""" else states(it) }
+        moodle.answers["mod_assign_get_assignments"] = { list(it).replace(""""cmid":104,""", """"cmid":104,"grade":0,""").replace(""""cmid":102,""", """"cmid":102,"grade":-3,""") }
+        open()
+        waitFor("Javításra vár"); waitFor("7 javításra vár")
+        assertEquals(1, rule.onAllNodes(hasText("7 javításra vár", substring = true)).fetchSemanticsNodes().size)
+    }
+
+    /** The first screen finds out that there is something to grade, also when it has a list from before, or one that was interrupted. */
+    @Test fun homeNoticesNewWorks() {
+        fun asked() = moodle.calls.count { it.function == "mod_assign_get_submission_status" }
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        // Moodle answers about four and then says nothing sensible any more.
+        var left = 4
+        moodle.answers["mod_assign_get_submission_status"] = { synchronized(this) { if (left-- > 0) states(it) else "<html>" } }
+        told(minutesAgo = 5)
+        val before = asked()
+        moodle.answers["mod_assign_get_submission_status"] = {
+            if (it["assignid"] in listOf("26", "27", "25", "24")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":6}}""" else states(it)
+        }
+        open()
+        waitFor("Javításra vár"); waitFor("6 javításra vár")
+        assertTrue("only about those it does not know, ${asked() - before}", asked() - before <= 8)
+    }
+
+    /** What is left of last year's courses does not push this year's works off the first screen. */
+    @Test fun worksOfPastCoursesComeLast() {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        val courses = moodle.answers.getValue("core_enrol_get_users_courses")
+        moodle.answers["core_enrol_get_users_courses"] = { JSONArray(courses(it)).apply { for (i in 0 until length()) if (getJSONObject(i).getInt("id") == 48) getJSONObject(i).put("enddate", 1000) }.toString() }
+        moodle.answers["mod_assign_get_submission_status"] = {
+            if (it["assignid"] in listOf("1", "2", "23", "24", "25")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":${it["assignid"]}}}""" else states(it)
+        }
+        open()
+        waitFor("és még 2 feladat"); waitFor("2 javításra vár"); waitFor("25 javításra vár")
+        val top = { text: String -> rule.onAllNodesWithText(text).fetchSemanticsNodes().first().boundsInRoot.top }
+        assertTrue(top("2 javításra vár") < top("25 javításra vár"))
+    }
+
+    /** Under a day of the calendar stands only the time: what is over may well have been done. */
+    @Test fun calendarSaysOnlyTheTime() {
+        val past = System.currentTimeMillis() / 1000 - 3600
+        moodle.answers["core_calendar_get_calendar_monthly_view"] = {
+            """{"weeks":[{"days":[{"mday":${LocalDate.now().dayOfMonth},"events":[{"id":1,"name":"Dolgozat határideje","activityname":"Dolgozat","modulename":"assign","eventtype":"due","timestart":$past,"timesort":$past,"course":{"id":48,"fullname":"Matematika 11.B"}}]}]}]}"""
+        }
+        open()
+        tap("Naptár"); waitFor("Dolgozat"); waitFor(Format.time(past))
+        assertTrue(rule.onAllNodes(hasText("lejárt", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
     /** Works come in and get their grades somewhere else, so an old number is asked for again. */
     @Test fun numbersOfWorksAreAskedAgain() {
         val states = moodle.answers.getValue("mod_assign_get_submission_status")
@@ -1107,6 +1196,63 @@ class ScreensTest {
         waitFor("anna")
         assertNull(app.login.password())
         assertNull(app.session)
+    }
+
+    /** The user does not wait for a refusal and signs in with the right password: the late answer must not end that sign-in or take the password away. */
+    @Test fun lateRefusalLeavesTheNewSignInAlone() = lateRefusal(moodle)
+    @Test fun lateRefusalLeavesAnotherAccountAlone() = FakeMoodle().fill().use { it.token = "other"; lateRefusal(it) }
+
+    private fun lateRefusal(next: FakeMoodle) {
+        SavedLogin(prefs, TestVault).save("anna", "regi")
+        val answer = CountDownLatch(1)
+        moodle.beforeLogin = { answer.await(10, TimeUnit.SECONDS) }
+        open()
+        waitFor("Matematika 11.B")
+        moodle.token = "new"
+        tap("Naptár"); until { logins() == 1 }
+        moodle.beforeLogin = {}
+        app.signOut()
+        waitFor("Felhasználónév")
+        app.scope.launch { app.signIn(next.site, "anna", "jo", true) }
+        until { app.session?.token == next.token && app.login.password() == "jo" }
+        answer.countDown()
+        repeat(10) { Thread.sleep(50); rule.waitForIdle() } // for the refusal to arrive
+        assertEquals(next.token, app.session?.token)
+        assertEquals("jo", app.login.password())
+        assertEquals(if (next === moodle) 2 else 1, logins())
+        waitFor("Matematika 11.B")
+    }
+
+    /** Another Moodle has other courses under the same numbers. What the user chose for the first one's comes back with it. */
+    @Test fun namesAndCoversStayWithTheirMoodle() {
+        open()
+        waitFor("Matematika 11.B")
+        val own = mapOf(48L to CourseCovers(art = "matek", ink = 3, name = "Matek"))
+        app.change(app.settings.copy(courses = own, names = mapOf("Tanár Éva" to "Éva néni")))
+        waitFor("Matek")
+        fun signIn(site: String) {
+            app.scope.launch { app.signIn(site, "anna", "jo", true) }
+            until { app.session?.site == site }
+        }
+        FakeMoodle().fill().use { other ->
+            app.signOut()
+            signIn(other.site)
+            assertEquals(emptyMap<Long, CourseCovers>(), app.settings.courses)
+            waitFor("Matematika 11.B")
+            app.change(app.settings.copy(courses = mapOf(48L to CourseCovers(name = "Fizika"))))
+            app.signOut()
+            signIn(moodle.site)
+            assertEquals(own, app.settings.courses)
+            assertEquals(own, AppState(app.context, TestVault).settings.courses) // and the next time the app opens
+            assertEquals(mapOf("Tanár Éva" to "Éva néni"), app.settings.names) // people and words are not known by a number
+            app.signOut()
+            signIn(other.site)
+            assertEquals("Fizika", app.settings.courses[48]?.name)
+            // Signing out and in on the same site changes nothing.
+            app.signOut()
+            signIn(other.site)
+            assertEquals("Fizika", app.settings.courses[48]?.name)
+        }
     }
 
     /** Who cannot sign in needs it the most, so it is there as well. Nothing in it tells who reports. */

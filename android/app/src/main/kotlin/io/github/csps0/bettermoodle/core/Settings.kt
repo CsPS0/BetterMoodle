@@ -44,9 +44,7 @@ data class Settings(
         put("highContrast", contrast)
         put("customThemes", JSONArray(themes.map(Themes::json)))
         put("coverPacks", JSONArray(packs.map(::json)))
-        put("courseStyles", JSONObject().apply {
-            for ((id, c) in courses) put("$id", JSONObject().apply { c.art?.let { put("art", it) }; c.ink?.let { put("colour", it) }; c.name?.let { put("name", it) } })
-        })
+        put("courseStyles", coursesJson())
         put("names", JSONObject(names))
         put("appStart", start)
         put("dashShelf", shelf)
@@ -62,6 +60,12 @@ data class Settings(
         put("appUpdates", updates)
         put("language", language)
     }
+
+    /** What was chosen for single courses. */
+    fun coursesJson() = JSONObject().apply {
+        for ((id, c) in courses) put("$id", JSONObject().apply { c.art?.let { put("art", it) }; c.ink?.let { put("colour", it) }; c.name?.let { put("name", it) } })
+    }
+    fun withCourses(raw: JSONObject?) = copy(courses = courses(raw))
 
     private fun look() = JSONObject().apply {
         put("theme", theme)

@@ -37,6 +37,7 @@ import io.github.csps0.bettermoodle.data.Watch
 import io.github.csps0.bettermoodle.ui.AppIcon
 import io.github.csps0.bettermoodle.ui.Cover
 import io.github.csps0.bettermoodle.ui.Look
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
@@ -147,6 +148,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
             Lang.use(settings.language, List(phone.size()) { phone[it] })
         }
 
+        private const val SITES = 5
         private fun whose(s: Session) = "${s.site} ${s.userId}"
         fun asideIn(prefs: SharedPreferences, s: Session?): Aside {
             val saved = prefs.getString("aside", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -269,7 +271,8 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     private suspend fun renew(of: Session, old: String): String? = renewing.withLock { withContext(NonCancellable) { signInAgain(of, old) } }
 
     private suspend fun signInAgain(of: Session, old: String): String? {
-        val s = session?.takeIf { it.sameAccount(of) } ?: return null // never give one account's token to another's site
+        // Never give one account's token to another's site. Whoever asked has signed out: a refusal would end the sign-in of the next one.
+        val s = session?.takeIf { it.sameAccount(of) } ?: throw CancellationException("Signed out")
         if (s.token != old) return s.token // another request was first
         val username = login.username ?: return null
         val password = withContext(Dispatchers.IO) { login.password() } ?: return null
@@ -277,11 +280,12 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
             MoodleApi.login(s.site, username, password)
         } catch (e: MoodleException) {
             if (e.network) throw e // no connection says nothing about the password
+            if (session !== s) return signInAgain(of, old) // the user did not wait for this: another password may be saved by now
             // Never try a refused password again: repeated failures can lock the account.
             if (e.code == "invalidlogin") login.forgetPassword()
             return null
         }
-        if (session !== s) return null
+        if (session !== s) return signInAgain(of, old)
         val renewed = s.copy(token = tokens.token, privateToken = tokens.privateToken ?: s.privateToken)
         renewed.save(prefs)
         session = renewed
@@ -324,6 +328,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         val info = MoodleApi(site, tokens.token).call(MoodleApi.SITE_INFO)
         val s = Session.from(site, tokens, info)
         cacheDir().deleteRecursively()
+        lastSite?.takeIf { it != site }?.let { moveCourses(it, site) }
         s.save(prefs)
         connect(s)
         signInMessage = null
@@ -331,6 +336,20 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
         session = s
         Watch.plan(context, settings, true)
         Watch.soon(context, settings, true)
+    }
+
+    /**
+     * Courses are known by their numbers, and another Moodle has other courses under the same ones. So the names and covers
+     * that the user chose for them stay with their site. They are not in the settings, whose codes must not carry them.
+     */
+    private fun moveCourses(from: String, to: String) {
+        val elsewhere = prefs.getString("coursesElsewhere", null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+        val there = elsewhere.optJSONObject(to)
+        elsewhere.remove(to)
+        if (settings.courses.isNotEmpty()) elsewhere.put(from, settings.coursesJson())
+        while (elsewhere.length() > SITES) elsewhere.remove(elsewhere.keys().next())
+        prefs.edit { putString("coursesElsewhere", elsewhere.toString()) }
+        change(settings.withCourses(there))
     }
 
     /** Sites change which functions they allow; pick that up without signing in again. */
