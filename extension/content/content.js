@@ -213,7 +213,9 @@
       // What this page would not keep for others it does not take from them either.
       const fresh = BetterMoodleAdmin.toKeep(changed);
       // Another tab can be at another Moodle. An empty list does not say whose it is, but the address that was saved with it does.
-      if ((fresh.lastMoodleWwwroot ?? state?.lastMoodleWwwroot) !== getWwwroot()) for (const key of LISTS) delete fresh[key];
+      // The list says it itself when that address is already the next one's.
+      const theirs = (fresh.lastMoodleWwwroot ?? state?.lastMoodleWwwroot) !== getWwwroot();
+      for (const key of LISTS) if (theirs || (fresh[key]?.length && !fresh[key].some(({ url }) => isOnThisMoodle(url)))) delete fresh[key];
       if (early) { Object.assign(early, fresh); return; }
       const patch = {};
       for (const [key, value] of Object.entries(fresh)) {
