@@ -93,6 +93,28 @@ class CoreTest {
         assertEquals("Hibás felhasználónév vagy jelszó.", failure { MoodleApi.login(moodle.site, "anna", "rossz") }.message)
     }
 
+    /** While the user has something to do on the website first, Moodle leaves every course out of its lists without a word. */
+    @Test fun emptyListsOfCoursesAreNotBelieved() {
+        val lists = mapOf("core_enrol_get_users_courses" to "[]", "mod_assign_get_assignments" to """{"courses":[],"warnings":[]}""")
+        val api = MoodleApi(moodle.site, "good")
+        for ((function, none) in lists) moodle.answers[function] = { none }
+        moodle.answers["core_course_get_contents"] = { """{"exception":"x","errorcode":"errorcoursecontextnotvalid","message":"Not in this course"}""" }
+
+        // A user without courses, also where Moodle does not offer its calendar.
+        moodle.answers[MoodleApi.SITE_INFO] = { "{}" }
+        for ((function, none) in lists) assertEquals(none, runBlocking { api.call(function) }.toString())
+        assertEquals("Not in this course", failure { api.call("core_course_get_contents") }.message)
+
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"exception":"x","errorcode":"usernotfullysetup","message":""}""" }
+        for (function in lists.keys + "core_course_get_contents") assertTrue(function, failure { api.call(function) }.onSite)
+
+        // Who has courses is not asked again.
+        moodle.calls.clear()
+        moodle.answers["core_enrol_get_users_courses"] = { """[{"id":1}]""" }
+        runBlocking { api.call("core_enrol_get_users_courses") }
+        assertEquals(1, moodle.calls.size)
+    }
+
     @Test fun refusalIsNotASignOutWhileTheTokenWorks() {
         moodle.answers[MoodleApi.SITE_INFO] = { "{}" }
         assertFalse(failure { MoodleApi(moodle.site, "good").call("something") }.auth)

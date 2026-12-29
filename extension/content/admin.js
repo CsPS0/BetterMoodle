@@ -18,8 +18,9 @@ globalThis.BetterMoodleAdmin = (() => {
    * What the page is to an administrator.
    * site: Moodle gave a link to the site administration; own: that link is marked as the open page.
    * bare is no matter of rights: it says that Moodle left its own menu away, so BetterMoodle must not put one there.
+   * visitor: nobody is signed in, or only a guest, whom Moodle still offers to sign in.
    */
-  function kindOf({ path = '', id = '', classes = [], site = false, own = false }) {
+  function kindOf({ path = '', id = '', classes = [], site = false, own = false, signIn = false }) {
     const has = (name) => classes.includes(name);
     // The pages where a new Moodle or a new plugin is installed. They have no menu, and nothing of the site may be asked while they work.
     const update = has('pagelayout-maintenance') && id.startsWith('page-admin-');
@@ -33,32 +34,39 @@ globalThis.BetterMoodleAdmin = (() => {
       // The rights inside a course are a page of that course, with its tabs.
       page: update || defaults || own || (!classes.some((name) => /^course-(?!1$)\d+$/.test(name)) && (PARTS.test(id) || (site && id.startsWith('page-admin-')))),
       other: has('userloggedinas'),
+      visitor: signIn || has('notloggedin'),
       sees: site || update
     };
   }
 
   const siteLink = () => document.querySelector('.primary-navigation [data-key="siteadminnode"] a[href*="/admin/"]');
+  /** Moodle has it in its own bar and footer, for visitors and guests only. */
+  const signInLink = () => document.querySelector(':is(.usermenu, .logininfo) a[href*="/login/index.php"]');
 
   function here() {
     const { body } = document;
     const link = siteLink();
     return kindOf({
       path: window.location.pathname, id: body.id, classes: [...body.classList],
-      site: Boolean(link), own: Boolean(link?.matches('.active, [aria-current="true"], [aria-current="page"]'))
+      site: Boolean(link), own: Boolean(link?.matches('.active, [aria-current="true"], [aria-current="page"]')),
+      signIn: Boolean(signInLink())
     });
   }
 
-  /** What is kept of a change while somebody looks at the site as another user: that user's courses and deadlines are not the administrator's. */
+  /**
+   * What is kept of a change while somebody looks at the site as another user: that user's courses and deadlines are not
+   * the administrator's. A visitor has none, and the lists of whoever signs in here must not be lost over that.
+   */
   const THEIRS = ['cachedCourses', 'cachedDeadlines', 'pluginSites'];
   function toKeep(patch, kind = here()) {
-    return kind.other ? Object.fromEntries(Object.entries(patch).filter(([key]) => !THEIRS.includes(key))) : patch;
+    return kind.other || kind.visitor ? Object.fromEntries(Object.entries(patch).filter(([key]) => !THEIRS.includes(key))) : patch;
   }
 
   /** Moodle's tabs of the administration, "Users" or "Grades", are not those of a course. */
   const isAdminTab = (href) => /^([^#]*\/admin\/search\.php(\?[^#]*)?)?#link[a-z]/.test(href || '');
 
   // ---- On the page -------------------------------------------------------------------------------
-  const MARKS = { 'data-mp-admin': 'sees', 'data-mp-admin-page': 'page', 'data-mp-admin-default': 'defaults', 'data-mp-bare': 'bare', 'data-mp-other': 'other' };
+  const MARKS = { 'data-mp-admin': 'sees', 'data-mp-admin-page': 'page', 'data-mp-admin-default': 'defaults', 'data-mp-bare': 'bare', 'data-mp-other': 'other', 'data-mp-visitor': 'visitor' };
 
   /** For admin.css. */
   function mark() {
@@ -124,5 +132,8 @@ globalThis.BetterMoodleAdmin = (() => {
     if (lines.length && page) page.prepend(h('div', { id: 'mp-admin-notice' }, ...lines));
   }
 
-  return { kindOf, here, toKeep, isAdminTab, mark, menuLinks, addCourseLinks, notice, siteLink: () => siteLink()?.href || '' };
+  /** Where a visitor signs in; empty for whoever is signed in. */
+  const signInUrl = (root) => (here().visitor ? signInLink()?.href || `${root}/login/index.php` : '');
+
+  return { kindOf, here, toKeep, isAdminTab, mark, menuLinks, addCourseLinks, notice, signInUrl, siteLink: () => siteLink()?.href || '' };
 })();

@@ -26,7 +26,10 @@ class MoodleException(
     message: String,
     val auth: Boolean = false,
     val network: Boolean = false,
-) : Exception(message)
+) : Exception(message) {
+    /** Until the user has done what [message] says on Moodle's website, Moodle refuses everything with this. */
+    val onSite get() = code in setOf("forcepasswordchangenotice", "usernotfullysetup", "sitepolicynotagreed")
+}
 
 class Tokens(val token: String, val privateToken: String?)
 
@@ -61,8 +64,9 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
         renewing { checkedCall(function, params, userAgent) }
 
     private suspend fun checkedCall(function: String, params: Map<String, Any?>, userAgent: String): Any = try {
-        rawCall(function, params, userAgent)
+        rawCall(function, params, userAgent).also { if (function in COURSE_LISTS && it.hasNoCourses()) askCalendar() }
     } catch (e: MoodleException) {
+        if (e.code == "errorcoursecontextnotvalid") askCalendar()
         // An expired token arrives as the generic "accessexception", which also covers other
         // refusals. Ask for site info: if that is refused too, the token is dead.
         if (e.code != "accessexception") throw e
@@ -73,6 +77,20 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
             probe.auth || probe.code == "accessexception"
         }
         throw if (dead) MoodleException("invalidtoken", messageFor("invalidtoken", ""), auth = true) else e
+    }
+
+    private fun Any.hasNoCourses() = (this as? JSONArray ?: (this as? JSONObject)?.optJSONArray("courses"))?.length() == 0
+
+    /**
+     * While the user has something to do on the website first, Moodle does not say so to every question: the lists of courses
+     * are empty, as if there were none, and a course is just "not valid". The calendar tells which it is.
+     */
+    private suspend fun askCalendar() {
+        try {
+            rawCall("core_calendar_get_action_events_by_timesort", mapOf("timesortfrom" to Format.now(), "limitnum" to 1), USER_AGENT)
+        } catch (e: MoodleException) {
+            if (e.onSite || e.network) throw e
+        }
     }
 
     private suspend fun rawCall(function: String, params: Map<String, Any?>, userAgent: String): Any {
@@ -202,6 +220,7 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
         const val SERVICE = "moodle_mobile_app"
         const val URL_SCHEME = "bettermoodle"
         const val USER_AGENT = "BetterMoodle (Android)"
+        private val COURSE_LISTS = setOf("core_enrol_get_users_courses", "mod_assign_get_assignments")
 
         /** tool_mobile_get_autologin_key answers only clients that name themselves like this. */
         const val AUTOLOGIN_USER_AGENT = "BetterMoodle (Android) MoodleMobile"
@@ -340,7 +359,9 @@ class MoodleApi(val site: String, token: String, private val renew: suspend (old
             "usernotconfirmed" to "A fiókod még nincs megerősítve.",
             "restoredaccountresetpassword" to "A fiókodhoz új jelszót kell beállítanod a Moodle weboldalán.",
             "noguest" to "Vendégfiókkal nem lehet bejelentkezni.",
-            "sitepolicynotagreed" to "Előbb fogadd el az oldal szabályzatát a Moodle weboldalán, majd jelentkezz be újra.",
+            "forcepasswordchangenotice" to "Előbb új jelszót kell megadnod a Moodle weboldalán.",
+            "usernotfullysetup" to "Előbb ki kell töltened a hiányzó adataidat a Moodle weboldalán.",
+            "sitepolicynotagreed" to "Előbb el kell fogadnod a szabályzatot a Moodle weboldalán.",
             "invalidtoken" to "A bejelentkezésed lejárt. Jelentkezz be újra.",
             "userquotalimit" to "Elfogyott a tárhelyed a Moodle-oldalon.",
             "filenameexist" to "Ilyen nevű fájl már van a piszkozatban.",

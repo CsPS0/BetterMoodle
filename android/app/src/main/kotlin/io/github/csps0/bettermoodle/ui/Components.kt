@@ -94,6 +94,7 @@ import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Query
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.data.TaskLoader
+import io.github.csps0.bettermoodle.ui.screens.webRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -233,10 +234,13 @@ fun LoadedList(
         modifier = modifier.fillMaxSize(),
     ) {
         val error = main.error
+        val nav = LocalNav.current
+        val session = LocalApp.current.session
+        val toSite = if (error?.onSite == true && session != null) ({ nav.go(webRoute("${session.site}/my/", session.siteName)) }) else null // Moodle leads on to the right page
         Column {
             // Above the list, not in it: a list keeps its place when something is added at the top, out of sight.
             if (main.data != null && error != null) {
-                val notice = @Composable { Notice(if (error.network) tr("Nincs kapcsolat. A legutóbb mentett adatokat látod.") else error.message.orEmpty()) }
+                val notice = @Composable { Notice(if (error.network) tr("Nincs kapcsolat. A legutóbb mentett adatokat látod.") else error.message.orEmpty(), toSite = toSite) }
                 if (band) OnShell { Box(Modifier.background(Bm.colors.canvas)) { notice() } } else notice()
             }
             // Room below the last item, so a message at the bottom of the screen never hides a button there.
@@ -244,9 +248,8 @@ fun LoadedList(
                 when {
                     main.data != null -> content()
                     error != null -> item(key = "failed") {
-                        Empty(if (error.network) tr("Nem érem el a Moodle-t") else tr("Ezt nem sikerült betölteni"), error.message.orEmpty(), tr("Újra")) {
-                            sources.forEach { it.refresh() }
-                        }
+                        val title = if (error.network) tr("Nem érem el a Moodle-t") else if (toSite != null) tr("Egy lépés még hátravan") else tr("Ezt nem sikerült betölteni")
+                        Empty(title, error.message.orEmpty(), tr("Újra"), toSite) { sources.forEach { it.refresh() } }
                     }
                     else -> item(key = "loading") { Skeleton() }
                 }
@@ -401,23 +404,29 @@ fun SideButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? =
         Text(text, style = Bm.type.labelLarge, color = if (enabled) Bm.colors.text else Bm.colors.muted)
     }
 
+/** [toSite], where only Moodle's website helps, adds a button that opens it. */
 @Composable
-fun Notice(text: String, icon: ImageVector = Icons.Alert, tint: Color = Bm.colors.warning) = Row(
+fun Notice(text: String, icon: ImageVector = Icons.Alert, tint: Color = Bm.colors.warning, toSite: (() -> Unit)? = null) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Bm.edge, vertical = 8.dp)
         .background(Bm.colors.elevated, Bm.shape).padding(14.dp),
 ) {
     Icon(icon, null, Modifier.size(18.dp).padding(top = 1.dp), tint = tint)
     Spacer(Modifier.width(10.dp))
-    Text(text, style = Bm.type.bodySmall, color = Bm.colors.secondary)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(text, style = Bm.type.bodySmall, color = Bm.colors.secondary)
+        if (toSite != null) SideButton(tr("Megnyitás a weboldalon"), icon = Icons.Globe, onClick = toSite)
+    }
 }
 
+/** [toSite] is as in [Notice]. */
 @Composable
-fun Empty(title: String, text: String, action: String? = null, onAction: () -> Unit = {}) = Column(
+fun Empty(title: String, text: String, action: String? = null, toSite: (() -> Unit)? = null, onAction: () -> Unit = {}) = Column(
     Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     Text(title, style = Bm.type.titleMedium, color = Bm.colors.text, textAlign = TextAlign.Center)
     if (text.isNotEmpty()) Text(text, style = Bm.type.bodyMedium, color = Bm.colors.secondary, textAlign = TextAlign.Center)
+    if (toSite != null) SideButton(tr("Megnyitás a weboldalon"), Modifier.padding(top = 8.dp), Icons.Globe, onClick = toSite)
     if (action != null) SideButton(action, Modifier.padding(top = 8.dp), onClick = onAction)
 }
 

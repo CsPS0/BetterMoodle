@@ -44,6 +44,13 @@ globalThis.BetterMoodleStudent = (() => {
     });
   }
 
+  /** A visitor has no menu of their own in Moodle: the languages stand in its bar, under the name of the one in use. */
+  function languages() {
+    const box = document.querySelector('.langmenu');
+    const links = [...(box?.querySelectorAll('.dropdown-menu a') || [])].filter(isPage);
+    return links.length ? [make('details', { className: 'mp-sb-pages' }, make('summary', { className: 'mp-sb-page' }, plain(box.querySelector('.langbutton, .dropdown-toggle')), icon('chevron-down', 14)), ...links.map(menuLink))] : [];
+  }
+
   /** "Request a course" is a button in the list of courses, which is hidden. Before Moodle 5.2 it was a link in the header. */
   function requestPage() {
     const form = document.querySelector('.block_myoverview form[action*="/course/request.php"]');
@@ -68,8 +75,8 @@ globalThis.BetterMoodleStudent = (() => {
     link.querySelector('.mp-sb-count').textContent = count || '';
   }
 
-  /** Adds to BetterMoodle's menu what stood in Moodle's bar. */
-  function fillMenu(menu, messagesUrl) {
+  /** Adds to BetterMoodle's menu what stood in Moodle's bar. For a visitor that is open: nothing else needs the room. */
+  function fillMenu(menu, messagesUrl, visitor = false) {
     const box = messagesBox();
     if (box) {
       const link = make('a', { id: 'mp-sb-messages', className: 'mp-nav-link', href: messagesUrl }, icon('message', 16), make('span', { textContent: tr('Üzenetek') }), make('b', { className: 'mp-sb-count' }));
@@ -82,15 +89,15 @@ globalThis.BetterMoodleStudent = (() => {
       // Moodle counts again while messages are read.
       new MutationObserver(() => showMessageCount(link)).observe(box, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
-    const own = accountPages();
+    const own = visitor ? languages() : accountPages();
     const site = sitePages(own.filter((el) => el.href));
     if (!own.length && !site.length) return;
-    const face = document.querySelector('.usermenu .avatar :is(img, .userinitials)')?.cloneNode(true) || icon('users', 16);
-    const name = plain(document.querySelector('#page-footer .logininfo a[href*="/user/profile.php"]')) || tr('Fiókom');
+    const face = visitor ? icon('list', 16) : document.querySelector('.usermenu .avatar :is(img, .userinitials)')?.cloneNode(true) || icon('users', 16);
+    const name = visitor ? tr('Továbbiak') : plain(document.querySelector('#page-footer .logininfo a[href*="/user/profile.php"]')) || tr('Fiókom');
     const pages = make('div', { className: 'mp-sb-account-pages' }, ...own);
     if (own.length && site.length) pages.append(make('hr'));
     pages.append(...site);
-    menu.querySelector('.mp-sidebar-footer').prepend(make('details', { id: 'mp-sb-account' },
+    menu.querySelector('.mp-sidebar-footer').prepend(make('details', { id: 'mp-sb-account', open: visitor },
       make('summary', { className: 'mp-nav-link' }, make('span', { className: 'mp-sb-face', ariaHidden: 'true' }, face), make('span', { className: 'mp-sb-who', textContent: name, title: name }), icon('chevron-up', 15)),
       pages));
   }

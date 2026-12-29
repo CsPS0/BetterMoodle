@@ -81,6 +81,141 @@ html[data-mp-active="true"] body.mp-overhaul-active .mp-sb-pages > .mp-sb-page:n
   padding-left: 51px;
 }
 
+/* ---- Around signing in: a new password, a forgotten one, a new account. The form for signing in is section 8 of content.css. ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="login"] {
+  /* Moodle's header has the picture and the name of whoever is signed in; here only the way back in it is of use. */
+  & #page-header {
+    position: absolute;
+    z-index: 1;
+    top: 16px;
+    left: 16px;
+    width: auto !important;
+    max-width: calc(100% - 210px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  & #page-header :is(.page-context-header, .page-header-headings, .header-actions-container) {
+    display: none !important;
+  }
+
+  & #region-main.mp-login-card {
+    padding: 20px 22px !important;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface) !important;
+  }
+  & #region-main.mp-login-card > div:not([id]) {
+    padding: 0 !important;
+  }
+  & #region-main .login-container .box.generalbox {
+    max-width: none !important;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  & .continuebutton {
+    margin-top: 12px !important;
+  }
+  /* The notice is lower here than elsewhere. */
+  & .alert > .btn-close {
+    top: 3px;
+    right: 3px;
+    padding: 8px;
+  }
+  /* "Are you sure?" is a window inside of the card: without its frame it is one card. */
+  & #notice :is(.modal-content, .modal-header, .modal-body, .modal-footer) {
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  & #notice :is(.modal-body, .modal-footer) {
+    margin-top: 12px;
+  }
+  & #notice .modal-header :is(h1, h2, h3, h4) {
+    font-size: 20px !important;
+  }
+  & .mp-login-brand > .mp-btn {
+    flex: none;
+    margin-left: auto;
+  }
+  & .mp-login-brand > .mp-brand-text {
+    min-width: 0;
+  }
+
+  /* The card is narrow: what to type stands above its field, as in the form for signing in. */
+  & .mform {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  & .mform fieldset {
+    margin: 0 0 18px !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  & .mform fieldset h3 {
+    font-size: 17px !important;
+    line-height: 1.3 !important;
+  }
+  & .mform fieldset:only-of-type h3 {
+    font-size: 20px !important;
+  }
+  & .mform .fitem.row {
+    margin: 0 0 14px !important;
+  }
+  & .mform .fitem.row > [class*="col-md-"] {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  & .mform .fitem.row > .col-form-label {
+    margin-bottom: 6px;
+  }
+  & .mform .fitem.row > .col-form-label:not(:has(label, p, i)) {
+    display: none !important;
+  }
+  & .mform .fitem.row .form-label-addon {
+    margin-left: 6px !important;
+  }
+  & .mform .felement > :is(input:is([type="text"], [type="password"], [type="email"]), select) {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  & .mform .felement > .d-flex > .fitem,
+  & .mform .felement .d-flex .mb-3 {
+    margin-bottom: 0 !important;
+  }
+
+  & input.btn {
+    height: 38px !important;
+    padding: 0 16px !important;
+    border-radius: var(--mp-radius-inner) !important;
+    font-weight: 600 !important;
+  }
+  & input.btn-primary {
+    border: 1px solid var(--mp-accent-fill) !important;
+    background: var(--mp-accent-fill) !important;
+    color: var(--accent-fg) !important;
+  }
+  & input.btn-primary:hover {
+    filter: brightness(1.08);
+  }
+  & input.btn:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ---- A visitor's menu: the way in is what to press ---- */
+html[data-mp-active="true"] body.mp-overhaul-active #mp-sb-signin {
+  margin-bottom: 6px;
+  background: var(--mp-accent-fill);
+  color: var(--accent-fg) !important;
+  font-weight: 600;
+}
+html[data-mp-active="true"] #mp-mobile-topbar #mp-topbar-signin {
+  display: inline-flex;
+}
+
 /* ---- What the activity itself put into Moodle's drawer: beside the page, or above it on a small screen ---- */
 html[data-mp-active="true"] body.mp-overhaul-active #mp-page-blocks {
   display: flex;
@@ -1270,6 +1405,13 @@ html[data-mp-active="true"] body.mp-overhaul-active .text-success {
 }
 html[data-mp-active="true"] body.mp-overhaul-active .text-danger {
   color: var(--mp-danger) !important;
+}
+/* What is wrong with a field: Moodle's own red is too dark on a dark page, and the frame of the fields hid it. */
+html[data-mp-active="true"] body.mp-overhaul-active .invalid-feedback {
+  color: var(--mp-danger) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.mp-overhaul-active :is(#region-main, .modal) :is(.form-control, .form-select, .custom-select).is-invalid:not(:focus) {
+  border-color: var(--mp-danger) !important;
 }
 /* BigBlueButton's own dark blue, lighter on a dark page. */
 html[data-mp-active="true"] body.mp-overhaul-active:not([data-mp-theme="light"] *) .activityiconcontainer img.activityicon[src*="bigbluebuttonbn"] {

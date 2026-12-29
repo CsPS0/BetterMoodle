@@ -63,6 +63,9 @@ jobs:
       - name: Test the bug reports
         run: node scripts/test-report.mjs
 
+      - name: Test the web app's questions to Moodle
+        run: node scripts/test-webapp.mjs
+
       - name: Test the languages
         run: node scripts/test-i18n.mjs
 

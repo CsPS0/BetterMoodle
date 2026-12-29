@@ -662,7 +662,7 @@ details > summary::-webkit-details-marker { display: none; }
   text-align: center;
 }
 .state-error { color: var(--text-primary); }
-.state-error .icon { color: var(--danger); }
+.state-error > .icon { color: var(--danger); }
 .spinner {
   width: 22px;
   height: 22px;

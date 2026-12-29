@@ -87,6 +87,17 @@ What Moodle has in its own top bar and side panels is there again, and every kin
 
 Fixed: something that had opened was listed as overdue on the dashboard, and choosing a filter hid the activities inside subsections. While Moodle is being maintained, its message is there in place of the dashboard.
 
+### The first day, and looking around
+
+- The pages for a new password, a forgotten one and a new account look like the page for signing in. If your school wants you to choose another password first, **Kijelentkezés** is there too: until now there was no way back.
+- The policies that a school wants you to accept fit in their small window.
+- If you are not signed in, or only as a guest, the menu has **Bejelentkezés**, the school's front page, its links and the languages. It used to have a dashboard, tasks and **Kijelentkezés**, which such a visitor has no use for.
+- "Munkamenet lejárt" stands above the form only when a session has expired. It was also there after a wrong password, after signing out, and for a visitor who pressed a link.
+- Looking around as a guest no longer empties the list of courses and deadlines in that browser.
+- Plugins never run on a page where a password is typed. The quick search could start them on the page for changing it.
+- What is wrong with a field in a form is written in a red that you can read in the dark themes, and the field has a red frame.
+- In the Android app and the web app, a new account that must first choose a password, fill in something or accept a policy only got "Ezt nem sikerült betölteni" and a code. They now say what to do and open Moodle's website for it. The saved courses and tasks stay in the app meanwhile; Moodle sends an empty list then, which used to replace them.
+
 ### The Android app and the web app
 
 An assignment that you grade says how many works came in and how many wait for your grade. Both apps used to call it your own work that you had not handed in.

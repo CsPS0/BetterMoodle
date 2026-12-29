@@ -133,10 +133,7 @@ private fun PageScreen(m: Module) = Screen(m.name) {
     val problem = error
     when {
         text != null -> HtmlView(text)
-        problem != null -> Column {
-            Empty(tr("Ezt nem sikerült betölteni"), problem, tr("Újra")) { attempt++ }
-            m.url?.let { Empty("", "", tr("Megnyitás a weboldalon")) { nav.go(webRoute(it, m.name)) } }
-        }
+        problem != null -> Empty(tr("Ezt nem sikerült betölteni"), problem, tr("Újra"), m.url?.let { { nav.go(webRoute(it, m.name)) } }) { attempt++ }
     }
 }
 

@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -947,6 +949,54 @@ class ScreensTest {
         app = offline
         rule.activity.runOnUiThread { rule.activity.setContentView(ComposeView(rule.activity).apply { setContent { BetterMoodleUi(offline) } }) }
         waitFor("Matematika 11.B")
+    }
+
+    private fun page(view: View = rule.activity.window.decorView): WebView? =
+        view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { page(group.getChildAt(it)) } }
+
+    /** What Moodle answers as long as the user has something to do on its website. */
+    private fun refuse(code: String) {
+        fun error(code: String, message: String) = """{"exception":"moodle_exception","errorcode":"$code","message":"$message"}"""
+        for (function in moodle.answers.keys - MoodleApi.SITE_INFO) moodle.answers[function] = {
+            when (function) {
+                "core_enrol_get_users_courses" -> "[]"
+                "mod_assign_get_assignments" -> """{"courses":[],"warnings":[]}"""
+                "core_course_get_contents" -> error("errorcoursecontextnotvalid", "You cannot execute functions in the course context")
+                else -> error(code, "error/$code")
+            }
+        }
+    }
+
+    /** On the first day Moodle may want a new password before anything else. */
+    @Test fun moodleWantsSomethingFirst() {
+        val usual = moodle.answers.toMap()
+        refuse("forcepasswordchangenotice")
+        open("light") // a dark page asks for more of the browser than the test has
+        waitFor("Előbb új jelszót kell megadnod a Moodle weboldalán.")
+        assertTrue(shows("Egy lépés még hátravan") && !shows("error/"))
+        picture("first-day")
+        tap("Kurzusok"); waitFor("Előbb új jelszót kell megadnod")
+        tap("Feladatok"); waitFor("Előbb új jelszót kell megadnod")
+        tap("Megnyitás a weboldalon")
+        until { page()?.let { shadowOf(it).lastLoadedUrl } == "${moodle.site}/my/" }
+        // It is done there: on the way back the app asks again by itself.
+        moodle.answers += usual
+        back(); waitFor("Matematika 11.B")
+        tap("Kurzusok"); waitFor("Matematika 11.B")
+    }
+
+    /** A new policy in the middle of the year: what the app knows stays on the screen, with what to do above it. */
+    @Test fun moodleWantsSomethingLater() {
+        told(minutesAgo = 3 * 24 * 60)
+        refuse("sitepolicynotagreed")
+        open("light")
+        waitFor("Matematika 11.B"); waitFor("Előbb el kell fogadnod a szabályzatot a Moodle weboldalán.")
+        picture("policy")
+        tap("Feladatok"); waitFor("Előbb el kell fogadnod a szabályzatot"); waitFor("Matematika 11.B")
+        tap("Kurzusok"); waitFor("Előbb el kell fogadnod a szabályzatot"); waitFor("Matematika 11.B")
+        picture("policy-courses")
+        tap("Megnyitás a weboldalon")
+        until { page()?.let { shadowOf(it).lastLoadedUrl } == "${moodle.site}/my/" }
     }
 
     @Test fun expiredSignInGoesBackWithAReason() {

@@ -235,6 +235,7 @@
       h('div', { class: 'state state-error', role: 'alert' },
         icon('alert', 'icon icon-lg'),
         h('p', null, err.message || tr('Hiba történt.')),
+        err.onSite && session ? h('a', { class: 'btn', href: `${session.site}/my/`, target: '_blank', rel: 'noopener' }, icon('external'), tr('Megnyitás a Moodle weboldalán')) : null, // Moodle leads on to the right page
         retry ? h('button', { class: 'btn', type: 'button', onclick: retry }, icon('refresh'), tr('Újra')) : null)
     );
   }

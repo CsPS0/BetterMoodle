@@ -54,7 +54,7 @@ The address field accepts a bare host (`moodle.iskola.hu`), the site root, or an
 - The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
 - **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website.
 - Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
-- Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …).
+- Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …). Three of them (`forcepasswordchangenotice`, `usernotfullysetup`, `sitepolicynotagreed`) stay until the user has done something on Moodle's website, so their message has a link there. The sign-in stays valid meanwhile.
 
 ### Themes and covers
 

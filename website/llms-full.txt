@@ -433,7 +433,7 @@ The project has no build step and no runtime dependencies: `extension/` is exact
    - `/course/view.php`, `/course/section.php` → course workspace (`body[data-mp-page="course"]`)
    - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
-   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form. The pages around it (a new password, a forgotten one, a new account) get the same card, see [Visitors, guests and the first day](#visitors-guests-and-the-first-day).
    - Every page that the user may edit or grade → `showTeacherTools()` ([Teachers](#teachers))
 5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
 6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
@@ -493,7 +493,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - Rights can be given and taken one by one, in one course or one activity. So a button follows what the assignment's own page offers: a link to the grader (`action=grader`) means **Javítás**, only the list of works (`action=grading`) means **Leadott munkák**, and nothing at all means no button (`limitAssignmentButton()`). A student's **Beadás** is never taken away by this: it asks for the staff's tabs first, on the page itself or on the assignment's, because the page of one section has no tabs.
 - In Moodle's overview, `submissions` is there for whoever may grade and `submissionstatus` for whoever may hand in. An assignment with neither is nobody's to-do and is left out. A locked one comes with neither too (its name says `available: false`), but it still has to be handed in once it opens: it stays, marked **zárolt**, unless another assignment of the course shows that the user only looks at it. One with `haserror` is closed to the user, who is in no group while the groups are separate: `closedIn()` keeps it, with Moodle's reason, for the line above the list in Feladatok.
 - The numbers are Moodle's own. With separate groups they are of one's own group. With visible groups they are of the whole course, while the list of works opens on one's own group, so it can hold fewer.
-- Small windows (`body.pagelayout-popup`) have no menu and no buttons on top.
+- Small windows (`body.pagelayout-popup`) have no menu and no buttons on top, whoever opens them: one answer of a quiz, an activity that its teacher lets open in a window, the policies of the school.
 
 ## Administrators
 
@@ -505,6 +505,15 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - While Moodle is being updated there is no menu, no loading screen (`loader.js`), no plugin and no request: the page grows line by line, and the site cannot answer yet.
 - Signed in as another user, `saveState()` leaves out that user's courses and deadlines, no plugin runs, and **Feladatok** opens no assignment by itself. Moodle has no way back without signing in again, and the button says so.
 - Moodle's footer is hidden, but two things in it are not for everybody to miss: the failed sign-ins (shown once, `notice()`) and what Moodle writes for developers.
+
+## Visitors, guests and the first day
+
+- A visitor is somebody whom Moodle still offers to sign in: nobody is signed in, or only as a guest. `here().visitor` in `content/admin.js` goes by Moodle's own link to `/login/index.php`, in its bar or footer.
+- Their menu has **Bejelentkezés**, **Kezdőlap** (the school's front page) and, under **Továbbiak**, the languages and the links of the school. `homePage()` is where "back" leads: `/my/` for whoever is signed in, the front page for a visitor.
+- Nothing is saved for a visitor (`toKeep()`), so the courses and deadlines of whoever signs in here are still there afterwards. Plugins rest. They also rest on every `/login/` page, where somebody may be typing a password.
+- "Munkamenet lejárt" on the sign-in page is only for those who had a session: `bm_visitor` in `sessionStorage` remembers that this tab was only looking around, or that its user signed out. After a wrong password the page comes from itself, so Moodle's own message is enough.
+- Moodle may want something before it lets a new user in: another password (`/login/change_password.php`), their missing details (`/user/edit.php`) or the policies (`/admin/tool/policy/`). It leads there from every page, also after an old session. BetterMoodle hides the menu of Moodle there, so the header of the card has the way out, **Kijelentkezés**.
+- The apps cannot do this for the user: Moodle refuses their questions with the same code. They say what is missing and open the website (`onSite` in `core/MoodleApi.kt` and `webapp/js/api.js`). A few questions are not refused but answered with an empty list of courses, which would look like a user without courses and replace what is saved. Both apps ask the calendar then, which tells the truth (`askCalendar()`).
 
 ## Languages
 
@@ -644,6 +653,7 @@ If the assignment does not use drafts, saving also hands the work in, and the di
 - With a school account (Microsoft, Google, ...): the site's sign-in page opens in the browser and returns to the app through `bettermoodle://`. Sites that force another app's address for this cannot be used this way.
 - The site address and the username are remembered, also after signing out.
 - **Jelszó megjegyzése** (on by default) keeps the password, encrypted with an AES key in the Android key store. When Moodle refuses the token, the app signs in again once with it and repeats the request. If Moodle refuses the password, the app deletes it and asks for it. Signing out deletes it too.
+- Moodle may want a new password, missing details or the policies accepted before anything else. Only its website can do that, so the app says which one it is and has a button that opens the website (`onSite` in `core/MoodleApi.kt`). The token stays; if Moodle deletes it because the password was changed, the app asks for the new one.
 - Backup and phone-to-phone transfer are turned off for all app data.
 - The token is sent only to the chosen site. The Moodle website inside the app is signed in with Moodle's one-time key (`tool_mobile_get_autologin_key`). Moodle gives that key only to clients that name themselves `MoodleMobile`, so the app does so for that one request.
 
@@ -743,7 +753,7 @@ The address field accepts a bare host (`moodle.iskola.hu`), the site root, or an
 - The password goes only to the Moodle site's `token.php` and is never stored. The app stores `{ site, token, userid, site name, user name, Moodle version, feature flags }` in `localStorage`. The `privatetoken` that `token.php` also returns is thrown away.
 - **Kijelentkezés** (top bar) deletes the token from the device. The token itself stays valid on the Moodle server until it expires, as with the official app. To revoke it right away, use **Profile → Security keys** (*Biztonsági kulcsok*) on the Moodle website.
 - Expired or revoked tokens: Moodle answers `invalidtoken`, or a generic `accessexception` when the token has expired. On `accessexception` the app re-checks with `core_webservice_get_site_info`. If that also fails, it drops the token and returns to the sign-in screen with a message.
-- Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …).
+- Moodle errors come in two shapes: `{ exception, errorcode, message }` from the REST server, and `{ error, errorcode }` from `token.php` and `upload.php`. Common codes get Hungarian messages (`invalidlogin`, `servicenotavailable`, `sitepolicynotagreed`, `passwordisexpired`, …). Three of them (`forcepasswordchangenotice`, `usernotfullysetup`, `sitepolicynotagreed`) stay until the user has done something on Moodle's website, so their message has a link there. The sign-in stays valid meanwhile.
 
 ### Themes and covers
 
@@ -876,6 +886,9 @@ node scripts/test-updates.mjs
 
 # Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
 node scripts/test-report.mjs
+
+# The web app: what it makes of Moodle's refusals (webapp/js/api.js)
+node scripts/test-webapp.mjs
 
 # Languages: every text of the extension and the web app in English and German
 node scripts/test-i18n.mjs

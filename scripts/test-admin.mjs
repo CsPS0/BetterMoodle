@@ -24,7 +24,7 @@ for (const [path, id, classes] of [
   ['/course/index.php', 'page-course-index-category', 'pagelayout-coursecategory'],
   // The notice of a closed Moodle has the layout of an update, but it is not one.
   ['/my/', 'page-my-index', 'pagelayout-maintenance']
-]) assert.deepEqual(kind(path, id, classes), { bare: false, defaults: false, page: false, other: false, sees: false }, path);
+]) assert.deepEqual(kind(path, id, classes), { bare: false, defaults: false, page: false, other: false, visitor: false, sees: false }, path);
 
 // The administration: by the mark in Moodle's own menu, also under /mod/, where an activity would get another header.
 assert(kind('/admin/search.php', 'page-admin-search', 'pagelayout-admin', open).page);
@@ -49,7 +49,7 @@ const update = kind('/admin/index.php', 'page-admin-index', 'pagelayout-maintena
 assert(update.bare && update.page && update.sees);
 assert(!kind('/admin/index.php', 'page-admin-index', 'pagelayout-admin', open).bare);
 // A quiz in Moodle's secure window has no menu, and that has nothing to do with rights.
-assert.deepEqual(kind('/mod/quiz/attempt.php', 'page-mod-quiz-attempt', 'path-mod-quiz course-2 pagelayout-secure quiz-secure-window'), { bare: true, defaults: false, page: false, other: false, sees: false });
+assert.deepEqual(kind('/mod/quiz/attempt.php', 'page-mod-quiz-attempt', 'path-mod-quiz course-2 pagelayout-secure quiz-secure-window'), { bare: true, defaults: false, page: false, other: false, visitor: false, sees: false });
 
 // Signed in as another user: what belongs to that user is shown, but not kept.
 const other = kind('/my/', 'page-my-index', 'path-my userloggedinas');
@@ -57,6 +57,12 @@ assert(other.other && !other.page && !other.sees);
 const patch = { cachedCourses: [1], cachedDeadlines: [2], pluginSites: ['x'], theme: 'light' };
 assert.deepEqual(toKeep(patch, other), { theme: 'light' });
 assert.equal(toKeep(patch, kind('/my/', 'page-my-index', 'path-my')), patch);
+
+// Nobody is signed in, or only a guest, whom Moodle does not mark but still offers to sign in: neither has courses, and the kept ones stay.
+for (const visitor of [kind('/', 'page-site-index', 'pagelayout-frontpage notloggedin'), kind('/course/view.php', 'page-course-view-topics', 'course-2', { signIn: true })]) {
+  assert(visitor.visitor && !visitor.other && !visitor.page && !visitor.sees);
+  assert.deepEqual(toKeep(patch, visitor), { theme: 'light' });
+}
 
 // Moodle's tabs of the administration keep their words on a phone; those of a course have icons.
 for (const href of ['#linkgrades', 'https://moodle.example.org/admin/search.php#linkusers', '/iskola/admin/search.php?lang=hu#linkcourses']) assert(isAdminTab(href), href);

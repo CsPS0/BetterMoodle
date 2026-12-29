@@ -22,6 +22,8 @@
       this.errorcode = errorcode || '';
       this.auth = auth; // token no longer valid: the app sends the user back to login
       this.network = network;
+      // Until the user has done what the message says on Moodle's website, Moodle refuses everything with this.
+      this.onSite = ['forcepasswordchangenotice', 'usernotfullysetup', 'sitepolicynotagreed'].includes(this.errorcode);
     }
   }
 
@@ -35,7 +37,9 @@
     usernotconfirmed: tr('A fiókod még nincs megerősítve.'),
     restoredaccountresetpassword: tr('A fiókodhoz új jelszót kell beállítanod a Moodle weboldalán.'),
     noguest: tr('Vendégfiókkal nem lehet bejelentkezni.'),
-    sitepolicynotagreed: tr('Előbb fogadd el az oldal szabályzatát a Moodle weboldalán, majd jelentkezz be újra.'),
+    forcepasswordchangenotice: tr('Előbb új jelszót kell megadnod a Moodle weboldalán.'),
+    usernotfullysetup: tr('Előbb ki kell töltened a hiányzó adataidat a Moodle weboldalán.'),
+    sitepolicynotagreed: tr('Előbb el kell fogadnod a szabályzatot a Moodle weboldalán.'),
     invalidtoken: tr('A bejelentkezésed lejárt. Jelentkezz be újra.'),
     userquotalimit: tr('Elfogyott a tárhelyed a Moodle-oldalon.'),
     filenameexist: tr('Ilyen nevű fájl már van a piszkozatban.'),
@@ -129,12 +133,27 @@
       return data;
     }
 
+    // While the user has something to do on the website first, Moodle does not say so to every question: the lists of
+    // courses are empty, as if there were none, and a course is just "not valid". The calendar tells which it is.
+    const COURSE_LISTS = ['core_enrol_get_users_courses', 'mod_assign_get_assignments'];
+    const hasNoCourses = (data) => (Array.isArray(data) ? data : data?.courses)?.length === 0;
+    async function askCalendar() {
+      try {
+        await rawCall('core_calendar_get_action_events_by_timesort', { timesortfrom: Math.floor(Date.now() / 1000), limitnum: 1 });
+      } catch (err) {
+        if (err.onSite || err.network) throw err;
+      }
+    }
+
     // An expired token arrives as the generic "accessexception", which also covers
     // other refusals. Re-probe site info: if that fails too, the token is dead.
     async function call(wsfunction, params = {}) {
       try {
-        return await rawCall(wsfunction, params);
+        const data = await rawCall(wsfunction, params);
+        if (COURSE_LISTS.includes(wsfunction) && hasNoCourses(data)) await askCalendar();
+        return data;
       } catch (err) {
+        if (err.errorcode === 'errorcoursecontextnotvalid') await askCalendar();
         if (err instanceof MoodleError && err.errorcode === 'accessexception' && wsfunction !== 'core_webservice_get_site_info') {
           try {
             await rawCall('core_webservice_get_site_info', {});

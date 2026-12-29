@@ -82,7 +82,7 @@ The project has no build step and no runtime dependencies: `extension/` is exact
    - `/course/view.php`, `/course/section.php` → course workspace (`body[data-mp-page="course"]`)
    - `/grade/report/user/` → the course's book and name in place of Moodle's header (not in the Eredeti look)
    - `/mod/*` → module header and file pills; `/mod/supervideo/` → cinema view
-   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form.
+   - `/login/*` → login card. Moodle 5.2 splits the page and puts a stock picture beside the form; the picture is left out, already before the page is drawn (`data-mp-login`, set by `loader.js`). A school's own text in that panel (no `.login-layout-stats`) goes under the form. The pages around it (a new password, a forgotten one, a new account) get the same card, see [Visitors, guests and the first day](#visitors-guests-and-the-first-day).
    - Every page that the user may edit or grade → `showTeacherTools()` ([Teachers](#teachers))
 5. The settings window and the plugins are not part of every page: `content.js` loads their scripts when the window is opened or a plugin is on.
 6. A requestAnimationFrame-coalesced `MutationObserver` re-applies enhancements when Moodle renders new content; it ignores BetterMoodle's own nodes and is disconnected on cleanup.
@@ -142,7 +142,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - Rights can be given and taken one by one, in one course or one activity. So a button follows what the assignment's own page offers: a link to the grader (`action=grader`) means **Javítás**, only the list of works (`action=grading`) means **Leadott munkák**, and nothing at all means no button (`limitAssignmentButton()`). A student's **Beadás** is never taken away by this: it asks for the staff's tabs first, on the page itself or on the assignment's, because the page of one section has no tabs.
 - In Moodle's overview, `submissions` is there for whoever may grade and `submissionstatus` for whoever may hand in. An assignment with neither is nobody's to-do and is left out. A locked one comes with neither too (its name says `available: false`), but it still has to be handed in once it opens: it stays, marked **zárolt**, unless another assignment of the course shows that the user only looks at it. One with `haserror` is closed to the user, who is in no group while the groups are separate: `closedIn()` keeps it, with Moodle's reason, for the line above the list in Feladatok.
 - The numbers are Moodle's own. With separate groups they are of one's own group. With visible groups they are of the whole course, while the list of works opens on one's own group, so it can hold fewer.
-- Small windows (`body.pagelayout-popup`) have no menu and no buttons on top.
+- Small windows (`body.pagelayout-popup`) have no menu and no buttons on top, whoever opens them: one answer of a quiz, an activity that its teacher lets open in a window, the policies of the school.
 
 ## Administrators
 
@@ -154,6 +154,15 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - While Moodle is being updated there is no menu, no loading screen (`loader.js`), no plugin and no request: the page grows line by line, and the site cannot answer yet.
 - Signed in as another user, `saveState()` leaves out that user's courses and deadlines, no plugin runs, and **Feladatok** opens no assignment by itself. Moodle has no way back without signing in again, and the button says so.
 - Moodle's footer is hidden, but two things in it are not for everybody to miss: the failed sign-ins (shown once, `notice()`) and what Moodle writes for developers.
+
+## Visitors, guests and the first day
+
+- A visitor is somebody whom Moodle still offers to sign in: nobody is signed in, or only as a guest. `here().visitor` in `content/admin.js` goes by Moodle's own link to `/login/index.php`, in its bar or footer.
+- Their menu has **Bejelentkezés**, **Kezdőlap** (the school's front page) and, under **Továbbiak**, the languages and the links of the school. `homePage()` is where "back" leads: `/my/` for whoever is signed in, the front page for a visitor.
+- Nothing is saved for a visitor (`toKeep()`), so the courses and deadlines of whoever signs in here are still there afterwards. Plugins rest. They also rest on every `/login/` page, where somebody may be typing a password.
+- "Munkamenet lejárt" on the sign-in page is only for those who had a session: `bm_visitor` in `sessionStorage` remembers that this tab was only looking around, or that its user signed out. After a wrong password the page comes from itself, so Moodle's own message is enough.
+- Moodle may want something before it lets a new user in: another password (`/login/change_password.php`), their missing details (`/user/edit.php`) or the policies (`/admin/tool/policy/`). It leads there from every page, also after an old session. BetterMoodle hides the menu of Moodle there, so the header of the card has the way out, **Kijelentkezés**.
+- The apps cannot do this for the user: Moodle refuses their questions with the same code. They say what is missing and open the website (`onSite` in `core/MoodleApi.kt` and `webapp/js/api.js`). A few questions are not refused but answered with an empty list of courses, which would look like a user without courses and replace what is saved. Both apps ask the calendar then, which tells the truth (`askCalendar()`).
 
 ## Languages
 

@@ -55,6 +55,9 @@ node scripts/test-updates.mjs
 # Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
 node scripts/test-report.mjs
 
+# The web app: what it makes of Moodle's refusals (webapp/js/api.js)
+node scripts/test-webapp.mjs
+
 # Languages: every text of the extension and the web app in English and German
 node scripts/test-i18n.mjs
 ```

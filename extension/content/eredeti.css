@@ -1080,6 +1080,7 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-act
 }
 
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #region-main > .card,
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #region-main.mp-login-card,
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .box.generalbox,
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #notice {
   border: 1px solid var(--mp-border-strong) !important;
@@ -1124,7 +1125,7 @@ html[data-mp-active="true"]:where([data-mp-look="eredeti"]) body.mp-overhaul-act
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #loginbtn,
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] .login-form-submit button[type="submit"],
 :where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] #notice .btn-primary,
-:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] button.btn-primary {
+:where(html[data-mp-active="true"][data-mp-look="eredeti"]) body.mp-overhaul-active[data-mp-page="login"] :is(button, input).btn-primary {
   font-size: 13px !important;
 }
 

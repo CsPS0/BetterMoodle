@@ -93,6 +93,11 @@
     return `${getWwwroot()}${path}`;
   }
 
+  /** The page to start from. A visitor or a guest has no dashboard, only the front page of the school. */
+  function homePage() {
+    return BetterMoodleAdmin.here().visitor ? { url: moodleUrl('/?redirect=0'), name: tr('Kezdőlap') } : { url: moodleUrl('/my/'), name: tr('Irányítópult') };
+  }
+
   /** Moodle's own code for the page's language, such as "zh_cn". */
   function getMoodleLanguage() {
     for (const sc of document.querySelectorAll('script:not([src])')) {
@@ -145,6 +150,7 @@
   }
 
   function performSignOut() {
+    try { sessionStorage.setItem('bm_visitor', '1'); } catch (_) {}
     window.location.assign(getLogoutUrl());
   }
 
@@ -599,6 +605,8 @@
         /* Moodle's tabs need the room beside a teacher's buttons. */
         :host([data-teacher]:not([data-slot="fixed"])) #mp-top-cust-btn { width: 38px; padding: 0; }
         :host([data-teacher]:not([data-slot="fixed"])) #mp-top-cust-btn span { display: none; }
+        /* On a phone a visitor's way in needs the room beside it. */
+        @media (max-width: 560px) { :host([data-visitor]:not([data-slot="fixed"])) #mp-top-cust-btn { width: 38px; padding: 0; } :host([data-visitor]:not([data-slot="fixed"])) #mp-top-cust-btn span { display: none; } }
         /* Where Moodle's own header is on the page, its own switch is too. */
         :host([data-slot="fixed"]) :is(#mp-top-edit, #mp-top-blocks) { display: none; }
         #mp-top-bell b { min-width: 21px; box-sizing: border-box; padding: 4px 6px; margin-right: -3px; border-radius: 11px; background: var(--mp-accent-fill); color: var(--accent-fg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -683,6 +691,7 @@
     blocks.hidden = !drawer || !blocksToggle() || !(BetterMoodleStudent.hasBlocks(drawer) || (teaches && document.body.classList.contains('editing')));
     document.body.toggleAttribute('data-mp-blocks', !blocks.hidden);
     host.toggleAttribute('data-teacher', !edit.hidden || (teaches && !blocks.hidden));
+    host.toggleAttribute('data-visitor', BetterMoodleAdmin.here().visitor);
     if (blocks.hidden) return;
     // The button is another one after BetterMoodle was turned off and on again.
     const show = () => triggerRoot?.getElementById('mp-top-blocks')?.setAttribute('aria-expanded', String(drawer.classList.contains('show')));
@@ -787,8 +796,8 @@
     }
 
     if (!bar) return;
-    // Moodle's page for grading one work fills the window, with its own buttons where these would stand.
-    bar.hidden = document.body.id === 'page-mod-assign-grader';
+    // Moodle's page for grading one work fills the window, with its own buttons where these would stand; a small window has no room for them.
+    bar.hidden = document.body.matches('#page-mod-assign-grader, .pagelayout-popup');
     if (host.parentNode !== bar) bar.appendChild(host);
     host.removeAttribute('data-in-bar');
     host.removeAttribute('data-in-cinema');
@@ -1279,6 +1288,9 @@
 
   function buildSidebarAndTopbar() {
     const hostDomain = window.location.hostname || 'moodle';
+    // A visitor has no dashboard, no tasks and nothing to sign out of, but looks for the way in: Moodle's own link is in its hidden bar.
+    const signIn = BetterMoodleAdmin.signInUrl(getWwwroot());
+    const { url: home, name: homeName } = homePage();
 
     if (!document.getElementById('mp-mobile-topbar')) {
       const topbar = document.createElement('header');
@@ -1286,21 +1298,22 @@
       topbar.innerHTML = `
         <div class="mp-topbar-left">
           <button type="button" class="mp-btn" id="mp-hamburger-btn" aria-label="${tr('Menü')}" aria-controls="mp-sidebar" aria-expanded="false">${svgIcon('menu', 14)}</button>
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-brand-left" title="${tr('BetterMoodle Irányítópult')}">
+          <a href="${escapeAttr(home)}" class="mp-brand-left" title="${signIn ? homeName : tr('BetterMoodle Irányítópult')}">
             <span class="mp-brand-logo" aria-hidden="true">${svgLogoMark(15)}</span>
             <span class="mp-brand-title">BetterMoodle</span>
           </a>
         </div>
         <div class="mp-topbar-links">
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-btn">${svgIcon('home', 14)}<span>${tr('Irányítópult')}</span></a>
+          <a href="${escapeAttr(home)}" class="mp-btn">${svgIcon('home', 14)}<span>${homeName}</span></a>${signIn ? `
+          <a href="${escapeAttr(signIn)}" class="mp-btn mp-btn-primary" id="mp-topbar-signin">${svgIcon('log-in', 14)}<span>${tr('Bejelentkezés')}</span></a>` : `
           <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-btn">${svgIcon('tasks', 13)}<span>${tr('Feladatok')}</span></a>
-          <button type="button" class="mp-btn" id="mp-topbar-logout-btn" title="${tr('Kijelentkezés')}" aria-label="${tr('Kijelentkezés')}">${svgIcon('log-out', 14)}<span>${tr('Kijelentkezés')}</span></button>
+          <button type="button" class="mp-btn" id="mp-topbar-logout-btn" title="${tr('Kijelentkezés')}" aria-label="${tr('Kijelentkezés')}">${svgIcon('log-out', 14)}<span>${tr('Kijelentkezés')}</span></button>`}
         </div>
       `;
       document.body.appendChild(topbar);
 
       topbar.querySelector('#mp-hamburger-btn').addEventListener('click', () => setMenu(!menuIsOpen()));
-      topbar.querySelector('#mp-topbar-logout-btn').addEventListener('click', performSignOut);
+      topbar.querySelector('#mp-topbar-logout-btn')?.addEventListener('click', performSignOut);
     }
 
     if (!document.getElementById('mp-sidebar')) {
@@ -1308,7 +1321,7 @@
       sidebar.id = 'mp-sidebar';
       sidebar.innerHTML = `
         <div class="mp-sidebar-brand">
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-brand-left" title="${escapeAttr(getMoodleSiteLabel())}">
+          <a href="${escapeAttr(home)}" class="mp-brand-left" title="${escapeAttr(getMoodleSiteLabel())}">
             <div class="mp-brand-logo" aria-hidden="true">${svgLogoMark(16)}</div>
             <div class="mp-brand-text">
               <span class="mp-brand-title">BetterMoodle</span>
@@ -1317,29 +1330,31 @@
           </a>
           <button type="button" class="mp-btn" id="mp-sb-close-mobile" aria-label="${tr('Menü bezárása')}">${svgIcon('x', 16)}</button>
         </div>
-        <nav class="mp-sidebar-nav" aria-label="${tr('Fő navigáció')}">
-          <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-nav-link" data-mp-view="dashboard">${svgIcon('home', 16)}<span>${tr('Irányítópult')}</span></a>
+        <nav class="mp-sidebar-nav" aria-label="${tr('Fő navigáció')}">${signIn ? `
+          <a href="${escapeAttr(signIn)}" class="mp-nav-link mp-btn-primary" id="mp-sb-signin">${svgIcon('log-in', 16)}<span>${tr('Bejelentkezés')}</span></a>
+          <a href="${escapeAttr(home)}" class="mp-nav-link">${svgIcon('home', 16)}<span>${homeName}</span></a>` : `
+          <a href="${escapeAttr(home)}" class="mp-nav-link" data-mp-view="dashboard">${svgIcon('home', 16)}<span>${homeName}</span></a>
           <a href="${escapeAttr(moodleUrl(`/my/${TASKS_HASH}`))}" class="mp-nav-link" data-mp-view="tasks" title="${tr('Minden kurzus feladatai egy helyen')}">${svgIcon('tasks', 16)}<span>${tr('Feladatok')}</span></a>
-          <button type="button" class="mp-nav-link" id="mp-sb-notices" aria-haspopup="dialog" hidden>${svgIcon('bell', 16)}<span>${tr('Értesítések')}</span><b class="mp-sb-count"></b></button>
+          <button type="button" class="mp-nav-link" id="mp-sb-notices" aria-haspopup="dialog" hidden>${svgIcon('bell', 16)}<span>${tr('Értesítések')}</span><b class="mp-sb-count"></b></button>`}
         </nav>
-        <div class="mp-sidebar-courses-hdr">
+        ${signIn ? '' : `<div class="mp-sidebar-courses-hdr">
           <span>${tr('Kurzusaim')}</span>
           <span id="mp-sb-course-count">0</span>
-        </div>
+        </div>`}
         <div class="mp-sidebar-courses" id="mp-sidebar-courses"></div>
         <div class="mp-sidebar-footer">
           ${switchRoleHtml()}
-          <button type="button" class="mp-nav-link" id="mp-sb-logout-btn" title="${tr('Kijelentkezés a Moodle fiókból')}">${svgIcon('log-out', 16)}<span>${tr('Kijelentkezés')}</span></button>
+          ${signIn ? '' : `<button type="button" class="mp-nav-link" id="mp-sb-logout-btn" title="${tr('Kijelentkezés a Moodle fiókból')}">${svgIcon('log-out', 16)}<span>${tr('Kijelentkezés')}</span></button>`}
         </div>
       `;
       const veil = document.createElement('div');
       veil.id = 'mp-menu-veil';
       veil.addEventListener('click', () => setMenu(false));
-      BetterMoodleStudent.fillMenu(sidebar, moodleUrl('/message/index.php'));
+      BetterMoodleStudent.fillMenu(sidebar, moodleUrl('/message/index.php'), Boolean(signIn));
       document.body.append(veil, sidebar);
 
-      sidebar.querySelector('#mp-sb-logout-btn').addEventListener('click', performSignOut);
-      sidebar.querySelector('#mp-sb-notices').addEventListener('click', (e) => { setMenu(false, false); openNotices(e.currentTarget); });
+      sidebar.querySelector('#mp-sb-logout-btn')?.addEventListener('click', performSignOut);
+      sidebar.querySelector('#mp-sb-notices')?.addEventListener('click', (e) => { setMenu(false, false); openNotices(e.currentTarget); });
       sidebar.querySelector('#mp-sb-close-mobile').addEventListener('click', () => setMenu(false));
       sidebar.addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false, false); });
       sidebar.querySelector('.mp-sidebar-nav').append(...BetterMoodleAdmin.menuLinks(getWwwroot()));
@@ -1464,13 +1479,13 @@
   function renderSidebarCourses() {
     const list = document.getElementById('mp-sidebar-courses');
     const countEl = document.getElementById('mp-sb-course-count');
-    if (!list) return;
+    if (!list || !countEl) return; // a visitor's menu has none
 
     const courses = shownCourses();
     const pinnedSet = new Set(state.pinnedCourses);
     const currentCourseId = getCurrentCourseId();
 
-    if (countEl) countEl.textContent = String(courses.length);
+    countEl.textContent = String(courses.length);
     list.innerHTML = '';
 
     courses.forEach((c) => {
@@ -1597,7 +1612,7 @@
     document.getElementById('mp-mobile-topbar')?.classList.toggle('has-bell', unreadNotices !== null);
   }
   async function countNotices() {
-    if (isLoginRoute() || !getSesskey() || document.body.classList.contains('notloggedin')) return;
+    if (isLoginRoute() || !getSesskey() || BetterMoodleAdmin.here().visitor) return;
     const own = moodleBell();
     if (own) unreadNotices = parseInt(own.querySelector('[data-region="count-container"]')?.textContent, 10) || 0;
     else {
@@ -1672,16 +1687,22 @@
       const path = window.location.pathname;
       const search = window.location.search;
       const hasAlert = Boolean(document.querySelector('.loginerrors .alert, .loginform .alert-danger, .loginform .alert-warning, #loginerrormessage'));
+      // After a wrong password this page leads back to itself, and Moodle's message is about that.
+      let tryingAgain = search.includes('loginredirect=1');
       let cameFromCoursePage = false;
       try {
         const ref = document.referrer ? new URL(document.referrer) : null;
         const rootPath = new URL(getWwwroot()).pathname.replace(/\/+$/, '');
-        cameFromCoursePage = Boolean(ref && ref.origin === window.location.origin
-          && !ref.pathname.includes('/login/')
+        tryingAgain ||= Boolean(ref?.pathname.includes('/login/'));
+        // Whoever signed out or was only looking around had no session that could have expired.
+        cameFromCoursePage = Boolean(ref && ref.origin === window.location.origin && !sessionStorage.getItem('bm_visitor')
           && ![`${rootPath}/`, `${rootPath}/index.php`, rootPath].includes(ref.pathname));
       } catch (_) {}
       const isLogoutPage = path.includes('/login/logout.php');
-      const isTimedOut = !isLogoutPage && (hasAlert || search.includes('testsession') || search.includes('reason=') || cameFromCoursePage);
+      const isTimedOut = !isLogoutPage && !tryingAgain && (hasAlert || search.includes('testsession') || search.includes('reason=') || cameFromCoursePage);
+
+      // Whoever must choose a new password first gets no further than this page, and Moodle's own menu is hidden: the way out has to be here.
+      const mayLeave = !isLogoutPage && Boolean(document.querySelector(':is(.usermenu, .logininfo) a[href*="/login/logout.php"]'));
 
       // The site already shows its own logo / heading: only add the status banner.
       const hasOwnIdentity = Boolean(document.querySelector('#loginlogo, .login-logo, .loginform h1, .login-container h1, .login-heading'));
@@ -1709,6 +1730,7 @@
                 <span class="mp-login-site" title="${escapeAttr(getMoodleSiteLabel())}">${escapeHtml(getMoodleSiteLabel())}</span>
                 <span class="mp-login-domain">${escapeHtml(window.location.hostname)}</span>
               </div>
+              ${mayLeave ? `<a href="${escapeAttr(getLogoutUrl())}" class="mp-btn">${svgIcon('log-out', 14)}<span>${tr('Kijelentkezés')}</span></a>` : ''}
             </div>
           `}
           ${banner}
@@ -1721,6 +1743,7 @@
 
     // A few closed schoolbooks stand on the card, so that this page belongs to the rest.
     const card = cardTarget.closest('.login-container, .login-wrapper, .card, .generalbox') || cardTarget;
+    card.classList.toggle('mp-login-card', card.id === 'region-main'); // Moodle has no card around it, as where a password is changed
     if (!document.getElementById('mp-login-shelf')) {
       const shelf = document.createElement('div');
       shelf.id = 'mp-login-shelf';
@@ -2926,7 +2949,7 @@
         <div class="mp-course-hero-top">
           ${courseCover(getCurrentCourseId(), courseTitle)}
           <div class="mp-course-hero-name">
-            <a href="${escapeAttr(moodleUrl('/my/'))}" class="mp-back-link">${svgIcon('arrow-left', 13)}<span>${tr('Irányítópult')}</span></a>
+            <a href="${escapeAttr(homePage().url)}" class="mp-back-link">${svgIcon('arrow-left', 13)}<span>${homePage().name}</span></a>
             <div class="mp-course-hero-line">
               <h1 class="mp-course-hero-title" data-mp-course-title="${escapeAttr(courseTitle)}" title="${escapeAttr(courseTitle)}">${escapeHtml(courseName(getCurrentCourseId(), courseTitle))}</h1>
               <button type="button" class="mp-rename" title="${tr('Átnevezés')}" aria-label="${tr('Átnevezés')}"${getCurrentCourseId() ? '' : ' hidden'}>${svgIcon('pencil', 16)}</button>
@@ -3455,6 +3478,11 @@
    * list; who can neither see them nor hand one in gets Moodle's reason in place of the button.
    */
   function limitAssignmentButton(doc, actionsBar, button, href) {
+    if (BetterMoodleAdmin.here().visitor) { // a guest may read what it asks for, no more
+      button.href = href;
+      button.innerHTML = `${svgIcon('eye', 13)}<span>${tr('Megnyitás')}</span>`;
+      return;
+    }
     if (isGraded(doc)) {
       if (doc.querySelector('a[href*="action=grader"]')) return;
       button.innerHTML = `${svgIcon('file', 13)}<span>${tr('Leadott munkák')}</span>`;
@@ -3539,7 +3567,7 @@
     if (!document.getElementById('mp-module-header')) {
       const courseId = getCurrentCourseId();
       const courseLinkEl = courseId ? document.querySelector('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]') : null;
-      const backHref = courseLinkEl?.href || moodleUrl('/my/');
+      const backHref = courseLinkEl?.href || homePage().url;
       const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
       const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
       const activityTitle = textOf(document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
@@ -3668,7 +3696,7 @@
   function initSuperVideoCinema() {
     const app = document.getElementById('app') || document.body;
     const stage = document.querySelector('main.stage') || document.getElementById('videoWrap')?.parentElement;
-    const backHref = document.getElementById('btnBack')?.getAttribute('href') || moodleUrl('/my/');
+    const backHref = document.getElementById('btnBack')?.getAttribute('href') || homePage().url;
     const videoTitle = textOf(document.getElementById('pageTitle')).trim()
       || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim();
 
@@ -4048,8 +4076,14 @@
   let pluginsLoading = null;
   const paletteIsOn = () => state.plugins.kereso?.on !== false;
 
-  /** They remember what they see and remind of it, so they stay out of the account of somebody else. */
-  const pluginsMayRun = () => !BetterMoodleAdmin.here().other && !BetterMoodleAdmin.here().bare;
+  /**
+   * They remember what they see and remind of it, so they stay out of the account of somebody else, and rest while nobody
+   * is signed in. Where a password is typed none may run, not even for the quick search.
+   */
+  function pluginsMayRun() {
+    const { other, bare, visitor } = BetterMoodleAdmin.here();
+    return !other && !bare && !visitor && !isLoginRoute();
+  }
 
   /** Starts, stops and rearranges the plugins after the settings changed. The quick search alone waits until it is asked for. */
   function syncPlugins() {
@@ -4207,7 +4241,7 @@
     /** Whether the plugins may run here. The first Moodle where the user is signed in is theirs; any page can look like one. */
     isKnown() {
       const root = getWwwroot();
-      if (!state.pluginSites.length && getSesskey() && !isLoginRoute() && !document.body.classList.contains('notloggedin')) saveState({ pluginSites: [root] });
+      if (!state.pluginSites.length && getSesskey() && !isLoginRoute() && !BetterMoodleAdmin.here().visitor) saveState({ pluginSites: [root] });
       return state.pluginSites.includes(root);
     },
     /** A layer of its own over the page, with the colours of the theme. */
@@ -4240,7 +4274,7 @@
           path: window.location.pathname,
           overhaulMode: Boolean(state.overhaulMode),
           logoutUrl: getLogoutUrl(),
-          isLogin: isLoginRoute(),
+          isLogin: isLoginRoute() || BetterMoodleAdmin.here().visitor,
           notices: unreadNotices,
           media: collectPageMedia()
         });
@@ -4311,7 +4345,7 @@
       document.getElementById(id)?.remove();
     });
     document.body?.classList?.remove('mp-mod-has-header');
-    for (const name of ['data-mp-teacher', 'data-mp-blocks', 'data-mp-admin', 'data-mp-admin-page', 'data-mp-admin-default', 'data-mp-bare', 'data-mp-other']) document.body?.removeAttribute(name);
+    for (const name of ['data-mp-teacher', 'data-mp-blocks', 'data-mp-admin', 'data-mp-admin-page', 'data-mp-admin-default', 'data-mp-bare', 'data-mp-other', 'data-mp-visitor']) document.body?.removeAttribute(name);
     document.documentElement.removeAttribute('data-mp-active');
     document.documentElement.removeAttribute('data-mp-scaled');
     document.querySelector('meta[name="darkreader-lock"][data-mp-owned="true"]')?.remove();
@@ -4364,6 +4398,9 @@
     }
 
     const admin = BetterMoodleAdmin.mark();
+    // The lists in this browser belong to whoever signed in last; a visitor or a guest gets none of them, and Moodle has none for them either.
+    if (admin.visitor) Object.assign(state, { cachedCourses: [], cachedDeadlines: [] });
+    if (!isLoginRoute()) try { if (admin.visitor) sessionStorage.setItem('bm_visitor', '1'); else sessionStorage.removeItem('bm_visitor'); } catch (_) {}
     applyVisualSettings();
     rememberForLoader();
     initAppShell();
@@ -4400,8 +4437,8 @@
     if (!isLoginRoute() && !admin.bare) {
       initImageLightbox();
       if (!path.includes('/mod/supervideo/')) {
-        fetchMoodleData().finally(markCoursesLoaded);
-        if (document.getElementById('mp-overhaul-dashboard')) countTasks();
+        (admin.visitor ? Promise.resolve() : fetchMoodleData()).finally(markCoursesLoaded);
+        if (document.getElementById('mp-overhaul-dashboard') && !admin.visitor) countTasks();
       }
       syncPlugins();
     }
