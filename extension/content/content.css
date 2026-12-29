@@ -2927,6 +2927,7 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] #page
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] #collapsesections,
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] .collapseall,
 html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #page-header,
+html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header .mp-said, /* the heading that is in the header now */
 html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header .activity-header [data-region="activity-dates"],
 html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #region-main > .header-group > .activity-title,
 html[data-mp-active="true"] body.mp-overhaul-active.mp-mod-has-header #region-main > .header-group ~ div > [data-region="activity-dates"],
@@ -4706,6 +4707,12 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-g
 }
 html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info .groupmode-information {
   gap: 6px;
+}
+@media (max-width: 575.98px) {
+  /* Here it has a row of its own, and Moodle puts it in the middle of that */
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] .activity-groupmode-info .groupmode-information {
+    justify-content: flex-start !important;
+  }
 }
 
 /* ---- Tables of works and grades ---- */

@@ -743,14 +743,16 @@
       const icon = document.querySelector('#page-header [class*="modicon_"]')?.className.match(/modicon_(\w+)/)?.[1];
       const heading = main.querySelector('[role="main"] > h2, [role="main"] > .badges-heading > h2');
       const course = courseTitle(id) || (icon ? '' : textOf(native).split(': ')[0].trim());
+      const [tab] = partsOfMoodle('.secondary-navigation :is(.nav-link, .dropdown-item):is(.active, [aria-current="true"]):not(.dropdown-toggle)');
       const { title, said } = BetterMoodleTeacher.titleOf({
         activity: icon && textOf(native),
         course,
         h1: textOf(native),
-        tab: textOf(partsOfMoodle('.secondary-navigation :is(.nav-link, .dropdown-item):is(.active, [aria-current="true"]):not(.dropdown-toggle)')[0]),
+        tab: tab?.matches('[href*="/course/view.php"]') ? '' : textOf(tab), // Moodle's choice when it knows none
         selector: textOf(main.querySelector('.tertiary-navigation .select-menu .btn')),
         heading: heading?.querySelector('a, button, img') ? '' : textOf(heading),
-        crumb: textOf(partsOfMoodle('.breadcrumb li:last-child:not(:has(a))')[0])
+        crumb: textOf(partsOfMoodle('.breadcrumb li:last-child:not(:has(a))')[0]),
+        tabOfBrowser: pageTitle().replace(/\s*\|\s*[^|]+$/, '')
       });
       heading?.classList.toggle('mp-said', said);
       header = document.createElement('div');
@@ -3606,16 +3608,20 @@
     const regionMain = document.getElementById('region-main');
     if (!regionMain) return;
     // An error, or somebody's posts in every course, is no activity: Moodle's own header stays.
-    if (!getCurrentCourseId() && !/(?:^|\s)cmid-\d/.test(document.body.className)) return;
+    const ofActivity = /(?:^|\s)cmid-\d/.test(document.body.className);
+    if (!getCurrentCourseId() && !ofActivity) return;
 
     if (!document.getElementById('mp-module-header')) {
       const courseId = getCurrentCourseId();
-      const course = courseId && courseTitle(courseId);
+      // In the Classic theme the header names the course, and the activity's own name stands above its contents.
+      const name = textOf(regionMain.querySelector(':scope > .header-group > .activity-title > h2') || document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim();
+      // On a page about a whole course, such as its external tools, that is the name of the course.
+      const heading = ofActivity ? null : regionMain.querySelector('[role="main"] > h2');
+      const course = courseId && (courseTitle(courseId) || (ofActivity ? '' : name));
       // The page of a course that is a single activity leads right back here.
       const toCourse = courseId && !document.body.classList.contains('format-singleactivity');
       const back = toCourse ? { url: moodleUrl(`/course/view.php?id=${courseId}`), name: course || tr('Vissza') } : homePage();
-      // In the Classic theme the header names the course, and the activity's own name stands above its contents.
-      const activityTitle = textOf(regionMain.querySelector(':scope > .header-group > .activity-title > h2') || document.querySelector('#page-header h1, .page-header-headings h1')).replace(/\s+/g, ' ').trim()
+      const activityTitle = (ofActivity ? name : textOf(heading).replace(/\s+/g, ' ').trim())
         || pageTitle().replace(/\s*\|\s*[^|]+$/i, '').trim()
         || tr('Tevékenység');
       const modMatch = path.match(/\/mod\/([a-z0-9_-]+)\//);
@@ -3667,6 +3673,7 @@
         ` : ''}
       `;
       if (courseId) modHdr.querySelector('.mp-cover').dataset.name = course;
+      heading?.classList.toggle('mp-said', textOf(heading).replace(/\s+/g, ' ').trim() === activityTitle);
       regionMain.insertBefore(modHdr, regionMain.firstChild);
 
       modHdr.querySelectorAll('.mp-mod-quick-dl').forEach((btn) => {

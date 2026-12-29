@@ -21,19 +21,20 @@ globalThis.BetterMoodleTeacher = (() => {
 
   /**
    * What to call a page around the course. Moodle's own header has only the name of the course there.
-   * @param {{activity?: string, course?: string, h1?: string, tab?: string, selector?: string, heading?: string, crumb?: string}} page
-   *   what stands on the page: its tab, the selector under the tabs, its first heading, and the end of the breadcrumbs
+   * @param {{activity?: string, course?: string, h1?: string, tab?: string, selector?: string, heading?: string, crumb?: string, tabOfBrowser?: string}} page
+   *   what stands on the page: its tab, the selector under the tabs, its first heading, and the end of the breadcrumbs;
+   *   and what the browser calls it, for the few pages that say their name nowhere else
    * @returns {{title: string, said: boolean}} said: the heading is the title now, and need not stand there again
    */
   function titleOf(page) {
-    const { activity, course, h1, tab, selector, heading, crumb } = Object.fromEntries(Object.entries(page).map(([key, value]) => [key, plain(value)]));
+    const { activity, course, h1, tab, selector, heading, crumb, tabOfBrowser } = Object.fromEntries(Object.entries(page).map(([key, value]) => [key, plain(value)]));
     if (activity) return { title: activity, said: false };
     // "Course name: Recycle bin"
     const short = (text) => (course && text?.startsWith(`${course}: `) ? text.slice(course.length + 2) : text || '');
     const other = (text) => (text && text !== course ? text : '');
     if (selector) return { title: other(tab) || selector, said: false };
     if (other(heading)) return { title: short(heading), said: true };
-    return { title: other(crumb) || other(tab) || other(short(h1)) || course || h1 || '', said: false };
+    return { title: other(crumb) || other(tab) || other(short(h1)) || (!tabOfBrowser?.includes(course) && tabOfBrowser) || course || h1 || '', said: false };
   }
 
   return { isWorkPage, titleOf };

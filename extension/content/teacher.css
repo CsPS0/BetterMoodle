@@ -247,11 +247,6 @@ html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
     }
   }
 
-  /* The heading that is in the header now */
-  &.mp-mod-has-header .mp-said {
-    display: none;
-  }
-
   /* A small window of its own, for one question: no way back is needed there. */
   &.pagelayout-popup #mp-module-header :is(.mp-cover, .mp-back-link, .mp-act-icon-badge) {
     display: none;

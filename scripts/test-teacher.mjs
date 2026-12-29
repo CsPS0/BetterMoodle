@@ -31,6 +31,10 @@ assert.deepEqual(titleOf({ course, h1: course, tab: 'Résztvevők', crumb: 'Csop
 assert.deepEqual(titleOf({ course, h1: course, tab: 'Kérdésbankok', crumb: course }), { title: 'Kérdésbankok', said: false });
 assert.deepEqual(titleOf({ course, h1: `${course}: Csoportok` }), { title: 'Csoportok', said: false });
 assert.deepEqual(titleOf({ course, h1: course }), { title: course, said: false });
+// A page that says its name only in the browser's tab, but not when that is the course's name again
+assert.deepEqual(titleOf({ course, h1: course, tabOfBrowser: 'Teljesítési feltételek' }), { title: 'Teljesítési feltételek', said: false });
+assert.deepEqual(titleOf({ course, h1: `${course}: Csoportok`, tabOfBrowser: 'Valami' }), { title: 'Csoportok', said: false });
+assert.deepEqual(titleOf({ course, h1: course, tabOfBrowser: `Kurzus: ${course}` }), { title: course, said: false });
 assert.deepEqual(titleOf({ h1: 'Ötletek' }), { title: 'Ötletek', said: false });
 assert.deepEqual(titleOf({}), { title: '', said: false });
 
