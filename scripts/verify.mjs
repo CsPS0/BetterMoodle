@@ -6,7 +6,7 @@
 //   1. JavaScript syntax (`node --check`) for the extension, website and scripts
 //   2. manifest.json validity, that every file it references exists, and that plugins stay shut in
 //   3. No school/branding leaks and no raw emoji in extension + website sources
-//   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too
+//   4. Every selector in content.css is scoped under html[data-mp-active="true"], and in eredeti.css to the original look too, in teacher.css to the pages of teachers
 //   5. The website has one download, pointing at the latest GitHub release asset, and every picture it uses exists
 //   6. No hardcoded "vX.Y.Z" version strings (the version lives only in manifest.json)
 //   7. The web app (webapp/) gets the same syntax, leak and emoji checks, plus PWA shell checks
@@ -149,7 +149,8 @@ function unscopedSelectors(css, scope) {
 }
 for (const [name, scope] of [
   ['content.css', /^((:where\()?html\[data-mp-active="true"\]|html\[data-mp-login\] )/], // both are set by BetterMoodle alone
-  ['eredeti.css', /^(html\[data-mp-active="true"\]:where\(\[data-mp-look="eredeti"\]\)|:where\(html\[data-mp-active="true"\]\[data-mp-look="eredeti"\]\))/]
+  ['eredeti.css', /^(html\[data-mp-active="true"\]:where\(\[data-mp-look="eredeti"\]\)|:where\(html\[data-mp-active="true"\]\[data-mp-look="eredeti"\]\))/],
+  ['teacher.css', /^html\[data-mp-active="true"\] body\.mp-overhaul-active\[data-mp-teacher\]/]
 ]) {
   const bad = unscopedSelectors(readFileSync(join(EXT, 'content', name), 'utf8'), scope);
   if (bad.length) fail(`${bad.length} unscoped selector(s) in extension/content/${name}, e.g.:\n  ${bad.slice(0, 5).join('\n  ')}`);

@@ -237,6 +237,7 @@
       renderSidebarCourses();
       renderDashboardHub();
       syncGradesHeader();
+      syncTeacherHeader();
       redrawHeaderCover();
       renameHeader();
     }
@@ -654,7 +655,7 @@
   /** The settings of the course or the activity in Moodle's tabs: some pages have no switch, such as the list of participants. */
   const SETTINGS_TAB = '.secondary-navigation :is(a[href*="/course/edit.php?"], a[href*="/course/modedit.php?"])';
   /** Pages that only those see who grade, also without the right to edit. */
-  const GRADERS_PAGES = '#page-mod-assign-grading, #page-mod-assign-grader, #page-mod-quiz-report, .path-grade-report-grader, .path-grade-report-singleview, .path-grade-report-summary';
+  const GRADERS_PAGES = '#page-mod-assign-grading, #page-mod-assign-grader, #page-mod-quiz-report, #page-mod-quiz-comment, .path-question-bank-previewquestion, .path-grade-report-grader, .path-grade-report-singleview, .path-grade-report-summary';
 
   function switchEditing(e) {
     const box = editSwitch();
@@ -686,6 +687,54 @@
     if (drawer.dataset.mpWatched) return;
     drawer.dataset.mpWatched = 'true';
     new MutationObserver(show).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /** The pages around a course get the header of its activities: its book, the way back, and what the page is. */
+  function syncTeacherHeader() {
+    const { body } = document;
+    if (!body.hasAttribute('data-mp-teacher')) return;
+    const { pathname, search } = window.location;
+    let header = document.getElementById('mp-module-header');
+    const id = getCurrentCourseId();
+    const main = document.querySelector('#region-main');
+    const native = document.querySelector('#page-header h1');
+    if ((!header || header.dataset.page === 'teacher') && id && main && native && !/\/mod\/|\/user\/(?!index)/.test(pathname) && !isCourseWorkspaceRoute() && !body.matches('.pagelayout-popup')) {
+      body.classList.toggle('mp-mod-has-header', !isOriginalLook());
+      if (isOriginalLook()) return void header?.remove();
+      if (header) return;
+      const icon = document.querySelector('#page-header [class*="modicon_"]')?.className.match(/modicon_(\w+)/)?.[1];
+      const heading = main.querySelector('[role="main"] > h2');
+      const course = (state.cachedCourses || []).find((c) => String(c.id) === id)?.title
+        || document.querySelector('.breadcrumb a[href*="/course/view.php"]')?.title || (icon ? '' : textOf(native).split(': ')[0].trim());
+      const { title, said } = BetterMoodleTeacher.titleOf({
+        activity: icon && textOf(native),
+        course,
+        h1: textOf(native),
+        tab: textOf(document.querySelector('.secondary-navigation :is(.nav-link, .dropdown-item):is(.active, [aria-current="true"]):not(.dropdown-toggle)')),
+        selector: textOf(main.querySelector('.tertiary-navigation .select-menu .btn')),
+        heading: heading?.querySelector('a, button, img') ? '' : textOf(heading),
+        crumb: textOf(document.querySelector('.breadcrumb li:last-child:not(:has(a))'))
+      });
+      heading?.classList.toggle('mp-said', said);
+      header = document.createElement('div');
+      header.id = 'mp-module-header';
+      header.dataset.page = 'teacher';
+      header.innerHTML = `
+        <div class="mp-course-hero-top">
+          ${courseCover(id, course)}
+          <div class="mp-course-hero-name">
+            <a href="${escapeAttr(moodleUrl(`/course/view.php?id=${id}`))}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(course))}">${svgIcon('arrow-left', 13)}<span data-mp-course-title="${escapeAttr(course)}">${escapeHtml(courseName(id, course))}</span></a>
+            <div class="mp-mod-title-row">
+              ${icon ? `<span class="mp-act-icon-badge" data-mod-type="${escapeAttr(icon)}" aria-hidden="true">${svgIcon(getModIconName(icon), 18)}</span>` : ''}
+              <h1 class="mp-course-hero-title">${escapeHtml(title)}</h1>
+            </div>
+          </div>
+        </div>
+      `;
+      header.querySelector('.mp-cover').dataset.name = course;
+      main.insertBefore(header, main.firstChild);
+    }
+    header?.toggleAttribute('data-compact', BetterMoodleTeacher.isWorkPage(pathname, search));
   }
 
   function isRenderedElement(el) {
@@ -4211,6 +4260,7 @@
     } else if (path.includes('/my/') || path.includes('/my/courses.php') || document.body.classList.contains('path-my')) {
       initDashboardOverhaul();
     }
+    syncTeacherHeader();
     // Again, for the parts of the page that were only just added: they hide in "Eredeti Moodle nézet".
     applyVisualSettings();
 

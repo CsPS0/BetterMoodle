@@ -1,0 +1,1042 @@
+/* ==========================================================================
+   BetterMoodle - the pages that only teachers see
+   Everything stands in one block that asks for body[data-mp-teacher] (showTeacherTools() in content.js), so a student's
+   pages stay as they are. The older rules for teachers are in content.css under "Teachers"; this file comes after it.
+   Nested selectors start with "&": Chrome 114 needs that.
+   ========================================================================== */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-teacher] {
+
+  /* ---- 1. White boxes of Moodle's that hid their own text on a dark page ---- */
+
+  /* Rubrics: the editor, its preview, and where a work is marked with one */
+  & .gradingform_rubric {
+    padding-bottom: 0;
+
+    & .criteria {
+      display: block;
+      overflow-x: auto;
+      border-radius: var(--mp-radius-inner);
+    }
+
+    & .criteria > tbody {
+      display: table;
+      width: 100%;
+    }
+
+    & .criterion {
+      border: 0 solid var(--mp-border);
+    }
+
+    & .criterion > td {
+      border-top: 1px solid var(--mp-border);
+      padding: 12px;
+      background: var(--mp-surface);
+      color: var(--mp-text);
+    }
+
+    & .criterion > td.levels {
+      padding: 0;
+    }
+
+    & .criterion .levels .level {
+      padding: 12px;
+      border: 0 solid var(--mp-border);
+      border-left-width: 1px;
+      max-width: none;
+      min-width: 120px;
+      background: transparent;
+      color: var(--mp-text);
+    }
+
+    & .criterion .levels .level.last {
+      border-right-width: 1px;
+    }
+
+    & .criterion .levels .score,
+    & .criterion .levels .scorevalue {
+      color: var(--mp-text-muted);
+      font-weight: 600;
+    }
+
+    &.evaluate.editable .level {
+      cursor: pointer;
+      transition: background-color 150ms;
+    }
+
+    &.evaluate.editable .level:is(:hover, :focus-visible) {
+      background: var(--mp-surface-hover);
+    }
+
+    & .criterion .levels .level:is(.checked, .currentchecked) {
+      background: var(--mp-accent-tint);
+      box-shadow: inset 0 0 0 2px var(--mp-accent);
+    }
+
+    & .criterion .levels .level:is(.checked, .currentchecked) :is(.score, .scorevalue) {
+      color: var(--mp-accent);
+    }
+
+    & :is(.description, .definition, .score).error {
+      background: var(--mp-danger-tint);
+    }
+
+    & .plainvalue.empty {
+      color: var(--mp-text-muted);
+    }
+
+    & textarea,
+    & input[type="text"] {
+      max-width: 100%;
+    }
+
+    /* Moodle's small black pictures: this grey shows on a light and on a dark page. */
+    & :is(.delete, .duplicate, .moveup, .movedown) input {
+      background-color: transparent;
+      filter: grayscale(1) invert(0.56);
+    }
+
+    & :is(.addcriterion, .addlevel) input {
+      height: auto;
+      min-height: 34px;
+      padding: 5px 12px;
+      background: var(--mp-surface-2);
+      border: 1px solid var(--mp-border-strong);
+      color: var(--mp-text);
+      font-weight: 600;
+    }
+
+    & .addcriterion {
+      margin: 12px 0 24px;
+    }
+
+    & .options .optionsheading {
+      padding-bottom: 8px;
+      font-size: 16px;
+    }
+
+    & .options .option {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      min-height: 32px;
+      padding: 0;
+    }
+
+    & .options .option :is(label, .value) {
+      margin: 0;
+    }
+  }
+
+  /* The marking guide is built the same way. */
+  & .gradingform_guide {
+    & .criterion,
+    & .criterion.even {
+      border-color: var(--mp-border);
+      background: var(--mp-surface);
+      color: var(--mp-text);
+    }
+
+    & .criterion > td {
+      padding: 12px;
+    }
+
+    & .criterion .description.error {
+      background: var(--mp-danger-tint);
+    }
+
+    & .plainvalue.empty {
+      color: var(--mp-text-muted);
+    }
+
+    & :is(.delete, .moveup, .movedown) input {
+      filter: grayscale(1) invert(0.56);
+    }
+
+    & :is(.addcriterion, .addcomment) input {
+      height: auto;
+      min-height: 34px;
+      padding: 5px 12px;
+      background: var(--mp-surface-2);
+      border: 1px solid var(--mp-border-strong);
+      color: var(--mp-text);
+    }
+
+    & .markingguideremark {
+      width: 100%;
+    }
+  }
+
+  & :is(.gradingform_rubric-regrade, .gradingform_guide-regrade) {
+    border-color: var(--mp-danger);
+    border-radius: var(--mp-radius-inner);
+    background: var(--mp-danger-tint);
+    color: var(--mp-text);
+  }
+
+  & :is(.gradingform_rubric-restored, .gradingform_guide-restored) {
+    border-color: var(--mp-warning);
+    border-radius: var(--mp-radius-inner);
+    background: var(--mp-warning-tint);
+    color: var(--mp-text);
+  }
+
+  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status {
+    padding: 3px 8px;
+    border: none;
+    border-radius: var(--mp-radius-small);
+    background: var(--mp-warning-tint);
+    color: var(--mp-warning);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+  }
+
+  & :is(.gradingform_rubric_editform, .gradingform_guide_editform, .definition-name) .status.ready {
+    background: var(--mp-success-tint);
+    color: var(--mp-success);
+  }
+
+  /* The frames around the gradebook's setup and its view of one student or one item */
+  & :is(.gradetree-wrapper, .reporttable) {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  /* The questions of a feedback activity */
+  &#page-mod-feedback-edit .feedback_itemlist.fitem {
+    margin: 0;
+    padding: 12px 16px;
+    border: 0 solid var(--mp-border);
+    border-top-width: 1px;
+    background: var(--mp-surface);
+    color: var(--mp-text);
+  }
+
+  &#page-mod-feedback-edit [data-region="questions-sortable-list"] {
+    overflow: hidden;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+  }
+
+  &#page-mod-feedback-edit [data-region="questions-sortable-list"] > .feedback_itemlist:first-child {
+    border-top-width: 0;
+  }
+
+  /* The answers of a question of the question bank */
+  & form.mform #id_answerhdrcontainer .fitem,
+  & form.mform [id^="id_answerhdr"] .fitem {
+    border-color: var(--mp-border);
+    background: transparent;
+    color: var(--mp-text);
+  }
+
+  /* Who assesses whom in a workshop */
+  & .manual-allocator .allocations {
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+
+    & tbody tr {
+      background: transparent;
+    }
+
+    & :is(th, td) {
+      padding: 12px;
+      border: 0 solid var(--mp-border);
+      border-top-width: 1px;
+      background: transparent;
+      color: var(--mp-text);
+      vertical-align: top;
+    }
+
+    & thead th {
+      border-top-width: 0;
+      color: var(--mp-text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    & td.peer {
+      border-inline-width: 1px;
+    }
+
+    & :is(.info, .grade.missing) {
+      color: var(--mp-text-muted);
+    }
+  }
+
+  /* The kind of a question: a small black picture of Moodle's, in the grey that shows on a light and on a dark page */
+  & :is(.slot img.activityicon, #questionscontainer td.qtype img, .questionbankformforpopup img, .choosercontainer .icon, .instruction img.icon) {
+    padding: 0;
+    background: none;
+    filter: grayscale(1) invert(0.56);
+  }
+
+  & .manual-allocator .allocations tbody tr.highlight,
+  & .manual-allocator .allocations .highlight {
+    background: var(--mp-accent-tint);
+  }
+
+  /* ---- 2. The top of the page ---- */
+
+  /* Moodle lets this row reach over the edges of its column, which made the whole page scroll sideways. */
+  & #region-main .tertiary-navigation {
+    width: auto !important;
+    max-width: 100%;
+    margin-inline: 0 !important;
+  }
+
+  /* Selectors and buttons in the row above a table are of one height, and what is chosen stands in one line. */
+  & .tertiary-navigation :is(.btn, .form-select, .custom-select, .form-control),
+  & .tertiary-navigation :is(.dropdown-toggle, .select-menu .btn) {
+    height: auto !important;
+    min-height: 34px !important;
+    padding-block: 5px !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+  }
+
+  & .tertiary-navigation .btn:not(.btn-icon, .icon-no-margin) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  & .tertiary-navigation .btn.d-none {
+    display: none !important;
+  }
+
+  & .tertiary-navigation .dropdown-toggle .small.d-block {
+    display: inline !important;
+    color: var(--mp-text-muted);
+    font-size: inherit;
+
+    &::after {
+      content: ": ";
+    }
+  }
+
+  & .tertiary-navigation .dropdown-toggle :is(.p-0, .fw-bold):not(.small) {
+    font-weight: 600 !important;
+  }
+
+  & .tertiary-navigation .dropdown-toggle .text-truncate {
+    max-width: 280px;
+    padding-inline-end: 8px !important;
+  }
+
+  & .tertiary-navigation .form-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    margin: 0;
+    padding: 0;
+  }
+
+  & .tertiary-navigation .form-check .form-check-input {
+    float: none;
+    margin: 0;
+  }
+
+  & .tertiary-navigation h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  /* The header of a page where a teacher works: one low row, so that the table or the form starts higher. */
+  html[data-mp-look="tankonyv"] & #mp-module-header[data-compact] {
+    gap: 8px;
+    margin-bottom: 12px;
+
+    & .mp-course-hero-top {
+      flex-wrap: nowrap;
+      column-gap: 14px;
+      padding: 10px 16px;
+    }
+
+    & .mp-course-hero-top > :not(.mp-cover) {
+      margin-bottom: 0;
+    }
+
+    & .mp-course-hero-top > .mp-cover {
+      align-self: center;
+      width: 40px;
+      height: 53px;
+      border-radius: 2px 4px 4px 2px;
+    }
+
+    & .mp-mod-title-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 0;
+    }
+
+    & .mp-act-icon-badge {
+      float: none;
+      height: 24px;
+      margin: 0;
+    }
+
+    & .mp-course-hero-title {
+      font-size: 22px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    & .mp-mod-meta-bar {
+      padding: 0 16px;
+    }
+  }
+
+  /* The heading that is in the header now */
+  &.mp-mod-has-header .mp-said {
+    display: none;
+  }
+
+  /* A small window of its own, for one question: no way back is needed there. */
+  &.pagelayout-popup #mp-module-header :is(.mp-cover, .mp-back-link, .mp-act-icon-badge) {
+    display: none;
+  }
+
+  /* ---- 3. Forms: each part is a card ---- */
+  & #region-main form.mform:not(.gradeform) {
+    & > fieldset.clearfix.fitem,
+    & > fieldset.collapsible {
+      margin: 0 0 12px;
+      padding: 0;
+      border: none;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+    }
+
+    & > fieldset > .d-flex:has(> .ftoggler) {
+      margin: 0;
+      padding: 12px 16px;
+    }
+
+    & > fieldset .ftoggler {
+      flex: 1;
+      gap: 8px;
+      min-height: 28px;
+      margin: 0;
+    }
+
+    & > fieldset .ftoggler .fheader {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--mp-text-muted);
+    }
+
+    & > fieldset .ftoggler h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    & > fieldset > .fcontainer {
+      padding: 0 16px 12px;
+    }
+
+    & > fieldset > .fcontainer .fcontainer {
+      padding: 0;
+    }
+
+    & .fitem.row {
+      margin: 0;
+      padding: 6px 0;
+    }
+
+    & .fitem.row > [class*="col-"] {
+      padding-inline: 0;
+    }
+
+    & .fitem.row > .col-form-label {
+      padding-top: 6px;
+      padding-bottom: 4px;
+      padding-inline-end: 16px;
+      text-align: start;
+    }
+
+    & .collapsible-actions {
+      margin: 0 0 4px;
+    }
+  }
+
+  /* What must be filled in, and the help beside a name: quiet marks, not two round badges. */
+  & .form-label-addon {
+    gap: 2px;
+
+    & .text-danger .icon {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      font-size: 11px;
+    }
+  }
+
+  & .help-icon :is(.icon, .fa),
+  & .btn.help-icon {
+    color: var(--mp-text-muted) !important;
+  }
+
+  & .btn.help-icon:is(:hover, :focus-visible) :is(.icon, .fa) {
+    color: var(--mp-accent) !important;
+  }
+
+  /* ---- 4. Tables ---- */
+
+  /* The mark that hides a column stands in the corner of the heading, and shows when the heading is pointed at. A finger
+     has no pointer, so there it stays. */
+  & th:has(> .commands) {
+    position: relative;
+  }
+
+  & th > .commands {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  @media (hover: hover) {
+    & th > .commands {
+      opacity: 0;
+      transition: opacity 150ms;
+    }
+
+    & th:is(:hover, :focus-within) > .commands {
+      opacity: 1;
+    }
+  }
+
+  /* The letters: one line for the first names and one for the last names, without boxes */
+  & .initialbar {
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 2px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & .initialbarlabel {
+      flex: 0 0 84px;
+      margin: 0;
+      color: var(--mp-text-muted);
+      font-size: 13.5px;
+    }
+
+    & .initialbargroups {
+      flex-wrap: nowrap !important;
+    }
+
+    & .pagination {
+      flex-wrap: nowrap;
+      gap: 0;
+      margin: 0;
+    }
+
+    & .page-link {
+      display: grid;
+      place-items: center;
+      min-width: 23px;
+      height: 28px;
+      padding: 0 4px;
+      border: none !important;
+      border-radius: var(--mp-radius-small) !important;
+      background: transparent !important;
+      color: var(--mp-text-muted) !important;
+      font-size: 13px;
+    }
+
+    & .page-link:is(:hover, :focus-visible) {
+      background: var(--mp-surface-hover) !important;
+      color: var(--mp-text) !important;
+    }
+
+    & .page-item.active .page-link {
+      background: var(--mp-accent-tint) !important;
+      color: var(--mp-accent) !important;
+      font-weight: 600;
+    }
+  }
+
+  /* Conditions of a list: the frame inside the frame is gone. */
+  & .filter-group {
+    margin: 0 0 12px;
+    padding: 12px 16px !important;
+    border: none !important;
+    border-radius: var(--mp-radius) !important;
+    background: var(--mp-surface) !important;
+
+    & .bg-white {
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+    }
+
+    & fieldset {
+      margin: 0 0 8px;
+    }
+
+    & label {
+      margin: 0;
+    }
+  }
+
+  /* The table of works */
+  & .gradingtable table.generaltable {
+    & :is(th, td) {
+      min-width: 120px;
+    }
+
+    & :is(.c0, .userpic) {
+      min-width: 0;
+      width: 44px;
+    }
+
+    & thead th {
+      line-height: 1.35;
+      vertical-align: bottom !important;
+    }
+
+    & th.c0 > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    & :is(th, td).username {
+      min-width: 190px;
+    }
+
+    & td .no-overflow {
+      min-width: 220px;
+      max-height: 4.6em;
+      overflow: hidden auto;
+      scrollbar-width: thin;
+    }
+
+    & td .no-overflow p {
+      margin: 0 0 4px;
+    }
+
+    & td.status {
+      min-width: 190px;
+    }
+  }
+
+  /* The gradebook: the rows of the categories are bands, not empty squares */
+  & #user-grades {
+    & tr > :is(th, td) {
+      padding: 6px 10px;
+    }
+
+    & tr:not(.heading, .userrow, .avg, .lastrow) > :is(th, td) {
+      height: auto;
+    }
+
+    & :is(th.category, th.item, th.categoryitem, th.courseitem) > .d-flex {
+      height: auto !important;
+    }
+
+    & .d-flex.flex-grow-1.align-items-end:not(:has(.icon, img, a)) {
+      display: none !important;
+    }
+
+    & tr.heading > th {
+      vertical-align: bottom;
+    }
+
+    & .gradeitemheader {
+      line-height: 1.35;
+    }
+
+    & td.useremail,
+    & td.userfield {
+      white-space: nowrap;
+    }
+
+    & td.grade {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* How many rows to show: the label beside its field */
+  & .stickyfooter label:has(> .form-select) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  /* ---- 5. Groups: two lists beside each other, each with its buttons in rows ---- */
+  &.path-group .groupmanagementtable:not(table) {
+    padding: 0;
+
+    & > .row {
+      margin: 0;
+      gap: 12px;
+    }
+
+    & .col-md-6 {
+      flex: 1 1 320px;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 8px;
+      width: auto;
+      margin: 0;
+      padding: 16px;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+    }
+
+    & .col-md-6 > :is(h3, div:has(> select, > label)) {
+      flex: 1 0 100%;
+      margin: 0;
+    }
+
+    & .col-md-6 > h3 {
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    & .col-md-6 > div {
+      margin: 0 !important;
+    }
+
+    & label {
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    & select {
+      width: 100%;
+      min-height: 220px;
+    }
+  }
+
+  &#page-group-members .groupmanagementtable {
+    & :is(td, tr):hover {
+      background: transparent !important;
+    }
+
+    & td {
+      vertical-align: top !important;
+    }
+
+    & #buttonscell {
+      width: 150px;
+      vertical-align: middle !important;
+    }
+
+    & #buttonscell .arrow_button {
+      display: grid;
+      gap: 8px;
+    }
+
+    & #buttonscell .btn {
+      width: 100%;
+    }
+
+    & select {
+      width: 100%;
+      min-height: 280px;
+    }
+  }
+
+  &.path-group .groupinfobox .group-description {
+    max-height: 9em;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  &.path-group .groupinfobox {
+    margin-bottom: 12px;
+    border: none;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+  }
+
+  /* ---- 6. The questions of a quiz: one card, a thin band for each page ---- */
+  &#page-mod-quiz-edit {
+    & .mod-quiz-edit-content > h2 {
+      display: none;
+    }
+
+    & .statusdisplay {
+      margin: 0 0 12px;
+      padding: 12px 16px;
+      border-radius: var(--mp-radius-inner);
+      background: var(--mp-warning-tint) !important;
+    }
+
+    & .statusdisplay p {
+      margin: 0;
+    }
+
+    & .mod_quiz-edit-top-controls {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+
+    & .mod_quiz-edit-top-controls > .d-flex {
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    & .mod_quiz-edit-top-controls :is(.statusbar, .maxgrade, .totalpoints, fieldset) {
+      margin: 0;
+      padding: 0;
+    }
+
+    & .mod_quiz-edit-top-controls fieldset {
+      align-items: center;
+      gap: 8px;
+    }
+
+    & .statusbar,
+    & .totalpoints {
+      color: var(--mp-text-muted);
+    }
+
+    & .edit-toolbar {
+      gap: 8px;
+    }
+
+    & .edit-toolbar > .btn {
+      margin: 0;
+      border-radius: var(--mp-radius-inner);
+    }
+
+    & ul.slots {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+      list-style: none;
+    }
+
+    & ul.slots .content,
+    & ul.slots .section {
+      margin: 0;
+      padding: 0;
+    }
+
+    & .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+      margin: 0;
+      padding: 10px 16px;
+    }
+
+    & .section-heading h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    & .instanceshufflequestions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+    }
+
+    & li.pagenumber {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      padding: 6px 16px;
+      border-top: 1px solid var(--mp-border);
+      background: var(--mp-surface-2) !important;
+    }
+
+    & li.pagenumber h4 {
+      margin: 0;
+      color: var(--mp-text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    & li.slot {
+      margin: 0;
+      padding: 6px 16px;
+      transition: background-color 150ms;
+    }
+
+    & li.pagenumber + li.slot {
+      border-top: none !important;
+    }
+
+    & li.slot:hover {
+      background: var(--mp-surface-hover) !important;
+    }
+
+    & .slot .mod-indent-outer {
+      align-items: center;
+    }
+
+    & .slot .slotnumber {
+      color: var(--mp-text-muted) !important;
+    }
+  }
+
+  /* ---- 7. Reports, and pages that are one list of choices ---- */
+
+  /* The conditions of a report stand in one row, each with its name above. */
+  & :is(.participationselectform > div:first-child, .logselecform) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  & .participationselectform label {
+    margin: 0 0 0 8px;
+  }
+
+  & .participationselectform label:first-child {
+    margin-inline-start: 0;
+  }
+
+  & .logselecform > .d-flex {
+    align-items: center;
+  }
+
+  & .logselecform > div {
+    margin: 0 !important;
+  }
+
+  /* The log: a sentence needs room, a time stays together */
+  &:is(#page-report-log-index, #page-report-loglive-index) #region-main table.generaltable {
+    font-size: 14px !important;
+
+    & td {
+      vertical-align: top !important;
+    }
+
+    & td:first-child {
+      min-width: 150px;
+    }
+
+    & td.c6 {
+      min-width: 280px;
+      color: var(--mp-text-muted);
+    }
+  }
+
+  /* The roles to look at the course with */
+  &#page-course-switchrole {
+    & .generalbox {
+      max-width: 75ch;
+      margin: 0 0 16px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--mp-text-muted);
+    }
+
+    & div:has(> .singlebutton) {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    & :is(.singlebutton, .singlebutton form) {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    & #region-main .singlebutton {
+      margin: 0 0 8px !important;
+    }
+
+    & .singlebutton .btn {
+      width: 100%;
+      min-height: 44px;
+      padding-inline: 16px;
+      justify-content: flex-start;
+      text-align: start;
+    }
+  }
+
+  /* The list of the reports */
+  & #region-main .container-fluid > div > ul.list-unstyled:has(> li > a[href*="/report/"]) {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+
+    & > li + li {
+      border-top: 1px solid var(--mp-border);
+    }
+
+    & > li > a {
+      display: block;
+      padding: 12px 16px;
+      color: var(--mp-text) !important;
+      text-decoration: none;
+    }
+
+    & > li > a:is(:hover, :focus-visible) {
+      background: var(--mp-surface-hover);
+      color: var(--mp-accent) !important;
+    }
+  }
+
+  /* ---- 8. Badges ---- */
+  &.path-badges #region-main {
+    & [role="main"] :is(h3, h4):not(:first-child),
+    & fieldset > legend {
+      margin: 24px 0 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    & dl.row,
+    & .badge-overview dl {
+      margin: 0;
+      padding: 4px 16px;
+      border-radius: var(--mp-radius);
+      background: var(--mp-surface);
+    }
+
+    & dl > :is(dt, dd) {
+      margin: 0;
+      padding-block: 8px;
+    }
+
+    & .generalbox {
+      padding: 12px 16px;
+      text-align: start;
+    }
+  }
+}
