@@ -45,6 +45,9 @@ jobs:
       - name: Test the notifications
         run: node scripts/test-notices.mjs
 
+      - name: Test what administrators see
+        run: node scripts/test-admin.mjs
+
       - name: Test the search for a new version
         run: node scripts/test-updates.mjs
 

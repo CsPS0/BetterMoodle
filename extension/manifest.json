@@ -56,7 +56,8 @@
       ],
       "css": [
         "content/content.css",
-        "content/eredeti.css"
+        "content/eredeti.css",
+        "content/admin.css"
       ],
       "js": [
         "core/i18n.js",
@@ -68,6 +69,7 @@
         "content/covers.js",
         "content/tasks.js",
         "content/moves.js",
+        "content/admin.js",
         "content/content.js"
       ],
       "run_at": "document_end"

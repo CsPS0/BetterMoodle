@@ -1,0 +1,125 @@
+// ==========================================================================
+// BetterMoodle - Administrators
+// What only those see who run the site (administrators, managers, course creators): the way to the site administration,
+// a line at the top while somebody is signed in as another user, and which pages have to stay Moodle's own.
+// content.js asks; the styling is in admin.css. Everything here starts from what Moodle itself put on the page, so
+// nobody gets a link that Moodle would not give them, and a student's page stays as it is.
+// ==========================================================================
+'use strict';
+
+globalThis.BetterMoodleAdmin = (() => {
+  const { tr } = BetterMoodleI18n;
+  const { h, icon } = BetterMoodleUI;
+
+  /** Pages of the administration that somebody can open with rights in one category only, without the site administration. */
+  const PARTS = /^page-(admin-roles|course-(management|editcategory|deletecategory|pending)|cohort)(-|$)/;
+
+  /**
+   * What the page is to an administrator.
+   * site: Moodle gave a link to the site administration; own: that link is marked as the open page.
+   */
+  function kindOf({ path = '', id = '', classes = [], site = false, own = false }) {
+    const has = (name) => classes.includes(name);
+    // The pages where a new Moodle or a new plugin is installed. They have no menu, and nothing of the site may be asked while they work.
+    const bare = has('pagelayout-maintenance') && id.startsWith('page-admin-');
+    // The dashboard and the profile that everybody starts with. They look like one's own.
+    const defaults = /\/(my\/indexsys|user\/profilesys)\.php$/.test(path);
+    return {
+      bare,
+      defaults,
+      // The rights inside a course are a page of that course, with its tabs.
+      page: bare || defaults || own || (!classes.some((name) => /^course-(?!1$)\d+$/.test(name)) && (PARTS.test(id) || (site && id.startsWith('page-admin-')))),
+      other: has('userloggedinas'),
+      sees: site || bare
+    };
+  }
+
+  const siteLink = () => document.querySelector('.primary-navigation [data-key="siteadminnode"] a[href*="/admin/"]');
+
+  function here() {
+    const { body } = document;
+    const link = siteLink();
+    return kindOf({
+      path: window.location.pathname, id: body.id, classes: [...body.classList],
+      site: Boolean(link), own: Boolean(link?.matches('.active, [aria-current="true"], [aria-current="page"]'))
+    });
+  }
+
+  /** What is kept of a change while somebody looks at the site as another user: that user's courses and deadlines are not the administrator's. */
+  const THEIRS = ['cachedCourses', 'cachedDeadlines', 'pluginSites'];
+  function toKeep(patch, kind = here()) {
+    return kind.other ? Object.fromEntries(Object.entries(patch).filter(([key]) => !THEIRS.includes(key))) : patch;
+  }
+
+  /** Moodle's tabs of the administration, "Users" or "Grades", are not those of a course. */
+  const isAdminTab = (href) => /^([^#]*\/admin\/search\.php(\?[^#]*)?)?#link[a-z]/.test(href || '');
+
+  // ---- On the page -------------------------------------------------------------------------------
+  const MARKS = { 'data-mp-admin': 'sees', 'data-mp-admin-page': 'page', 'data-mp-admin-default': 'defaults', 'data-mp-bare': 'bare', 'data-mp-other': 'other' };
+
+  /** For admin.css. */
+  function mark() {
+    const kind = here();
+    for (const [name, key] of Object.entries(MARKS)) document.body.toggleAttribute(name, kind[key]);
+    return kind;
+  }
+
+  /** The links in the menu, under what everybody has. */
+  function menuLinks(root) {
+    const link = siteLink();
+    if (!link) return [];
+    const path = window.location.pathname;
+    const entry = (name, href, text, active) => h('a', { class: `mp-nav-link${active ? ' active' : ''}`, href, 'data-mp-admin-link': name, ...(active && { 'aria-current': 'page' }) }, icon(name === 'site' ? 'settings' : 'archive', 16), h('span', {}, text));
+    return [
+      entry('site', link.href, tr('Webhely kezelése'), here().page),
+      entry('courses', `${root}/course/index.php`, tr('Minden kurzus'), path.endsWith('/course/index.php'))
+    ];
+  }
+
+  /** "New course" and "Manage courses" stand in the part of Moodle's own course list that BetterMoodle replaces: a link, or a form while the list is empty. */
+  function courseLink(path) {
+    const from = '#page-header, .block_myoverview, #action_bar';
+    const link = document.querySelector(`:is(${from}) a[href*="${path}"]`);
+    if (link) return link.href;
+    const form = document.querySelector(`:is(${from}) form[action*="${path}"]`);
+    if (!form) return '';
+    const url = new URL(form.getAttribute('action'), window.location.href);
+    for (const { name, value } of form.querySelectorAll('input[type="hidden"]')) if (name !== 'sesskey') url.searchParams.set(name, value);
+    return url.href;
+  }
+  function courseLinks() {
+    if (!/\/my\/courses\.php$/.test(window.location.pathname)) return [];
+    return [['/course/edit.php', tr('Új kurzus'), 'plus'], ['/course/management.php', tr('Kurzusok kezelése'), 'settings']]
+      .map(([path, text, sign]) => [courseLink(path), text, sign]).filter(([href]) => href)
+      .map(([href, text, sign]) => h('a', { class: 'mp-btn', href }, icon(sign, 14), h('span', {}, text)));
+  }
+  function addCourseLinks(hub) {
+    const links = courseLinks();
+    if (links.length) hub.querySelector('.mp-tasks-heading')?.after(h('div', { class: 'mp-admin-courses' }, ...links));
+  }
+
+  /** The line at the top: who somebody is signed in as, and the failed sign-ins that Moodle tells of once, in the part of the page that is hidden. */
+  function notice() {
+    document.getElementById('mp-admin-notice')?.remove();
+    const kind = here();
+    const lines = [];
+    const info = document.querySelector('.logininfo');
+    if (kind.other) {
+      const back = info?.querySelector('a[href*="/course/loginas.php"]') || document.querySelector('.usermenu a[href*="/course/loginas.php"]');
+      const who = info?.querySelector('a[href*="/user/profile.php"]')?.textContent.trim() || document.querySelector('.usermenu .usertext')?.textContent.trim() || '';
+      lines.push(h('div', { 'data-line': 'other' }, icon('users', 18),
+        h('p', {}, h('b', {}, tr('{1} nevében vagy bent', who)), ' ', h('span', {}, tr('Amit itt csinálsz, az ő nevében történik.'))),
+        back && h('a', { class: 'mp-btn', href: back.href, title: tr('A Moodle kiléptet, utána a saját fiókoddal lépj be újra.') }, icon('log-out', 14), h('span', {}, tr('Vissza a saját fiókomba')))));
+    }
+    const failures = kind.sees && document.querySelector('.logininfo .loginfailures, .usermenu .loginfailures');
+    if (failures) {
+      const text = h('p', {});
+      for (const node of failures.childNodes) text.append(document.importNode(node, true));
+      lines.push(h('div', { 'data-line': 'failures', role: 'status' }, icon('alert-circle', 18), text));
+    }
+    const page = document.getElementById('page');
+    if (lines.length && page) page.prepend(h('div', { id: 'mp-admin-notice' }, ...lines));
+  }
+
+  return { kindOf, here, toKeep, isAdminTab, mark, menuLinks, addCourseLinks, notice, siteLink: () => siteLink()?.href || '' };
+})();

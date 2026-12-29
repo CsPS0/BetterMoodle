@@ -36,6 +36,9 @@ node scripts/test-plugins.mjs
 # Notifications: pages, deleting, undo, what a bad one may do (extension/content/notices.js)
 node scripts/test-notices.mjs
 
+# What administrators see
+node scripts/test-admin.mjs
+
 # Shorter names: what is replaced and what is not (extension/core/names.js); --write also writes the list for the Android app
 node scripts/test-names.mjs
 

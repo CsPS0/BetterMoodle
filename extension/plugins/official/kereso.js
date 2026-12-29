@@ -34,6 +34,10 @@ BetterMoodlePlugins.define('kereso', (bm) => {
     if (page.openNotices()) add('Ugrás', tr('Értesítések'), { run: page.openNotices(), lead: line('bell'), words: tr('csengő harang') });
     add('Ugrás', tr('Üzenetek'), { run: () => page.goTo('/message/index.php'), lead: line('message') });
     add('Ugrás', tr('Saját fájlok'), { run: () => page.goTo('/user/files.php'), lead: line('folder') });
+    if (BetterMoodleAdmin.siteLink()) {
+      add('Ugrás', tr('Webhely kezelése'), { url: BetterMoodleAdmin.siteLink(), lead: line('settings'), words: tr('webhely adminisztráció rendszergazda') });
+      add('Ugrás', tr('Minden kurzus'), { run: () => page.goTo('/course/index.php'), lead: line('archive') });
+    }
     add('Beállítások', tr('Beállítások'), { run: () => page.openSettings(), lead: line('sliders'), words: tr('testreszabás') });
     for (const chapter of globalThis.BetterMoodleSettings?.pages || []) add('Beállítások', chapter.title, { run: () => page.openSettings(chapter.id), words: tr('beállítások {1}', chapter.desc), lead: () => BetterMoodlePluginView.coverOf(chapter.art, 3) });
     // A mistake in the settings may not take the courses and the tasks out of the search.

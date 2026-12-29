@@ -174,7 +174,7 @@
     Object.assign(state, patch);
     if (hasChromeStorage) {
       // After an update of the extension this page still has the old one; it goes on working without saving.
-      try { return chrome.storage.local.set(patch).catch((err) => { if (/quota/i.test(err?.message)) showToast(tr('Nem sikerült elmenteni: megtelt a böngésző tárhelye.'), 'alert-circle'); }); } catch (_) {}
+      try { return chrome.storage.local.set(BetterMoodleAdmin.toKeep(patch)).catch((err) => { if (/quota/i.test(err?.message)) showToast(tr('Nem sikerült elmenteni: megtelt a böngésző tárhelye.'), 'alert-circle'); }); } catch (_) {}
     }
   }
 
@@ -414,7 +414,7 @@
 
     showBackground(tokens);
 
-    const shellIds = ['mp-sidebar', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf'];
+    const shellIds = ['mp-sidebar', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf', 'mp-admin-notice'];
     shellIds.forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.classList.toggle('mp-hidden', !state.overhaulMode);
@@ -488,6 +488,7 @@
   }
 
   function classifyCourseNavItem(link, li) {
+    if (BetterMoodleAdmin.isAdminTab(link.getAttribute('href'))) return { icon: 'compass', key: 'other' };
     const key = (li?.dataset?.key || '').toLowerCase();
     const href = (link.getAttribute('href') || '').toLowerCase();
     const label = (link.dataset.mpLabel || link.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -647,9 +648,9 @@
   // --------------------------------------------------------------------------
   /**
    * Moodle's "Edit mode" switch. It stands on everybody's own dashboard and profile too, students' included; there
-   * BetterMoodle has nothing to edit.
+   * BetterMoodle has nothing to edit. The ones that everybody starts with are Moodle's own, for an administrator to arrange.
    */
-  const editSwitch = () => (document.body.matches('.path-my, #page-user-profile, .path-mod-supervideo') ? null : document.querySelector('form.editmode-switch-form input[name="setmode"]'));
+  const editSwitch = () => (document.body.matches(':is(.path-my, #page-user-profile):not([data-mp-admin-default]), .path-mod-supervideo') ? null : document.querySelector('form.editmode-switch-form input[name="setmode"]'));
   const blocksToggle = () => document.querySelector('.drawer-toggles [data-target="theme_boost-drawers-blocks"]');
   /** The settings of the course or the activity in Moodle's tabs: some pages have no switch, such as the list of participants. */
   const SETTINGS_TAB = '.secondary-navigation :is(a[href*="/course/edit.php?"], a[href*="/course/modedit.php?"])';
@@ -699,6 +700,7 @@
     const candidates = [
       document.getElementById('mp-cinema-header'),
       document.querySelector('#mp-overhaul-dashboard .mp-tasks-top'),
+      document.querySelector('body[data-mp-admin-page] :is(#page-header, .page-header-headings)'), // the administration has nine tabs, which fill their row
       document.querySelector('.secondary-navigation'),
       document.querySelector('#mp-course-hero .mp-course-hero-top'),
       document.querySelector('#mp-module-header .mp-course-hero-top'),
@@ -1187,7 +1189,7 @@
     const isSuperVideo = window.location.pathname.includes('/mod/supervideo/');
     const onLoginPage = isLoginRoute();
 
-    if (!isSuperVideo && !onLoginPage) {
+    if (!isSuperVideo && !onLoginPage && !BetterMoodleAdmin.here().bare) {
       buildSidebarAndTopbar();
     }
 
@@ -1264,6 +1266,7 @@
       sidebar.querySelector('#mp-sb-notices').addEventListener('click', (e) => { setMenu(false, false); openNotices(e.currentTarget); });
       sidebar.querySelector('#mp-sb-close-mobile').addEventListener('click', () => setMenu(false));
       sidebar.addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false, false); });
+      sidebar.querySelector('.mp-sidebar-nav').append(...BetterMoodleAdmin.menuLinks(getWwwroot()));
       markActiveView();
       showNoticeCount();
     }
@@ -1994,6 +1997,7 @@
       </div>
     `;
 
+    BetterMoodleAdmin.addCourseLinks(hub);
     keepPluginsOn(hub);
     placeDeadlines();
     showGrading();
@@ -2468,10 +2472,10 @@
 
   /**
    * The preview starts with the task that is due next, or with what waits longest for a grade. Moodle counts that as a view, so it is one task, once,
-   * from the finished list, and only where the preview is on the screen.
+   * from the finished list, and only where the preview is on the screen. Never in the name of somebody else.
    */
   function openNextTask(now) {
-    if (tasks.opened || tasks.selected || tasks.loading || isOriginalLook()) return;
+    if (tasks.opened || tasks.selected || tasks.loading || isOriginalLook() || BetterMoodleAdmin.here().other) return;
     if (tasks.filter === 'past' || document.getElementById('mp-tasks-search').value.trim()) return;
     if (!document.getElementById('mp-task-preview').offsetWidth) return;
     const open = BetterMoodleTasks.parts(tasks.all || [], now).filter((part) => part.key !== 'past');
@@ -3878,8 +3882,12 @@
   let pluginsLoading = null;
   const paletteIsOn = () => state.plugins.kereso?.on !== false;
 
+  /** They remember what they see and remind of it, so they stay out of the account of somebody else. */
+  const pluginsMayRun = () => !BetterMoodleAdmin.here().other && !BetterMoodleAdmin.here().bare;
+
   /** Starts, stops and rearranges the plugins after the settings changed. The quick search alone waits until it is asked for. */
   function syncPlugins() {
+    if (!pluginsMayRun()) return;
     if (globalThis.BetterMoodlePluginHost && !pluginsLoading) BetterMoodlePluginHost.sync();
     else if (Object.entries(state.plugins).some(([id, p]) => p?.on && id !== 'kereso') && state.overhaulMode) loadPlugins();
   }
@@ -3895,6 +3903,7 @@
   const pluginEvent = (name) => { if (!pluginsLoading) globalThis.BetterMoodlePluginHost?.event(name); };
 
   async function openPalette() {
+    if (!pluginsMayRun()) return;
     if (!(await loadPlugins())) return;
     await BetterMoodlePluginHost.ready('kereso');
     document.dispatchEvent(new CustomEvent('bettermoodle-palette'));
@@ -4132,11 +4141,11 @@
   }
 
   window.__mpCleanup = () => {
-    ['mp-shadow-host', 'mp-trigger-host', 'mp-sidebar', 'mp-menu-veil', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf', 'mp-background', 'mp-bookmarks', 'mp-sandbox', 'mp-plugins-course', 'mp-plugins-activity', 'mp-plugins-sidebar'].forEach((id) => {
+    ['mp-shadow-host', 'mp-trigger-host', 'mp-sidebar', 'mp-menu-veil', 'mp-mobile-topbar', 'mp-overhaul-dashboard', 'mp-course-hero', 'mp-module-header', 'mp-cinema-header', 'mp-cinema-mobile-bar', 'mp-login-header', 'mp-login-shelf', 'mp-background', 'mp-bookmarks', 'mp-sandbox', 'mp-plugins-course', 'mp-plugins-activity', 'mp-plugins-sidebar', 'mp-admin-notice'].forEach((id) => {
       document.getElementById(id)?.remove();
     });
     document.body?.classList?.remove('mp-mod-has-header');
-    for (const name of ['data-mp-teacher', 'data-mp-blocks']) document.body?.removeAttribute(name);
+    for (const name of ['data-mp-teacher', 'data-mp-blocks', 'data-mp-admin', 'data-mp-admin-page', 'data-mp-admin-default', 'data-mp-bare', 'data-mp-other']) document.body?.removeAttribute(name);
     document.documentElement.removeAttribute('data-mp-active');
     document.documentElement.removeAttribute('data-mp-scaled');
     document.querySelector('meta[name="darkreader-lock"][data-mp-owned="true"]')?.remove();
@@ -4188,9 +4197,11 @@
       saveState({ lastMoodleOrigin: origin, lastMoodleWwwroot: wwwroot, lastMoodleTitle: siteLabel });
     }
 
+    const admin = BetterMoodleAdmin.mark();
     applyVisualSettings();
     rememberForLoader();
     initAppShell();
+    BetterMoodleAdmin.notice();
     showTeacherTools();
     bindKeyboardShortcuts();
     BetterMoodleMoves.watchHandIn();
@@ -4204,6 +4215,8 @@
       initSuperVideoCinema();
     } else if (isCourseWorkspaceRoute()) {
       initCourseOverhaul();
+    } else if (admin.page) {
+      // Moodle's own page, also when it is the settings of an activity (/mod/) or everybody's dashboard (/my/).
     } else if (path.includes('/mod/')) {
       initModulePageOverhaul();
     } else if (path.includes('/grade/report/user/')) {
@@ -4214,7 +4227,7 @@
     // Again, for the parts of the page that were only just added: they hide in "Eredeti Moodle nézet".
     applyVisualSettings();
 
-    if (!isLoginRoute()) {
+    if (!isLoginRoute() && !admin.bare) {
       initImageLightbox();
       if (!path.includes('/mod/supervideo/')) {
         fetchMoodleData().finally(markCoursesLoaded);
@@ -4222,7 +4235,7 @@
       }
       syncPlugins();
     }
-    countNotices();
+    if (!admin.bare) countNotices();
     if (window.location.hash === NOTICES_HASH && !isLoginRoute()) openNotices();
     try {
       const at = sessionStorage.getItem('bm_reopen');
@@ -4252,9 +4265,9 @@
     window.addEventListener('resize', window.__mpResizeListener, { passive: true });
 
     const onCourseWorkspace = isCourseWorkspaceRoute();
-    const onModulePage = path.includes('/mod/') && !path.includes('/mod/supervideo/');
+    const onModulePage = path.includes('/mod/') && !admin.page && !path.includes('/mod/supervideo/');
     BetterMoodleNames.watch(document.body);
-    const OWN_NODE_SELECTOR = '#mp-shadow-host, #mp-trigger-host, #mp-sidebar, #mp-menu-veil, #mp-mobile-topbar, #mp-overhaul-dashboard, .mp-activity-actions, .mp-inline-drawer, #mp-course-hero, #mp-module-header, #mp-cinema-header, #mp-bookmarks, #mp-sandbox, .mp-plugins';
+    const OWN_NODE_SELECTOR = '#mp-shadow-host, #mp-trigger-host, #mp-sidebar, #mp-menu-veil, #mp-mobile-topbar, #mp-overhaul-dashboard, .mp-activity-actions, .mp-inline-drawer, #mp-course-hero, #mp-module-header, #mp-cinema-header, #mp-bookmarks, #mp-sandbox, .mp-plugins, #mp-admin-notice';
     const isOwnNode = (node) => node.nodeType === 1 && Boolean(node.matches?.(OWN_NODE_SELECTOR) || node.closest?.(OWN_NODE_SELECTOR));
 
     let mutationQueued = false;
@@ -4272,7 +4285,8 @@
         enhanceModuleFileLinks();
       }
       syncTopRightTriggerPosition();
-      if ((state.cachedCourses || []).length < 4) {
+      // The administration lists the courses of everybody.
+      if ((state.cachedCourses || []).length < 4 && !admin.page) {
         const result = harvestDomCourses(state.cachedCourses || []);
         if (result.added > 0) {
           saveState({ cachedCourses: result.courses });
