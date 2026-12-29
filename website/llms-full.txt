@@ -799,7 +799,8 @@ Things the app handles because Moodle behaves this way:
 - Saving **replaces** the submission's files with the draft's. Files you keep from the current submission are therefore downloaded and re-uploaded into the same draft first. The list shows each file as *megmarad*, *új* or *törlődik*.
 - If the assignment has "require students to click the submit button" turned **off** (`submissiondrafts = 0`), Moodle marks the work *submitted* as soon as it is saved. The confirmation dialog warns about this and the button reads **Mentés és beadás**.
 - The app **never** calls `mod_assign_submit_for_grading`. When the assignment uses drafts, final submission for grading is done on the Moodle website.
-- If the assignment also has an online-text part that already contains text, the app does not save (re-sending the text could lose embedded files) and tells you to edit on the website.
+- If the assignment also has an online-text part that already has something in it, even only a pasted photo, the app does not save (re-sending the text could lose embedded files) and links to the website. The same goes for a submission with folders.
+- Right before saving, the app asks Moodle for the submission once more. If it has changed since the page was opened, for example on another device, nothing is saved: the page shows the new state and keeps the files that were just picked.
 - The file count, size and type limits from the assignment settings are shown and checked before upload.
 
 ## Security

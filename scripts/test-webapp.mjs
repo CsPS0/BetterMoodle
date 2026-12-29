@@ -8,7 +8,7 @@ globalThis.document = { documentElement: { lang: '', dataset: {}, style: { setPr
 const kept = new Map([['bm.lastSite', '"https://moodle.example"'], ['bm.style', JSON.stringify({ courseStyles: { 5: { name: 'Matek', art: 'matek' } }, names: { 'Teszt Tanárnő': 'Tanárnő' } })]]);
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key) } });
 for (const name of ['i18n', 'words', 'api', 'covers', 'cover-sets', 'themes', 'names', 'look']) runInThisContext(file(`webapp/js/${name}.js`));
-const { createClient, createMemory, isOver, eventName, gradingOf, sectionsOf } = globalThis.BMApi;
+const { createClient, createMemory, isOver, eventName, gradingOf, sectionsOf, isBlank, hasMore, answerOf, sameAnswer } = globalThis.BMApi;
 
 // A small Moodle: what it answers to each question.
 const refusal = (errorcode, message = '') => ({ exception: 'x', errorcode, message });
@@ -165,5 +165,21 @@ useSite('https://moodle.example');
 assert.equal(courseName(5, 'Matematika'), 'Matek');
 assert.deepEqual(JSON.parse(kept.get('bm.style')).elsewhere, { 'https://other.example': { 5: { name: 'Aliz' } } });
 assert.deepEqual(JSON.parse(kept.get('bm.style')).names, { 'Teszt Tanárnő': 'Tanárnő' });
+
+// Saving replaces the whole answer, so what this app cannot show or send must not count as nothing.
+for (const nothing of ['', null, undefined, '<p></p>', '<p>&nbsp;</p>\n<div><br /></div>', '<p dir="ltr"><span> </span></p>']) assert.ok(isBlank(nothing), JSON.stringify(nothing));
+for (const something of ['<p>Kész</p>', 'x', '<p><img src="photo.jpg" alt=""></p>', '<table><tr><td></td></tr></table>', '<hr>', '<p><a href="https://example.org"></a></p>']) assert.ok(!isBlank(something), something);
+assert.deepEqual(['<p>Kész</p>', '<p>Kész <IMG src="a.png"></p>', '<iframe src="x"></iframe>', null].map(hasMore), [false, true, true, false]);
+const file1 = { filename: 'a.txt', filepath: '/', filesize: 4, timemodified: 10 };
+const answer = (text, files) => ({ plugins: [{ type: 'comments' }, { type: 'onlinetext', editorfields: [{ text }] }, { type: 'file', fileareas: [{ area: 'other' }, { area: 'submission_files', files }] }] });
+const seen = answerOf({}, { lastattempt: { submission: answer('<p>a</p>', [file1]) } });
+assert.deepEqual([seen.text, seen.files], ['<p>a</p>', [file1]]);
+assert.ok(sameAnswer(seen, answerOf({}, { lastattempt: { submission: answer('<p>a</p>', [{ ...file1 }]) } })));
+assert.ok(!sameAnswer(seen, answerOf({}, { lastattempt: { submission: answer('<p>b</p>', [file1]) } })), 'another text');
+assert.ok(!sameAnswer(seen, answerOf({}, { lastattempt: { submission: answer('<p>a</p>', [{ ...file1, timemodified: 11 }]) } })), 'the same name, another file');
+assert.ok(!sameAnswer(seen, answerOf({}, {})), 'taken back');
+assert.ok(sameAnswer(answerOf({}, {}), answerOf({}, { lastattempt: {} })), 'still nothing');
+const both = { lastattempt: { submission: answer('own', []), teamsubmission: answer('group', []) } };
+assert.deepEqual([answerOf({ teamsubmission: 1 }, both).text, answerOf({ teamsubmission: 0 }, both).text], ['group', 'own']);
 
 console.log('Web app: all checks passed');

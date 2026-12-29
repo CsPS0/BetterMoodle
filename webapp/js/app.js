@@ -6,7 +6,7 @@
 
 (function () {
   const { normaliseSite } = globalThis.BMSite;
-  const { login, createClient, createMemory, MoodleError, isOver, gradingOf, sectionsOf, FRESH } = globalThis.BMApi;
+  const { login, createClient, createMemory, MoodleError, isOver, gradingOf, sectionsOf, isBlank, hasMore, answerOf, sameAnswer, FRESH } = globalThis.BMApi;
   const { tr } = BetterMoodleI18n;
 
   BetterMoodleI18n.page();
@@ -1199,24 +1199,16 @@
     return c ? c.value : null;
   }
 
-  function pluginFiles(submission, type, area) {
-    const p = submission && (submission.plugins || []).find((x) => x.type === type);
-    const fa = p && (p.fileareas || []).find((x) => x.area === area);
-    return (fa && fa.files) || [];
-  }
-
   function renderAssign(courseid, cmid, a, status, course, grading) {
     const la = status.lastattempt || {};
     // Moodle tells about an attempt only to those who can hand in here. Whoever grades is told how the class stands.
     const own = Boolean(status.lastattempt);
-    const submission = (a.teamsubmission && la.teamsubmission) || la.submission || la.teamsubmission || null;
+    const answer = answerOf(a, status);
+    const { submission } = answer;
     const due = la.extensionduedate || a.duedate;
     const now = Math.floor(Date.now() / 1000);
     const fileEnabled = cfg(a, 'file', 'assignsubmission', 'enabled') === '1';
     const textEnabled = cfg(a, 'onlinetext', 'assignsubmission', 'enabled') === '1';
-    const existing = pluginFiles(submission, 'file', 'submission_files');
-    const textPlugin = submission && (submission.plugins || []).find((p) => p.type === 'onlinetext');
-    const existingText = textPlugin && textPlugin.editorfields && textPlugin.editorfields[0] ? textPlugin.editorfields[0].text : '';
 
     const meta = h('dl', { class: 'facts' },
       fact(tr('Kurzus'), nameOf(course)),
@@ -1258,8 +1250,9 @@
       own
         ? h('section', { class: 'block' },
           h('h2', null, tr('Beadott munka')),
-          existing.length ? h('div', { class: 'files card' }, existing.map(fileRow)) : h('p', { class: 'empty' }, tr('Nincs beadott fájl.')),
-          existingText ? h('p', { class: 'text card' }, toText(existingText)) : null)
+          answer.files.length ? h('div', { class: 'files card' }, answer.files.map(fileRow)) : h('p', { class: 'empty' }, tr('Nincs beadott fájl.')),
+          toText(answer.text) ? h('p', { class: 'text card' }, toText(answer.text)) : null,
+          hasMore(answer.text) ? h('p', { class: 'note' }, tr('A beadott szövegben kép vagy más beágyazott tartalom is van. Azt a Moodle weboldalán látod.')) : null)
         : null,
       feedback && (feedback.gradefordisplay || feedbackText || feedbackFiles.length)
         ? h('section', { class: 'block' },
@@ -1268,7 +1261,7 @@
           feedbackText ? h('p', { class: 'text' }, feedbackText) : null,
           feedbackFiles.length ? h('div', { class: 'files card' }, feedbackFiles.map(fileRow)) : null)
         : null,
-      own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText })
+      own ? submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer })
         : grading === null ? h('p', { class: 'note' }, tr('Itt nincs mit beadnod.')) : null
     );
   }
@@ -1286,15 +1279,21 @@
   //      submission at that draft area. Moodle replaces the submission's files with the draft's,
   //      so files the user keeps are re-uploaded into the same draft first.
   // Submit-for-grading is never called by this app.
-  function submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, existing, existingText }) {
+  let picked = null; // files that were not saved because the answer had changed: { cmid, files }
+  function submissionEditor({ courseid, cmid, a, la, fileEnabled, textEnabled, answer }) {
+    const again = picked && picked.cmid === cmid ? picked.files : [];
+    picked = null;
     const wrap = h('section', { class: 'block' }, h('h2', null, tr('Beadás szerkesztése')));
     const reasons = [];
     if (!fileEnabled) reasons.push(tr('Ennél a feladatnál nincs fájlfeltöltés.'));
     else if (!la.canedit) reasons.push(la.locked ? tr('A beadás zárolva van.') : tr('A beadásod jelenleg nem szerkeszthető.'));
     else if (!session.uploadfiles || !hasFn('mod_assign_save_submission')) reasons.push(tr('Ez a Moodle-oldal nem engedi a feltöltést az alkalmazásokból.'));
-    else if (textEnabled && toText(existingText)) reasons.push(tr('Ennél a feladatnál szöveges beadás is van. Hogy a szöveg ne vesszen el, a fájlokat a Moodle weboldalán módosítsd.'));
+    else if (textEnabled && !isBlank(answer.text)) reasons.push(tr('Ennél a feladatnál szöveges beadás is van. Hogy a szöveg ne vesszen el, a fájlokat a Moodle weboldalán módosítsd.'));
+    // This app hands in a flat list of files.
+    else if (answer.files.some((f) => (f.filepath || '/') !== '/')) reasons.push(tr('A beadásodban mappák is vannak. Hogy megmaradjanak, a Moodle weboldalán szerkeszd.'));
     if (reasons.length) {
-      wrap.append(h('p', { class: 'note' }, reasons.join(' ')));
+      wrap.append(h('p', { class: 'note' }, reasons.join(' ')),
+        la.canedit ? h('div', { class: 'actions' }, h('a', { class: 'btn', href: `${session.site}/mod/assign/view.php?id=${cmid}`, target: '_blank', rel: 'noopener' }, icon('external'), tr('Megnyitás a Moodle weboldalán'))) : '');
       return wrap;
     }
 
@@ -1304,7 +1303,7 @@
     const accept = types.length && types.every((t) => t.startsWith('.')) ? types.join(',') : null;
 
     // items: { kind: 'existing', file, keep } | { kind: 'new', file: File }
-    const items = existing.map((f) => ({ kind: 'existing', file: f, keep: true }));
+    const items = [...answer.files.map((f) => ({ kind: 'existing', file: f, keep: true })), ...again];
     let draft = null; // { itemid, names }
 
     const limits = [
@@ -1389,6 +1388,10 @@
       addBtn.disabled = true;
       try {
         const files = kept();
+        // The browser no longer reads a file that was changed after it was picked, and the upload would only say that Moodle cannot be reached.
+        for (const { file } of files.filter((it) => it.kind === 'new')) {
+          await file.slice(0, 1).arrayBuffer().catch(() => { throw new MoodleError('filechanged', tr('Ez a fájl megváltozott, mióta kiválasztottad: {1}. Vedd ki a listából, és add hozzá újra.', file.name)); });
+        }
         const payload = [];
         const keepers = files.filter((it) => it.kind === 'existing');
         for (const [i, it] of keepers.entries()) {
@@ -1430,13 +1433,20 @@
         finalSubmit
           ? h('p', { class: 'warn' }, icon('alert'), tr('Figyelem: ennél a feladatnál a mentés egyben be is adja a munkát értékelésre.'))
           : h('p', { class: 'muted' }, tr('A munka piszkozatként mentődik. Értékelésre a Moodle weboldalán tudod beadni.')));
-      const answer = await openDialog(tr('Mentés a beadásba'), body,
+      const choice = await openDialog(tr('Mentés a beadásba'), body,
         [['cancel', tr('Mégse')], ['ok', finalSubmit ? tr('Mentés és beadás') : tr('Mentés'), 'btn-primary']]);
-      if (answer !== 'ok') return;
+      if (choice !== 'ok') return;
       const plugindata = { files_filemanager: draft.itemid };
       if (textEnabled) plugindata.onlinetext_editor = { text: '', format: 1, itemid: 0 };
       announce(tr('Mentés…'));
       try {
+        // Somebody may have gone on with it on another device since this page was opened.
+        if (!sameAnswer(answer, answerOf(a, await client.call('mod_assign_get_submission_status', { assignid: a.id })))) {
+          picked = { cmid, files: items.filter((it) => it.kind === 'new') };
+          announce(tr('A beadásod közben megváltozott a Moodle-ben, ezért még nem mentettünk semmit.'), 'error');
+          showAssign(courseid, cmid);
+          return;
+        }
         const warnings = await client.call('mod_assign_save_submission', { assignmentid: a.id, plugindata });
         const list = Array.isArray(warnings) ? warnings : (warnings && warnings.warnings) || [];
         if (list.length) {

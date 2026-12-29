@@ -356,5 +356,27 @@
     });
   }
 
-  root.BMApi = { login, createClient, createMemory, MoodleError, messageFor, encode, isOver, eventName, gradingOf, sectionsOf, FRESH };
+  // What a student has handed in. Saving replaces all of it, so nothing of it may be overlooked.
+  /** Whether [html] has nothing in it. A pasted photo is an answer too, although it has no letters. */
+  const isBlank = (html) => !String(html || '').replace(/<\/?(p|br|div|span)\b[^>]*>|&nbsp;|\s/gi, '');
+  /** Whether [html] has more in it than its words. */
+  const hasMore = (html) => /<(img|iframe|video|audio|table|object|embed|svg|math)\b/i.test(html || '');
+  /** The answer in Moodle's [status] of the assignment, with its files and its text. */
+  function answerOf(assignment, status) {
+    const last = status.lastattempt || {};
+    const submission = (assignment.teamsubmission && last.teamsubmission) || last.submission || last.teamsubmission || null;
+    const plugin = (type) => submission?.plugins?.find((p) => p.type === type);
+    return {
+      submission,
+      files: plugin('file')?.fileareas?.find((area) => area.area === 'submission_files')?.files || [],
+      text: plugin('onlinetext')?.editorfields?.[0]?.text || ''
+    };
+  }
+  /** Whether an answer is still the one that was seen before. */
+  function sameAnswer(before, now) {
+    const [a, b] = [before, now].map(({ text, files }) => JSON.stringify([text, files.map((f) => [f.filepath, f.filename, f.filesize, f.timemodified])]));
+    return a === b;
+  }
+
+  root.BMApi = { login, createClient, createMemory, MoodleError, messageFor, encode, isOver, eventName, gradingOf, sectionsOf, isBlank, hasMore, answerOf, sameAnswer, FRESH };
 })(globalThis);

@@ -141,6 +141,8 @@ An assignment that you grade says how many works came in and how many wait for y
 
 Fixed: some dates that Moodle sends are no deadlines. The day by which the teacher should finish grading was shown as the deadline of the assignment, a quiz that had opened was listed under **Lejárt**, and the phone announced the opening as a deadline. In the Android app **Feladatok** no longer opens with half of the list, which then moved about, and the app signs in once when Moodle has ended the session, also if you go to another page meanwhile. **Naptár** no longer repeats the date beside the time.
 
+Fixed in the web app: adding a file could delete a photo that you had pasted into the text of your submission. The app only looked for words there, did not show the photo, and saved an empty text over it. Now it leaves such a submission as it is, says so and opens it on Moodle's website for you. A submission with folders in it is left alone too. If you have changed your submission on another device since you opened the page, nothing is saved before you have seen the new one. And if you edit a file after picking it, the app asks you to pick it again; it used to say that Moodle could not be reached.
+
 The web app now asks Moodle again after five minutes. It showed the deadlines of the morning until you closed it, and an assignment that was new since then could not be opened. If you sign out in one tab, the other tabs sign out too.
 
 Without a connection, or while Moodle is being maintained, the web app says that what you see was saved earlier, and asks again by itself when the connection is back. It used to show old deadlines without a word, and **Frissítés** threw them away. In the Android app **Feladatok** says it too when Moodle answers only some of its questions.
