@@ -129,14 +129,16 @@
     return window.location.hostname || 'Moodle';
   }
 
+  /** A page that is there for signing in or out. Moodle's "Login" block and some themes put the same form beside other things, such as the site's front page. */
   function isLoginRoute() {
     const path = window.location.pathname;
     const body = document.body;
+    const form = document.querySelector('form#login, form[action*="/login/logout.php"]');
     return (
       path.includes('/login/') ||
       body.classList.contains('path-login') ||
       body.classList.contains('pagelayout-login') ||
-      Boolean(document.querySelector('form#login, form[action*="/login/logout.php"]'))
+      Boolean(form && body.id !== 'page-site-index' && !form.closest('.block, .navbar'))
     );
   }
 

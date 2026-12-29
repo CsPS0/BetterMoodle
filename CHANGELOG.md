@@ -92,9 +92,10 @@ Fixed: something that had opened was listed as overdue on the dashboard, and cho
 - The pages for a new password, a forgotten one and a new account look like the page for signing in. If your school wants you to choose another password first, **Kijelentkezés** is there too: until now there was no way back.
 - The policies that a school wants you to accept fit in their small window.
 - If you are not signed in, or only as a guest, the menu has **Bejelentkezés**, the school's front page, its links and the languages. It used to have a dashboard, tasks and **Kijelentkezés**, which such a visitor has no use for.
+- Where a school has Moodle's block for signing in on its front page, that page was a narrow column without a menu, and nobody could sign in there. It is an ordinary page now, and the block is behind **Blokkok**.
 - "Munkamenet lejárt" stands above the form only when a session has expired. It was also there after a wrong password, after signing out, and for a visitor who pressed a link.
 - Looking around as a guest no longer empties the list of courses and deadlines in that browser.
-- Plugins never run on a page where a password is typed. The quick search could start them on the page for changing it.
+- Plugins never run on a page where the password of your account is typed. The quick search could start them on the page for changing it.
 - What is wrong with a field in a form is written in a red that you can read in the dark themes, and the field has a red frame.
 - In the Android app and the web app, a new account that must first choose a password, fill in something or accept a policy only got "Ezt nem sikerült betölteni" and a code. They now say what to do and open Moodle's website for it. The saved courses and tasks stay in the app meanwhile; Moodle sends an empty list then, which used to replace them.
 
