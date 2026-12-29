@@ -1216,6 +1216,40 @@ html[data-mp-active="true"] body.mp-overhaul-active .form-autocomplete-suggestio
 html[data-mp-active="true"] body.mp-overhaul-active .dndupload-over .dndupload-target {
   border-color: var(--mp-accent);
 }
+/* Moodle's older way of dragging (blocks, the questions of a quiz) catches the mouse with a sheet over the whole page.
+   It has to be above the panel with the blocks, or they do not move. What is dragged is right under it. */
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-dd-shim {
+  z-index: 10020 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .yui3-dd-proxy {
+  z-index: 10019 !important;
+}
+/* Where something will land while it is dragged: an almost black line, and white over a section that takes a file. The line is a shadow, because an activity has no border here, and a section no shadow of its own. */
+html[data-mp-active="true"] body.mp-overhaul-active .drop-up,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page] .course-content ul li.section.drop-up {
+  border-top-color: transparent !important;
+  box-shadow: 0 -2px 0 var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active .drop-down,
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page] .course-content ul li.section.drop-down {
+  border-bottom-color: transparent !important;
+  box-shadow: 0 2px 0 var(--mp-accent) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active.dragging .drop-zone,
+html[data-mp-active="true"] body.mp-overhaul-active .overlay-preview {
+  border-color: var(--mp-accent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .overlay-preview {
+  border-radius: var(--mp-radius-inner);
+  background-color: color-mix(in srgb, var(--mp-surface-2) 82%, transparent);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .overlay-preview-content {
+  background-color: var(--mp-accent-fill);
+  color: var(--accent-fg);
+}
+html[data-mp-active="true"] body.mp-overhaul-active .overlay-preview-borders {
+  outline-color: var(--mp-accent);
+}
 html[data-mp-active="true"] body.mp-overhaul-active .block-add {
   border-color: var(--mp-border-strong);
   background: var(--mp-surface-2);

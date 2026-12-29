@@ -155,7 +155,9 @@ html[data-mp-active="true"] body.mp-overhaul-active.mp-has-background {
   background-repeat: repeat;
 }
 
-:where(html[data-mp-active="true"]) body.mp-overhaul-active *:focus-visible {
+/* A dialog has the focus when it opens, and reaches to the bottom of the screen: the ring belongs around its window. */
+:where(html[data-mp-active="true"]) body.mp-overhaul-active :where(:not(.modal-dialog)):focus-visible,
+:where(html[data-mp-active="true"]) body.mp-overhaul-active .modal-dialog:focus-visible > .modal-content {
   outline: 2px solid var(--mp-accent) !important;
   outline-offset: 2px !important;
 }
@@ -4376,7 +4378,8 @@ html[data-mp-active="true"][data-mp-underline] body.mp-overhaul-active #region-m
   text-underline-offset: 0.15em;
 }
 
-html[data-mp-active="true"][data-mp-strong-focus] body.mp-overhaul-active *:focus-visible {
+html[data-mp-active="true"][data-mp-strong-focus] body.mp-overhaul-active :where(:not(.modal-dialog)):focus-visible,
+html[data-mp-active="true"][data-mp-strong-focus] body.mp-overhaul-active .modal-dialog:focus-visible > .modal-content {
   outline: 4px solid var(--mp-accent) !important;
   outline-offset: 3px !important;
 }
