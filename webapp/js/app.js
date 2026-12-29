@@ -6,7 +6,7 @@
 
 (function () {
   const { normaliseSite } = globalThis.BMSite;
-  const { login, createClient, MoodleError } = globalThis.BMApi;
+  const { login, createClient, createMemory, MoodleError, isOver, gradingOf, FRESH } = globalThis.BMApi;
   const { tr } = BetterMoodleI18n;
 
   BetterMoodleI18n.page();
@@ -44,7 +44,8 @@
   let session = store.get(SESSION_KEY);
   if (!session || !session.site || !session.token) session = null;
   let client = session ? createClient(session.site, session.token) : null;
-  let memo = new Map(); // in-memory only, dropped on sign-out
+  let memo = createMemory(); // dropped on sign-out
+  if (session) BMLook.useSite(session.site);
   let renderTicket = 0;
 
   // ---------------------------------------------------------------- DOM helpers
@@ -255,15 +256,14 @@
     }
   }
 
-  function cached(key, loader) {
-    if (!memo.has(key)) {
-      const p = loader().catch((err) => {
-        memo.delete(key);
-        throw err;
-      });
-      memo.set(key, p);
-    }
-    return memo.get(key);
+  const cached = (key, loader) => memo.ask(key, loader);
+  /** What `find` looks for in an answer. What is new since that answer is found by asking again. */
+  async function lookFor(key, loader, find) {
+    const known = memo.has(key);
+    const found = find(await cached(key, loader));
+    if (found || !known) return found;
+    memo.drop(key);
+    return find(await cached(key, loader));
   }
 
   // ---------------------------------------------------------------- dialogs
@@ -291,11 +291,15 @@
   }
 
   function signOut(message) {
+    if (store.get(SESSION_KEY)?.token === session?.token) store.remove(SESSION_KEY); // or else another tab has signed in since
     session = null;
     client = null;
-    memo = new Map();
+    memo = createMemory();
     unread = 0;
-    store.remove(SESSION_KEY);
+    // The next one to sit here must not find these under "Megjelenés".
+    shownCourses = [];
+    courseNames.clear();
+    BMLook.know([]);
     if (location.hash && location.hash !== '#/') history.replaceState(null, '', location.pathname + location.search);
     showLogin(message);
   }
@@ -450,7 +454,8 @@
           functions: Array.isArray(info.functions) ? info.functions.map((f) => f.name) : null
         };
         client = c;
-        memo = new Map();
+        memo = createMemory();
+        BMLook.useSite(site);
         store.set(SESSION_KEY, session);
         store.set(LAST_SITE_KEY, site);
         location.hash = '#/';
@@ -514,8 +519,7 @@
       h('div', { class: 'course-head-in' }, h('h1', { title }, title), sub ? h('p', { class: 'muted' }, sub) : null),
       rename ? h('button', { class: 'icon-btn', type: 'button', title: tr('Átnevezés'), 'aria-label': tr('Átnevezés'), onclick: rename }, icon('pencil')) : null);
 
-  function getCourses(force) {
-    if (force) memo.delete('courses');
+  function getCourses() {
     return cached('courses', async () => {
       const courses = await client.call('core_enrol_get_users_courses', versionAtLeast(2021051700)
         ? { userid: session.userid, returnusercount: false }
@@ -546,18 +550,11 @@
     if (await answer === 'ok') BMLook.renameCourse(id, title, input.value, route);
   }
 
-  function getEvents(force) {
-    if (force) memo.delete('events');
-    const now = Math.floor(Date.now() / 1000);
-    return cached('events', async () => {
-      const data = await client.call('core_calendar_get_action_events_by_timesort', { timesortfrom: now - 14 * 86400, limitnum: 50 });
-      // A quiz that has opened is not a deadline that is over.
-      return ((data && data.events) || []).filter((ev) => !(/^open/.test(ev.eventtype || '') && ev.timesort < now));
-    });
-  }
-
-  /** "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded. */
-  const eventName = (ev) => toText((/^(due|close|)$/.test(ev.eventtype || '') && ev.activityname) || ev.name);
+  const getEvents = () => cached('events', async () => {
+    const data = await client.call('core_calendar_get_action_events_by_timesort', { timesortfrom: Math.floor(Date.now() / 1000) - 14 * 86400, limitnum: 50 });
+    return (data && data.events) || [];
+  });
+  const eventName = (ev) => toText(globalThis.BMApi.eventName(ev));
 
   // ---------------------------------------------------------------- notifications
   /** The number on the bell. When Moodle does not say it, the bell stays without one. */
@@ -682,6 +679,7 @@
 
   // ---------------------------------------------------------------- dashboard
   let shownCourses = []; // { id, title }, the ones on the shelf
+  let start = null; // { ticket, at }: the page of the start screen, and when it was drawn
 
   /** Says once that some courses have the same picture. Another one can be chosen, or they stay so. */
   function sameCovers() {
@@ -709,18 +707,24 @@
     return box;
   }
 
-  function showDashboard(force = false) {
+  function showDashboard(afresh = false) {
     const ticket = ++renderTicket;
+    if (afresh) {
+      memo = createMemory(); // also for what is inside the courses
+      countNotices();
+    }
     setBar({ title: session.sitename || 'BetterMoodle' });
     loading();
     guard(ticket, async () => {
       const wantEvents = hasFn('core_calendar_get_action_events_by_timesort');
-      const [events, courses] = await Promise.all([
-        wantEvents ? getEvents(force) : Promise.resolve(null),
-        getCourses(force)
+      const [asked, courses] = await Promise.all([
+        wantEvents ? getEvents() : Promise.resolve(null),
+        getCourses()
       ]);
       if (ticket !== renderTicket) return;
+      start = { ticket, at: Date.now() };
       const now = Math.floor(Date.now() / 1000);
+      const events = asked && asked.filter((ev) => !isOver(ev, now));
       const list = Array.isArray(courses) ? courses.slice() : [];
       list.sort((a, b) => (b.isfavourite ? 1 : 0) - (a.isfavourite ? 1 : 0) || (b.lastaccess || 0) - (a.lastaccess || 0));
       const past = (c) => c.enddate && c.enddate < now;
@@ -903,7 +907,7 @@
           : h('p', { class: 'empty' }, tr('Ez a kurzus üres.'))
       );
     }, () => {
-      memo.delete(`course:${courseid}`);
+      memo.drop(`course:${courseid}`);
       showCourse(courseid);
     });
   }
@@ -1012,11 +1016,10 @@
     setBar({ title: tr('Videó'), back });
     loading();
     guard(ticket, async () => {
-      const [sections] = await Promise.all([
-        cached(`course:${courseid}`, () => client.call('core_course_get_contents', { courseid })),
+      const [m] = await Promise.all([
+        lookFor(`course:${courseid}`, () => client.call('core_course_get_contents', { courseid }), (sections) => findModule(sections, cmid)),
         getCourses().catch(() => []) // for the cover, when this page is opened directly
       ]);
-      const m = findModule(sections, cmid);
       if (!m) throw new MoodleError('notfound', tr('A videó nem található, vagy nincs hozzá hozzáférésed.'));
       let content;
       if (m.modname === 'supervideo') {
@@ -1139,33 +1142,24 @@
     setBar({ title: tr('Feladat'), back });
     loading();
     guard(ticket, async () => {
-      const [res] = await Promise.all([
-        cached(`assigns:${courseid}`, () => client.call('mod_assign_get_assignments', { courseids: [courseid] })),
+      const [found] = await Promise.all([
+        // Whoever looks after a school's courses is not enrolled in them.
+        lookFor(`assigns:${courseid}`, () => client.call('mod_assign_get_assignments', { courseids: [courseid], includenotenrolledcourses: true }), (res) => {
+          const course = (res.courses || []).find((c) => c.id === courseid);
+          const a = ((course && course.assignments) || []).find((x) => x.cmid === cmid);
+          return a && { course, a };
+        }),
         getCourses().catch(() => []) // for the cover, when this page is opened directly
       ]);
-      const course = (res.courses || []).find((c) => c.id === courseid);
-      const a = course && (course.assignments || []).find((x) => x.cmid === cmid);
-      if (!a) throw new MoodleError('notfound', tr('A feladat nem található, vagy nincs hozzá hozzáférésed.'));
+      if (!found) throw new MoodleError('notfound', tr('A feladat nem található, vagy nincs hozzá hozzáférésed.'));
+      const { course, a } = found;
       const status = await client.call('mod_assign_get_submission_status', { assignid: a.id });
-      const grading = await gradingOf(a, status);
+      const grading = await gradingOf(client, hasFn, courseid, a, status);
       if (ticket !== renderTicket) return;
       const name = toText(a.name);
       setBar({ title: name, back });
       renderAssign(courseid, cmid, a, status, course, grading);
     }, () => showAssign(courseid, cmid));
-  }
-
-  /**
-   * What Moodle tells those who grade an assignment, or null for the rest. Where groups are separate it says nothing
-   * until it is asked about one of the groups that the user may see, so those numbers are added up.
-   */
-  async function gradingOf(a, status) {
-    if (status.gradingsummary || status.lastattempt || !hasFn('core_group_get_activity_allowed_groups')) return status.gradingsummary || null;
-    const { groups } = await client.call('core_group_get_activity_allowed_groups', { cmid: a.cmid }).catch(() => ({}));
-    const sums = (await Promise.all((groups || []).map((g) => client.call('mod_assign_get_submission_status', { assignid: a.id, groupid: g.id })
-      .then((r) => r.gradingsummary, () => null)))).filter(Boolean);
-    const sum = (key) => sums.reduce((n, s) => n + (Number(s[key]) || 0), 0);
-    return sums.length ? Object.fromEntries(['participantcount', 'submissionssubmittedcount', 'submissionsneedgradingcount'].map((key) => [key, sum(key)])) : null;
   }
 
   function cfg(a, plugin, subtype, name) {
@@ -1199,9 +1193,9 @@
       due && (own ? !submission || submission.status !== 'submitted' : due > now)
         ? fact(tr('Hátralévő idő'), remaining(due), null, !own ? null : due < now ? 'danger' : due - now < 86400 ? 'warning' : null) : null,
       a.cutoffdate ? fact(tr('Végső határidő'), fullFmt.format(new Date(a.cutoffdate * 1000))) : null,
-      grading && grading.submissionsneedgradingcount ? fact(tr('Javításra vár'), String(grading.submissionsneedgradingcount), null, 'warning') : null,
+      grading && grading.waiting ? fact(tr('Javításra vár'), String(grading.waiting), null, 'warning') : null,
       grading ? fact(tr('Leadott munkák'), a.nosubmissions ? tr('Nem itt kell beadni')
-        : grading.participantcount ? `${grading.submissionssubmittedcount} / ${grading.participantcount}` : String(grading.submissionssubmittedcount || 0)) : null,
+        : grading.total ? `${grading.submitted} / ${grading.total}` : String(grading.submitted)) : null,
       own ? fact(tr('Beadás állapota'), SUBMISSION_STATUS[submission && submission.status] || (submission ? submission.status : SUBMISSION_STATUS.new), null,
         submission && submission.status === 'submitted' ? 'success' : null) : null,
       la.gradingstatus ? fact(tr('Értékelés állapota'), GRADING_STATUS[la.gradingstatus] || la.gradingstatus) : null);
@@ -1418,7 +1412,7 @@
           return;
         }
         announce(tr('A beadás mentve.'), 'success');
-        memo.delete(`assigns:${courseid}`);
+        memo.drop('events'); // what is handed in is no deadline any more
         showAssign(courseid, cmid);
       } catch (err) {
         if (err.auth) return signOut(err.message);
@@ -1469,6 +1463,17 @@
   window.addEventListener('hashchange', () => {
     window.scrollTo(0, 0);
     route();
+  });
+  // Somebody signed in or out in another tab: this one belongs to the same person.
+  window.addEventListener('storage', (event) => {
+    if ((event.key !== SESSION_KEY && event.key !== null) || store.get(SESSION_KEY)?.token === session?.token) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    location.reload();
+  });
+  // Whoever comes back after a while must not see the deadlines of yesterday.
+  document.addEventListener('visibilitychange', () => {
+    const waits = document.visibilityState === 'visible' && start?.ticket === renderTicket && Date.now() - start.at > FRESH;
+    if (waits && !dialog.open && !view.querySelector('.search')?.value) route();
   });
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

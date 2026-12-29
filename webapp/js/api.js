@@ -229,5 +229,103 @@
     return { site, call, upload, fileUrl, fetchFile };
   }
 
-  root.BMApi = { login, createClient, MoodleError, messageFor, encode };
+  const FRESH = 5 * 60000;
+  /**
+   * Moodle's answers in memory, so that going back and forth asks nothing twice. The app can stay open for days: after
+   * a few minutes a question is asked again, and only when Moodle cannot be reached does the older answer have to do.
+   */
+  function createMemory() {
+    const kept = new Map(); // question -> { at, answer }
+    return {
+      has: (key) => kept.has(key),
+      drop: (key) => kept.delete(key),
+      ask(key, loader) {
+        const old = kept.get(key);
+        if (old && Date.now() - old.at < FRESH) return old.answer;
+        const answer = loader().catch((err) => {
+          if (kept.get(key)?.answer === answer) {
+            if (old) kept.set(key, old);
+            else kept.delete(key);
+          }
+          if (old && err.network) return old.answer;
+          throw err;
+        });
+        kept.set(key, { at: Date.now(), answer });
+        return answer;
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------- what the answers mean
+  /** A quiz that opens, or an online lesson that begins. Once that has happened, it is not a deadline that is over. */
+  const isOver = (event, now) => /^(open|meeting_start)/.test(event.eventtype || '') && event.timesort < now;
+
+  /**
+   * "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded.
+   * Of an online lesson it has only half a sentence, "<activity> is scheduled for".
+   */
+  const eventName = (event) => (/^(due|close|meeting_start|)$/.test(event.eventtype || '') && event.activityname) || event.name;
+
+  const OVERVIEW = 'core_courseformat_get_overview_information'; // Moodle 5.1 and later
+  const GROUPS = 'core_group_get_activity_allowed_groups';
+
+  /**
+   * The numbers of an assignment in the overview of its course, null when the user does not grade it, undefined when
+   * the overview does not have it.
+   */
+  function inOverview(data, cmid) {
+    const activity = (data?.activities || []).find((one) => one.cmid === cmid);
+    if (!activity) return undefined;
+    const items = new Map((activity.items || []).map((item) => [item.key, item]));
+    let works = null;
+    try {
+      works = JSON.parse(items.get('submissions')?.contentjson);
+    } catch {
+      // Nothing about works: the user does not grade them.
+    }
+    if (activity.haserror || works?.value == null) return null;
+    const submitted = Number(works.value) || 0;
+    // All of them stand only in Moodle's sentence: "20, összesen 22" or "20 of 22".
+    const numbers = (String(works.content ?? '').replace(/<[^>]*>/g, ' ').match(/\d+/g) || []).map(Number);
+    const at = numbers.indexOf(submitted);
+    if (at >= 0) numbers.splice(at, 1);
+    const total = at >= 0 && numbers.length === 1 && numbers[0] >= submitted ? numbers[0] : 0;
+    return { submitted, total, waiting: Number(items.get('actions')?.alertcount) || 0 };
+  }
+
+  /**
+   * How the class stands with an assignment, or null for whoever does not grade it. The overview of the course has the
+   * right numbers. An older Moodle has only those of the assignment's own answer: it counts a person in two groups twice,
+   * no groups that hand in together, and tells them also to whoever may only look.
+   * @param {{ call: Function }} client
+   * @param {(name: string) => boolean} has whether the site offers a function
+   * @param {object} status the answer of mod_assign_get_submission_status
+   */
+  async function gradingOf(client, has, courseid, assignment, status) {
+    const own = status.gradingsummary;
+    if (status.lastattempt && !own) return null; // hands it in and does not grade it
+    const unlessRefused = (answer) => answer.catch((err) => {
+      if (err.auth || err.network) throw err;
+      return null;
+    });
+    if (has(OVERVIEW)) {
+      const found = inOverview(await unlessRefused(client.call(OVERVIEW, { courseid, modname: 'assign' })), assignment.cmid);
+      if (found !== undefined) return found && { ...found, total: found.total || Number(own?.participantcount) || 0 };
+    }
+    let sums = own ? [own] : [];
+    // Where groups are separate, Moodle says nothing until it is asked about one of those that the user may see.
+    if (!own && has(GROUPS)) {
+      const { groups } = await unlessRefused(client.call(GROUPS, { cmid: assignment.cmid })) || {};
+      const answers = await Promise.all((groups || []).map((group) => unlessRefused(client.call('mod_assign_get_submission_status', { assignid: assignment.id, groupid: group.id }))));
+      sums = answers.map((answer) => answer?.gradingsummary).filter(Boolean);
+    }
+    if (!sums.length) return null;
+    const sum = (key) => sums.reduce((n, one) => n + (Number(one[key]) || 0), 0);
+    return {
+      submitted: sum('submissionssubmittedcount'), total: sum('participantcount'),
+      waiting: Number(assignment.grade) === 0 ? 0 : sum('submissionsneedgradingcount') // without a grade to give, nothing waits for one
+    };
+  }
+
+  root.BMApi = { login, createClient, createMemory, MoodleError, messageFor, encode, isOver, eventName, gradingOf, FRESH };
 })(globalThis);

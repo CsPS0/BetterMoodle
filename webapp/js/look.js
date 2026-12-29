@@ -13,11 +13,14 @@ globalThis.BMLook = (() => {
   const OLD_THEME = 'bm.theme'; // before there was more to choose than a theme
   const LOOK_KEY = 'bm.look';
   const LANGUAGE_KEY = 'bm.language'; // read in words.js
+  const LAST_SITE_KEY = 'bm.lastSite'; // written in app.js
+  const SITES = 5;
   const { tr } = BetterMoodleI18n;
 
   const DEFAULTS = {
     theme: 'midnight', themeAuto: true, themeLight: 'light', themeDark: 'midnight', customAccent: '', customBg: '',
-    coverSet: 'tankonyv', coverStyle: 'sik', coverInks: 'tankonyv', customThemes: [], coverPacks: [], courseStyles: {}, names: {}
+    coverSet: 'tankonyv', coverStyle: 'sik', coverInks: 'tankonyv', customThemes: [], coverPacks: [], courseStyles: {}, names: {},
+    site: '', elsewhere: {} // whose courses `courseStyles` is about, and the same for other Moodles: { site: courseStyles }
   };
   const SETTINGS = ['theme', 'themeAuto', 'themeLight', 'themeDark', 'customAccent', 'customBg', 'coverSet', 'coverStyle', 'coverInks'];
 
@@ -49,6 +52,8 @@ globalThis.BMLook = (() => {
     return result;
   }
 
+  const cleanSites = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).slice(-SITES).map(([site, one]) => [site, cleanCourses(one)]));
+
   function load() {
     const saved = read(KEY);
     if (!saved) {
@@ -57,7 +62,8 @@ globalThis.BMLook = (() => {
     }
     return {
       ...DEFAULTS, ...clean(saved),
-      customThemes: cleanList(saved.customThemes, Themes.cleanTheme), coverPacks: cleanList(saved.coverPacks, Covers.cleanPack), courseStyles: cleanCourses(saved.courseStyles), names: Names.clean(saved.names)
+      customThemes: cleanList(saved.customThemes, Themes.cleanTheme), coverPacks: cleanList(saved.coverPacks, Covers.cleanPack), courseStyles: cleanCourses(saved.courseStyles), names: Names.clean(saved.names),
+      site: String(saved.site || read(LAST_SITE_KEY) || ''), elsewhere: cleanSites(saved.elsewhere)
     };
   }
 
@@ -70,6 +76,17 @@ globalThis.BMLook = (() => {
   function know(courses) {
     known = courses;
     showNames();
+  }
+  /**
+   * Says which Moodle the courses are from. They are known by their numbers, and another Moodle has other courses under
+   * the same ones, so the names and covers of one site are put aside while the user is signed in to another.
+   */
+  function useSite(site) {
+    if (state.site === site) return;
+    const { [site]: own, ...others } = { ...state.elsewhere, ...(state.site && Object.keys(state.courseStyles).length && { [state.site]: state.courseStyles }) };
+    state = { ...state, site, courseStyles: own || (state.site ? {} : state.courseStyles), elsewhere: Object.fromEntries(Object.entries(others).slice(-SITES)) };
+    write(KEY, state);
+    apply();
   }
   /** The name the user gave a course, or else the one it has. */
   const courseName = (id, title) => state.courseStyles[id]?.name || title;
@@ -381,5 +398,5 @@ globalThis.BMLook = (() => {
   apply();
   Themes.watchSystem(() => { if (state.themeAuto) apply(); });
 
-  return { build, theme: () => Themes.current(state).theme, courses, know, courseName, renameCourse, apply, isOriginal, logo, labelColours: (id) => Covers.labelColours(id) };
+  return { build, theme: () => Themes.current(state).theme, courses, know, useSite, courseName, renameCourse, apply, isOriginal, logo, labelColours: (id) => Covers.labelColours(id) };
 })();
