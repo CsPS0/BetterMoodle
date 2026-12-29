@@ -756,6 +756,13 @@ html[data-mp-active="true"] body.mp-overhaul-active .maintenancewarning {
   border: 1px solid var(--mp-warning) !important;
   color: var(--mp-text) !important;
 }
+html[data-mp-active="true"] body.mp-overhaul-active#page-maintenance-message #page {
+  display: block;
+  padding: 24px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active#page-maintenance-message .page-header-headings {
+  background: transparent;
+}
 html[data-mp-active="true"] body.mp-overhaul-active .coursebox {
   border-color: var(--mp-border) !important;
 }
