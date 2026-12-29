@@ -430,6 +430,7 @@
     } else {
       setMenu(false, false);
     }
+    BetterMoodleStudent.arrange(Boolean(state.overhaulMode));
     showNoticeCount();
     showShortcutHints();
     syncTopRightTriggerPosition();
@@ -677,9 +678,9 @@
     edit.setAttribute('aria-checked', String(Boolean(box?.checked)));
     const blocks = triggerRoot.getElementById('mp-top-blocks');
     const drawer = document.getElementById('theme_boost-drawers-blocks');
-    blocks.hidden = !teaches || !drawer || !blocksToggle();
+    blocks.hidden = !drawer || !blocksToggle() || !(teaches || BetterMoodleStudent.hasBlocks(drawer));
     document.body.toggleAttribute('data-mp-blocks', !blocks.hidden);
-    host.toggleAttribute('data-teacher', !edit.hidden || !blocks.hidden);
+    host.toggleAttribute('data-teacher', !edit.hidden || (teaches && !blocks.hidden));
     if (blocks.hidden) return;
     // The button is another one after BetterMoodle was turned off and on again.
     const show = () => triggerRoot?.getElementById('mp-top-blocks')?.setAttribute('aria-expanded', String(drawer.classList.contains('show')));
@@ -828,6 +829,10 @@
     return null;
   }
 
+  // The links on a page are a poor list of courses, so they count only when Moodle answers without one. No answer is not that:
+  // in Firefox every request fails when its page is being left.
+  let mayHarvest = false;
+
   async function fetchMoodleData() {
     const sesskey = getSesskey();
     let courses = [];
@@ -835,6 +840,7 @@
     let coursesKnown = false;
     let deadlinesKnown = false;
 
+    let answered = !sesskey;
     if (sesskey) {
       try {
         const nowSec = Math.floor(Date.now() / 1000);
@@ -870,6 +876,7 @@
           body: JSON.stringify(payload)
         });
 
+        answered = true;
         if (resp.ok) {
           const json = await resp.json();
           if (Array.isArray(json)) {
@@ -890,7 +897,7 @@
             const dRes = json[1];
             if (dRes && !dRes.error && dRes.data && Array.isArray(dRes.data.events)) {
               deadlinesKnown = true;
-              deadlines = dRes.data.events.map((e) => ({
+              deadlines = dRes.data.events.filter((e) => BetterMoodleStudent.isDeadline(e, nowSec)).map((e) => ({
                 id: String(e.id),
                 name: eventName(e) || tr('Feladat'),
                 courseId: String(e.course?.id || ''),
@@ -903,8 +910,11 @@
             }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        if (e?.name !== 'SyntaxError') answered = false; // it broke off
+      }
     }
+    mayHarvest = answered && !coursesKnown;
 
     if (!coursesKnown) {
       const existing = state.cachedCourses || [];
@@ -916,7 +926,7 @@
       }
     }
 
-    if (!deadlinesKnown) {
+    if (!deadlinesKnown && answered) {
       document.querySelectorAll('.block_calendar_upcoming .event a[href*="/mod/"], [data-region="event-list-item"] a[href*="/mod/"]').forEach((a, idx) => {
         deadlines.push({
           id: `dom-${idx}`,
@@ -945,11 +955,13 @@
   }
 
   function harvestDomCourses(existingList = []) {
+    if (!mayHarvest) return existingList.length > 0 ? { courses: existingList, added: 0 } : [];
     const merged = new Map(existingList.map((c) => [String(c.id), c]));
     let added = 0;
     document.querySelectorAll('a[href*="/course/view.php?id="]').forEach((a) => {
       if (a.closest('#mp-sidebar, #mp-overhaul-dashboard, #mp-mobile-topbar, #mp-course-hero, .secondary-navigation')) return;
       const href = a.href;
+      if (/[?&]lang=/.test(href)) return; // the same page in another language
       const m = href.match(/[?&]id=(\d+)/);
       const text = textOf(a).replace(/\s+/g, ' ').trim();
       if (m && text && !merged.has(String(m[1]))) {
@@ -1307,6 +1319,7 @@
       const veil = document.createElement('div');
       veil.id = 'mp-menu-veil';
       veil.addEventListener('click', () => setMenu(false));
+      BetterMoodleStudent.fillMenu(sidebar, moodleUrl('/message/index.php'));
       document.body.append(veil, sidebar);
 
       sidebar.querySelector('#mp-sb-logout-btn').addEventListener('click', performSignOut);
@@ -1780,7 +1793,7 @@
 
   // Moodle names a deadline "<activity> esedékes". The date already says that, so the activity's own name is enough.
   function eventName(ev) {
-    return htmlToText((ev?.eventtype === 'due' && ev.activityname) || ev?.name || ev?.popupname);
+    return htmlToText((/^(due|close)$/.test(ev?.eventtype) && ev.activityname) || ev?.name || ev?.popupname);
   }
 
   function courseIdOf(item) {
@@ -2904,6 +2917,7 @@
         </div>
       `;
       hero.querySelector('.mp-cover').dataset.name = courseTitle;
+      BetterMoodleStudent.addKinds(hero.querySelector('#mp-course-type-filters'));
       regionMain.insertBefore(hero, regionMain.firstChild);
       hero.querySelector('.mp-rename').addEventListener('click', renameCourseHere);
       // Moodle's own button is in the header that this one stands in for.
@@ -3017,6 +3031,10 @@
       const typeOk = activeCourseFilter === 'all' || modType === activeCourseFilter;
       act.classList.toggle('mp-filtered-out', !(qOk && typeOk));
     });
+    // A section inside a section is an activity too: it stays while something in it is wanted.
+    document.querySelectorAll('li.activity.modtype_subsection').forEach((sub) => {
+      if (sub.querySelector('li.activity:not(.mp-filtered-out)')) sub.classList.remove('mp-filtered-out');
+    });
     document.querySelectorAll('li.section').forEach((sec) => {
       const acts = sec.querySelectorAll('li.activity');
       const anyVisible = Array.from(acts).some((a) => !a.classList.contains('mp-filtered-out'));
@@ -3044,7 +3062,8 @@
       forum: 'message',
       page: 'book',
       lti: 'compass',
-      choice: 'check'
+      choice: 'check',
+      ...BetterMoodleStudent.KIND_ICONS
     };
     return map[modType] || 'book';
   }
@@ -3071,7 +3090,7 @@
   }
 
   function unwrapCourseActivities() {
-    const activities = Array.from(document.querySelectorAll('li.activity'));
+    const activities = Array.from(document.querySelectorAll('li.activity:not(.modtype_subsection)'));
     const tasks = [];
 
     activities.forEach((act) => {
@@ -3326,8 +3345,10 @@
         ${attachments.map((att) => `
           <button type="button" class="mp-btn mp-assign-dl" data-url="${escapeAttr(att.dlUrl)}" data-name="${escapeAttr(att.name)}">${svgIcon('download', 13)}<span>${escapeHtml(att.name)}</span></button>
         `).join('')}
-        <a href="${escapeAttr(actionUrl)}" class="mp-btn">${svgIcon(grades ? 'check' : 'upload', 13)}<span>${grades ? tr('Javítás') : tr('Beadás')}</span></a>
+        <a href="${escapeAttr(actionUrl)}" class="mp-btn" data-mp-hand-in>${svgIcon(grades ? 'check' : 'upload', 13)}<span>${grades ? tr('Javítás') : tr('Beadás')}</span></a>
       `;
+      const handIn = !grades && BetterMoodleStudent.handInOf(doc);
+      if (handIn) BetterMoodleStudent.showHandIn(actionsBar, handIn, href);
       if (grades) {
         gradingOfCourse().then((all) => {
           const grading = all.get(/[?&]id=(\d+)/.exec(href)?.[1]);
@@ -3415,9 +3436,12 @@
 
     const regionMain = document.getElementById('region-main');
     if (!regionMain) return;
+    // An error, or somebody's posts in every course, is no activity: Moodle's own header stays.
+    if (!getCurrentCourseId() && !/(?:^|\s)cmid-\d/.test(document.body.className)) return;
 
     if (!document.getElementById('mp-module-header')) {
-      const courseLinkEl = document.querySelector('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]');
+      const courseId = getCurrentCourseId();
+      const courseLinkEl = courseId ? document.querySelector('.breadcrumb a[href*="/course/view.php"], #page-navbar a[href*="/course/view.php"], a[href*="/course/view.php?id="]') : null;
       const backHref = courseLinkEl?.href || moodleUrl('/my/');
       const backLabel = textOf(courseLinkEl).replace(/\s+/g, ' ').trim() || tr('Vissza');
       const isCourse = Boolean(courseLinkEl && getCurrentCourseId());
@@ -3450,7 +3474,7 @@
       modHdr.id = 'mp-module-header';
       modHdr.innerHTML = `
         <div class="mp-course-hero-top">
-          ${courseCover(getCurrentCourseId(), courseLinkEl ? backLabel : '')}
+          ${courseId ? courseCover(courseId, courseLinkEl ? backLabel : '') : ''}
           <div class="mp-course-hero-name" style="min-width:0;flex:1;">
             <a href="${escapeAttr(backHref)}" class="mp-back-link" title="${tr('Vissza ide: {1}', escapeAttr(backLabel))}">${svgIcon('arrow-left', 13)}<span${isCourse ? ` data-mp-course-title="${escapeAttr(backLabel)}"` : ''}>${escapeHtml(isCourse ? courseName(getCurrentCourseId(), backLabel) : backLabel)}</span></a>
             <div class="mp-mod-title-row">
@@ -3472,7 +3496,7 @@
           </div>
         ` : ''}
       `;
-      modHdr.querySelector('.mp-cover').dataset.name = courseLinkEl ? backLabel : '';
+      if (courseId) modHdr.querySelector('.mp-cover').dataset.name = courseLinkEl ? backLabel : '';
       regionMain.insertBefore(modHdr, regionMain.firstChild);
 
       modHdr.querySelectorAll('.mp-mod-quick-dl').forEach((btn) => {
@@ -4207,7 +4231,7 @@
   // course workspace is the course/section page that actually renders sections.
   function isCourseWorkspaceRoute() {
     const path = window.location.pathname;
-    if (path.includes('/course/view.php') || path.includes('/course/section.php')) return true;
+    if (path.includes('/course/view.php') || path.includes('/course/section.php')) return Boolean(getCurrentCourseId()); // an error has no course
     const cls = document.body.classList;
     return (cls.contains('path-course-view') || cls.contains('path-course-section'))
       && /^page-course-(view-(weeks|topics|[a-z]+format)|section)/.test(document.body.id || '')
@@ -4249,6 +4273,8 @@
     const path = window.location.pathname;
     if (isLoginRoute()) {
       initLoginOverhaul();
+    } else if (document.body.id === 'page-maintenance-message') {
+      // Moodle is being maintained: at every address only its own sentence about that stands here.
     } else if (path.includes('/mod/supervideo/') || document.body.classList.contains('path-mod-supervideo')) {
       initSuperVideoCinema();
     } else if (isCourseWorkspaceRoute()) {
@@ -4321,6 +4347,7 @@
       } else if (onModulePage) {
         enhanceModuleFileLinks();
       }
+      if (state.overhaulMode) BetterMoodleStudent.dressNewEditors();
       syncTopRightTriggerPosition();
       if ((state.cachedCourses || []).length < 4) {
         const result = harvestDomCourses(state.cachedCourses || []);

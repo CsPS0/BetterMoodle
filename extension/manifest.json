@@ -56,12 +56,14 @@
       ],
       "css": [
         "content/content.css",
+        "content/student.css",
         "content/eredeti.css",
         "content/teacher.css"
       ],
       "js": [
         "core/i18n.js",
         "core/words.js",
+        "core/words-student.js",
         "core/state.js",
         "core/ui.js",
         "core/themes.js",
@@ -69,6 +71,7 @@
         "content/covers.js",
         "content/tasks.js",
         "content/moves.js",
+        "content/student.js",
         "content/teacher.js",
         "content/content.js"
       ],

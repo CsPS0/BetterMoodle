@@ -27,6 +27,10 @@ node scripts/test-tasks.mjs
 # What stands in the header of a teacher's page (extension/content/teacher.js)
 node scripts/test-teacher.mjs
 
+# What a student can do with an assignment, and which events are deadlines (extension/content/student.js)
+node scripts/test-student.mjs
+node scripts/test-downloads.mjs
+
 # Which cover a course gets (extension/content/covers.js)
 node scripts/test-covers.mjs
 
@@ -81,7 +85,7 @@ The ZIP contains a single `BetterMoodle/` folder (extension files plus `LICENSE`
 node scripts/package.mjs --target firefox  # dist/BetterMoodle-firefox.zip (+ versioned copy)
 ```
 
-The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Firefox has no sandboxed extension pages, so that build only has the official plugins. Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. The Firefox build has not been tested in a real Firefox yet.
+The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Firefox has no sandboxed extension pages, so that build only has the official plugins. Firefox's default content security policy turns every `http` request of the extension's own pages into `https`, so the packager writes Chrome's default instead: some schools have no `https`. Firefox also takes the name of a download from its address and not from the server's answer; `core/download-name.js` gives it the right one. Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. It was last tested in Firefox 162, with a script and a temporary profile.
 
 ```bash
 node scripts/package.mjs --target store    # dist/BetterMoodle-store.zip (+ versioned copy)

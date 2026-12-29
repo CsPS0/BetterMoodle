@@ -242,7 +242,6 @@ BetterMoodleI18n.add({
   'Pontok és jegyek': ['Grades', 'Bewertungen und Noten'],
   'osztályzat értékelés': ['marks points', 'Noten Punkte'],
   'csengő harang': ['bell', 'Glocke'],
-  'Üzenetek': ['Messages', 'Mitteilungen'],
   'Saját fájlok': ['Private files', 'Meine Dateien'],
   'testreszabás': ['customise', 'anpassen'],
   'beállítások {1}': ['settings {1}', 'Einstellungen {1}'],

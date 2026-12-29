@@ -3,24 +3,37 @@
 // ==========================================================================
 
 // In Firefox these come from the manifest that scripts/package.mjs writes.
-if (typeof importScripts === 'function') importScripts('core/i18n.js', 'core/state.js', 'core/ui.js', 'core/themes.js', 'core/names.js');
+if (typeof importScripts === 'function') importScripts('core/i18n.js', 'core/state.js', 'core/ui.js', 'core/themes.js', 'core/names.js', 'core/download-name.js');
 
 // Stream links work for a few hours; older ones are fetched again by reloading the player.
 const STREAMS_MAX_AGE = 3 * 60 * 60 * 1000;
 const DRIVE_ID = /^[\w-]{15,100}$/;
 
-/** True if the owner allows downloading, so the original file is available. */
+/** What Drive says of the original file, or '' when the owner does not allow downloading it. */
 async function canDownloadOriginal(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 8000);
   try {
     const response = await fetch(url, { credentials: 'include', signal: abort.signal });
-    return response.ok && /attachment/i.test(response.headers.get('content-disposition') || '');
+    const said = response.headers.get('content-disposition') || '';
+    return response.ok && /attachment/i.test(said) ? said : '';
   } catch (_) {
-    return false;
+    return '';
   } finally {
     clearTimeout(timer);
     abort.abort(); // only the headers were needed
+  }
+}
+
+// Firefox does not ask the server for the name of a download, see core/download-name.js.
+const NAMES_DOWNLOADS = Boolean(chrome.runtime.getManifest().sidebar_action);
+async function nameOnServer(url) {
+  if (!NAMES_DOWNLOADS || BetterMoodleDownloadName.isFile(url)) return undefined;
+  try {
+    const response = await fetch(url, { method: 'HEAD', credentials: 'include', signal: AbortSignal.timeout(8000) });
+    return (response.ok && BetterMoodleDownloadName.of(response.url, response.headers.get('content-disposition'))) || undefined;
+  } catch (_) {
+    return undefined;
   }
 }
 
@@ -34,8 +47,9 @@ async function downloadDriveVideo({ id, title, original }) {
   if (!DRIVE_ID.test(id)) return { ok: false };
   if (original) {
     const url = `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`;
-    if (await canDownloadOriginal(url)) {
-      await chrome.downloads.download({ url });
+    const said = await canDownloadOriginal(url);
+    if (said) {
+      await chrome.downloads.download({ url, filename: (NAMES_DOWNLOADS && BetterMoodleDownloadName.of(url, said)) || undefined });
       return { ok: true, original: true };
     }
   }
@@ -109,7 +123,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       try {
         const downloadId = await chrome.downloads.download({
           url: message.url,
-          filename: message.filename || undefined,
+          filename: message.filename || await nameOnServer(message.url),
           saveAs: Boolean(message.saveAs)
         });
         sendResponse({ ok: true, downloadId });

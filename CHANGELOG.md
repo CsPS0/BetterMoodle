@@ -32,6 +32,34 @@ Each release's section below is also used as its GitHub release notes (`release.
 - The **Tovább** menu of a course was open all the time.
 - An empty strip stayed on the right side of the page for those who had left Moodle's blocks open.
 
+### For students, and for everybody
+
+What Moodle has in its own top bar and side panels is there again, and every kind of activity has BetterMoodle's look.
+
+- **Üzenetek** is in the menu, with the number of unread ones. The messages page can be used on a phone.
+- **Your name** at the bottom of the menu opens your profile, grades, calendar, files, settings and Moodle's language, and the links that your school put into Moodle's bar and footer.
+- **Quizzes** show the list of questions while you write and when you look back. The clock, the marks and the feedback are readable in the dark themes.
+- **Books** have their contents, **lessons** their menu and clock beside the page.
+- **Késznek jelölés** is on the activity's page too.
+- On a course's page an assignment says where you are with it: **Beadás**, **Szerkesztés**, **Piszkozat**, **Beadva**, your grade, or Moodle's own word on why there is nothing to hand in.
+- New filters on a course's page: **Tesztek**, **Fórumok** and **Oldalak**, when the course has any.
+- **Blokkok** is there for students too, if the page has blocks.
+- The text editor, the file picker and Moodle's dialogs follow the theme. Dialogs no longer open under the menu, and the bar with the save button fits on a phone.
+- Switches, the tabs inside a page on a phone, the arrows in a folder and the icon of unusual activities are visible in the dark themes. The names in a section stand in one line.
+- Where Moodle lets you request a course, the link is in the menu under your name, on the page with your courses.
+
+Fixed: something that had opened was listed as overdue on the dashboard, and choosing a filter hid the activities inside subsections. While Moodle is being maintained, its message is there in place of the dashboard.
+
+### Firefox
+
+BetterMoodle has now been run in a real Firefox (162): the pages of a student in both looks, the popup, the sidebar, the settings, the welcome page, the plugins and downloads. Three things were wrong there:
+
+- The ZIP of a folder was called `download_folder.php`, and a file could be called `view.php`. Downloads have their real names now.
+- A school whose Moodle has a plain `http` address could not be found on the welcome page.
+- A course could have a wrong name and cover for a while, such as "Deutsch (de)", if you left a page before it had loaded.
+
+The Firefox version is still unsigned, so Firefox forgets it when it is closed.
+
 ## 1.4.0
 
 ### What's new
