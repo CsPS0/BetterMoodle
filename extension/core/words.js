@@ -214,6 +214,17 @@ BetterMoodleI18n.add({
   'Beadás': ['Hand in', 'Abgeben'],
   'Tömeges műveletek': ['Bulk actions', 'Mehrfachaktionen'],
 
+  // ---- Administrators ----------------------------------------------------------------------------
+  'Webhely kezelése': ['Site administration', 'Website-Administration'],
+  'Minden kurzus': ['All courses', 'Alle Kurse'],
+  'Új kurzus': ['New course', 'Neuer Kurs'],
+  'Kurzusok kezelése': ['Manage courses', 'Kurse verwalten'],
+  'webhely adminisztráció rendszergazda': ['site administrator settings', 'Website Administrator Einstellungen'],
+  '{1} nevében vagy bent': ['You are signed in as {1}', 'Du bist als {1} angemeldet'],
+  'Amit itt csinálsz, az ő nevében történik.': ['What you do here is done in their name.', 'Was du hier machst, geschieht in deren Namen.'],
+  'Vissza a saját fiókomba': ['Back to my own account', 'Zurück zu meinem Konto'],
+  'A Moodle kiléptet, utána a saját fiókoddal lépj be újra.': ['Moodle signs you out, then sign in again with your own account.', 'Moodle meldet dich ab, danach melde dich mit deinem eigenen Konto wieder an.'],
+
   // ---- Videos and pictures -----------------------------------------------------------------------
   'Videó keresése...': ['Looking for the video...', 'Video wird gesucht...'],
   'Ha a videó itt nem indul el, töltsd le, vagy nyisd meg külön lapon.': ['If the video does not start here, download it or open it in its own tab.', 'Wenn das Video hier nicht startet, lade es herunter oder öffne es in einem eigenen Tab.'],

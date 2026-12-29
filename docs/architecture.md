@@ -24,6 +24,7 @@ BetterMoodle/
 │   │   ├── loader.js       # Loading screen, before the page is drawn
 │   │   ├── covers.js       # The course covers and drawing styles, written by scripts/covers.mjs
 │   │   ├── moves.js        # Animations
+│   │   ├── admin.js        # What only those see who run the site; its styling is in admin.css
 │   │   ├── notices.js      # Moodle's notifications: reading, marking, taking off the list (no page needed)
 │   │   ├── notices-panel.js # The panel that shows them
 │   │   ├── tasks.js        # Reading and sorting the assignments of every course (no DOM, no network)
@@ -90,7 +91,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 
 ## Styling rules
 
-- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
+- Every selector in `content.css` starts with `html[data-mp-active="true"]` or `:where(html[data-mp-active="true"])` (the latter adds no specificity), the same in `admin.css`, and in `eredeti.css` it also asks for `[data-mp-look="eredeti"]`. `scripts/verify.mjs` enforces this.
 - The four base palettes are the Android app's (`Theme.kt`). Every surface and the website carry their own copy, and `scripts/verify.mjs` fails when one differs. The other themes are in `extension/core/themes.js` with five colours each; `derive()` works out the fifteen that the pages use, with readable texts. `core/Themes.kt` does the same in the app, and its test compares the two.
 - Courses look like school textbooks. The picture on a cover follows the subject in the course's name (a set square for maths, a quill for literature); a name that says no subject gets one of a few neutral pictures. The colours come from the course id, eight sets in all. Because the picture needs the name, a page looks the name up in the stored course list first, so a course has the same cover everywhere.
 - The covers are drawn once, in `scripts/covers-art.mjs`. The other sets of pictures (animals, space, shapes) are in `scripts/covers-sets.mjs`; a Moodle page never loads them all, the settings window saves the chosen one as `coverArt`. The drawing styles are in `scripts/covers-draw.js`, and `ui/CoverStyles.kt` does the same in the app. After changing a drawing, a style, a theme or an icon, run `node scripts/covers.mjs`, which writes `covers.js`, `cover-sets.js`, the web app's and the website's `themes.js`, the plugin list on the website, the app's `CoverArt.kt`, `ThemeList.kt`, `AppIcon.kt` and launcher icons, the files its tests compare with, and the blocks in the stylesheets. `scripts/verify.mjs` fails when a copy is out of date. `scripts/covers-names.txt` lists course names with the picture each should get.
@@ -139,6 +140,16 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - In Moodle's overview, `submissions` is there for whoever may grade and `submissionstatus` for whoever may hand in. An assignment with neither is nobody's to-do and is left out. One with `haserror` is closed to the user, who is in no group while the groups are separate: `closedIn()` keeps it, with Moodle's reason, for the line above the list in Feladatok.
 - The numbers are Moodle's own. With separate groups they are of one's own group. With visible groups they are of the whole course, while the list of works opens on one's own group, so it can hold fewer.
 - Small windows (`body.pagelayout-popup`) have no menu and no buttons on top.
+
+## Administrators
+
+- `content/admin.js` decides everything, `content/admin.css` styles it. `content.js` only asks it in the places where an administrator's page differs. `scripts/test-admin.mjs` tests the decisions.
+- It goes by what Moodle put on the page, never by a role's name: whoever has `siteadminnode` in Moodle's own menu gets **Webhely kezelése**, with Moodle's own address. A manager of a single category has no such link, so a few pages (course management, cohorts, roles) are known by their id.
+- `mark()` puts attributes on `<body>`: `data-mp-admin` (may open the administration), `data-mp-admin-page` (a page of it), `data-mp-admin-default` (the dashboard or profile that everybody starts with), `data-mp-bare` (Moodle is being updated), `data-mp-other` (signed in as another user). Every rule in `admin.css` asks for one of them, or for an element that only administrators get.
+- A page of the administration stays Moodle's own, also when its address is under `/mod/` or `/my/`. The same page for the rights in a course belongs to the course.
+- While Moodle is being updated there is no menu, no loading screen (`loader.js`), no plugin and no request: the page grows line by line, and the site cannot answer yet.
+- Signed in as another user, `saveState()` leaves out that user's courses and deadlines, no plugin runs, and **Feladatok** opens no assignment by itself. Moodle has no way back without signing in again, and the button says so.
+- Moodle's footer is hidden, but two things in it are not for everybody to miss: the failed sign-ins (shown once, `notice()`) and what Moodle writes for developers.
 
 ## Languages
 

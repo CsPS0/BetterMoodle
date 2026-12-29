@@ -160,7 +160,9 @@ globalThis.BetterMoodleLoader = (() => {
         // The picture beside the sign-in form is left out from the start (content.css).
         if (/\/login\b/.test(location.pathname)) document.documentElement.setAttribute('data-mp-login', '');
         // A file or a picture opened in the tab is not a page of Moodle's, and the sign-in page is quick as it is.
-        if (document.contentType === 'text/html' && !/\/(login|pluginfile|draftfile|webservice)\b/.test(location.pathname)) show(boot);
+        // While Moodle is being updated, the page grows line by line: an administrator has to see it.
+        const updating = /\/admin\/index\.php$/.test(location.pathname) && /[?&]confirm/.test(location.search);
+        if (!updating && document.contentType === 'text/html' && !/\/(login|pluginfile|draftfile|webservice)\b/.test(location.pathname)) show(boot);
       }
     }
   } catch { /* no loading screen */ }

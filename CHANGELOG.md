@@ -40,6 +40,20 @@ For those who grade and look after a course but may not edit it, or may do only 
 - **Szerepváltás** showed up on one page for people who may not switch roles.
 - A course that you only came across, or where your time is over, no longer gets into the menu.
 
+### For administrators
+
+**Whoever runs the Moodle site can use the extension too.** This also goes for managers and course creators. Nobody gets a link that Moodle would not give them.
+
+- **Webhely kezelése** and **Minden kurzus** are in the menu and in the quick search. Until now the only way to the site administration was to type its address.
+- **Új kurzus** and **Kurzusok kezelése** are on the page of your own courses, if you may use them.
+- When you are signed in as another user, a line at the top says who you are and takes you back. Meanwhile the plugins rest, nothing of that user's is kept in your browser, and **Feladatok** opens no assignment by itself, because Moodle would count it as that user's visit.
+- The dashboard and the profile that everybody starts with can be arranged again, and reset for everybody.
+- Updating Moodle: the page has no menu that leads away, fits the window, and shows each step as it is done.
+- Moodle tells you once about failed sign-ins to your account, in a place that BetterMoodle hides. The message is now at the top of the page. What Moodle writes at the bottom for developers is there again too.
+- The settings of assignments, external tools and other activities have the tabs and the search of the administration again.
+- Errors that Moodle prints outside of the page are no longer under the menu, and some tables, tabs and buttons are no longer white in a dark theme.
+- The courses in the lists of the administration no longer turn up under your own.
+
 ### Fixed
 
 - The **Tovább** menu of a course was open all the time.

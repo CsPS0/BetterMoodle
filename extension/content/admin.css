@@ -1,0 +1,274 @@
+/* ==========================================================================
+   BetterMoodle - Administrators (admin.js puts the marks on <body>)
+   data-mp-admin: whoever Moodle gives the site administration; data-mp-admin-page: a page of it; data-mp-admin-default: the dashboard or
+   the profile that everybody starts with; data-mp-bare: a page without a menu, where Moodle is being updated; data-mp-other: signed in as another user.
+   Everything here asks for one of them, so a student's pages stay as they are. Readable and whole comes before pretty.
+   ========================================================================== */
+html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
+  --mp-admin-left: calc(var(--mp-sidebar-width, 250px) * var(--mp-ui-scale, 1));
+}
+html[data-mp-active="true"][data-mp-look="eredeti"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
+  --mp-admin-left: calc(244px * var(--mp-ui-scale, 1));
+}
+html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-nav="topbar"], [data-mp-bare]):is([data-mp-admin], [data-mp-admin-page]) {
+  --mp-admin-left: 0px;
+}
+@media (max-width: 960px) {
+  html[data-mp-active="true"] body.mp-overhaul-active:is([data-mp-admin], [data-mp-admin-page]) {
+    --mp-admin-left: 0px !important;
+  }
+}
+
+/* ---- The line at the top ---- */
+html[data-mp-active="true"] #mp-admin-notice {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+html[data-mp-active="true"] #mp-admin-notice.mp-hidden {
+  display: none;
+}
+html[data-mp-active="true"] #mp-admin-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--mp-warning);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] #mp-admin-notice svg {
+  flex: none;
+}
+html[data-mp-active="true"] #mp-admin-notice > div > svg {
+  color: var(--mp-warning);
+}
+html[data-mp-active="true"] #mp-admin-notice p {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+html[data-mp-active="true"] #mp-admin-notice p span {
+  color: var(--mp-text-muted);
+}
+
+/* ---- "New course" and "Manage courses" on the page of one's own courses ---- */
+html[data-mp-active="true"] .mp-admin-courses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Tabs and header ---- */
+/* The tabs fill their row, so the buttons of BetterMoodle stand in the header, beside the search and Moodle's own buttons. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header:has(> #mp-trigger-host) {
+  display: flex !important;
+  align-items: center;
+  gap: 16px;
+  padding-right: 14px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header:has(> #mp-trigger-host) > :not(#mp-trigger-host) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header > #mp-trigger-host {
+  position: static;
+  flex: none;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .secondary-navigation > :is(nav, .moremenu, .navigation) {
+  flex: 1 1 100% !important;
+}
+
+/* ---- What Moodle prints outside of the page: errors, and what a plugin writes too early or too late. The menu covered it. ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-wrapper > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, .box, pre, .xdebug-error):not(.maintenancewarning) {
+  margin-left: calc(var(--mp-admin-left) + 32px);
+  margin-right: 32px;
+  overflow-wrap: anywhere;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, pre, .xdebug-error) {
+  margin-left: calc(var(--mp-admin-left) + 32px);
+  margin-right: 32px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-wrapper > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, .box, pre, .xdebug-error):not(.maintenancewarning),
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, pre, .xdebug-error) {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] > :is(.alert, .alert-danger, .alert-warning, .debuggingmessage, .notifyproblem, .notifytiny, .errorbox, pre, .xdebug-error):first-of-type {
+    margin-top: 64px;
+  }
+}
+
+/* The notice of a planned maintenance stands over the page: the text behind it must not show through. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] .maintenancewarning {
+  background-color: color-mix(in srgb, var(--mp-warning) 14%, var(--mp-surface)) !important;
+}
+
+/* ---- The footer is hidden, but what Moodle writes there for developers (time, memory, the caches) is wanted by whoever turned it on ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-footer:has(.footer-content-debugging > div > *) {
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 32px 24px calc(var(--mp-admin-left) + 32px) !important;
+  background: none !important;
+  color: var(--mp-text-muted) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page #page-footer:has(.footer-content-debugging > div > *) {
+  padding: 24px 0 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] #page-footer > :not(.footer-content-debugging) {
+  display: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] .footer-content-debugging {
+  border-radius: var(--mp-radius);
+  padding: 12px 0;
+  background: var(--mp-surface) !important;
+  color: var(--mp-text-muted) !important;
+  font-size: 14px;
+  overflow-x: auto;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] .footer-content-debugging :is(.card, table, th, td, ul, li, span, div) {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin] .footer-content-debugging a {
+  color: var(--mp-accent) !important;
+}
+
+/* ---- The dashboard and the profile that everybody starts with: Moodle's own page ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-default].path-my #page-header {
+  display: flex !important;
+  padding: 12px 14px !important;
+  margin: 0 0 12px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-default].path-my .block:is(.block_recentlyaccessedcourses, .block_calendar_upcoming, .block_calendar_month, .block_timeline, .block_myoverview),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-default].path-my [data-region="courses-view"] {
+  display: block !important;
+}
+
+/* ---- Moodle is being updated: only its own page, in the colours of the theme ---- */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #page-wrapper #page {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: min(1140px, 100vw) !important;
+  margin: 0 auto !important;
+  padding: 24px 16px 64px !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #page > .row {
+  display: block;
+  margin: 0 !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #page :is(.page-header-headings, #region-main) {
+  width: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #page .page-header-headings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main {
+  overflow-x: auto;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main .row {
+  margin-inline: 0;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-bare] #region-main .generalbox {
+  padding-inline: 16px;
+}
+
+/* ---- Light islands ---- */
+/* Moodle's older tables and tabs (YUI) bring their own colours. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui3-datatable, .yui-skin-sam) :is(table, thead, tbody, tr, th, td, .yui3-datatable-liner, .yui3-datatable-content),
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui3-datatable-table, .yui3-datatable-header, .yui3-datatable-cell, .yui3-datatable-even td, .yui3-datatable-odd td) {
+  border-color: var(--mp-border) !important;
+  background: transparent !important;
+  color: var(--mp-text) !important;
+  text-shadow: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .yui3-datatable-table {
+  max-width: 100%;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .yui3-datatable-header {
+  background: var(--mp-surface-2) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui-navset, .yui3-tabview, .yui-content, .yui3-tabview-panel) {
+  border-color: var(--mp-border) !important;
+  background: transparent !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui-nav, .yui3-tabview-list) :is(a, em) {
+  border-color: var(--mp-border-strong) !important;
+  background: var(--mp-surface-2) !important;
+  color: var(--mp-text) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(.yui-nav .selected, .yui3-tab-selected) :is(a, em) {
+  background: var(--mp-accent-fill) !important;
+  color: var(--accent-fg) !important;
+}
+/* Buttons that are items of a list. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] .tour-actions > ul > li {
+  border-color: var(--mp-border-strong) !important;
+  border-radius: var(--mp-radius-inner);
+  background: var(--mp-surface-2) !important;
+}
+/* Categories and courses side by side. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #course-category-listings :is(.card, .card-header, .card-body, .list-group-item, .listitem) {
+  border-color: var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] :is(#course-category-listings, #course-category-listings .category-listing, #course-category-listings .course-listing) {
+  background: transparent !important;
+  border-color: var(--mp-border) !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #course-category-listings .listitem[data-selected="1"] > div {
+  background: var(--mp-accent-tint) !important;
+}
+/* The settings of PHP bring a page of their own. */
+html[data-mp-active="true"] body.mp-overhaul-active#page-admin-phpinfo #region-main :is(table, tr, th, td, h1, h2) {
+  border-color: var(--mp-border-strong) !important;
+  background: transparent !important;
+  color: var(--mp-text) !important;
+  box-shadow: none !important;
+}
+html[data-mp-active="true"] body.mp-overhaul-active#page-admin-phpinfo #region-main :is(td, th) {
+  overflow-wrap: anywhere;
+}
+/* Small pictures of the plugins, drawn for a light page. */
+html[data-mp-active="true"] body.mp-overhaul-active#page-admin-plugins td.pluginname img {
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.86);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] code {
+  color: var(--mp-text);
+}
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #region-main :is(select, textarea) {
+  max-width: 100%;
+}
+
+/* On a phone Moodle paints a light box behind the tabs inside of a page. */
+@media (max-width: 767.98px) {
+  html[data-mp-active="true"] body:is([data-mp-admin], [data-mp-admin-page]) #region-main .nav-tabs:not(.more-nav) {
+    background: transparent;
+    padding: 0;
+  }
+  /* The title and the search below each other, so that no word is cut in two. */
+  html[data-mp-active="true"] body.mp-overhaul-active[data-mp-admin-page] #page-header .d-flex:has(> .header-actions-container) {
+    flex-wrap: wrap;
+  }
+}

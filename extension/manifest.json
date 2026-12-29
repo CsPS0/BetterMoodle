@@ -58,7 +58,8 @@
         "content/content.css",
         "content/student.css",
         "content/eredeti.css",
-        "content/teacher.css"
+        "content/teacher.css",
+        "content/admin.css"
       ],
       "js": [
         "core/i18n.js",
@@ -73,6 +74,7 @@
         "content/moves.js",
         "content/student.js",
         "content/teacher.js",
+        "content/admin.js",
         "content/content.js"
       ],
       "run_at": "document_end"
