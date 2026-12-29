@@ -13,6 +13,7 @@ BetterMoodle/
 │   │   ├── i18n.js         # tr(): the texts in English and German, dates and numbers
 │   │   ├── words*.js       # The translations; the Hungarian text is the key
 │   │   ├── names.js        # The user's shorter names for courses, teachers and other texts
+│   │   ├── download-name.js # Names of downloaded files, for Firefox
 │   │   ├── report.js       # The text of a bug report, and GitHub's address with it
 │   │   ├── ui.js           # Building elements, line icons, the BetterMoodle icons
 │   │   ├── settings*.js    # The settings window: frame, chapters, plugins, styles
@@ -116,7 +117,7 @@ Moodle can live under a sub-path (`https://host/moodle/`); all URLs are built fr
 - **Üzenetek** in the menu is there when Moodle's bar has its messages button; the number is that button's, and it changes with it. The user's name at the bottom of the menu opens the pages of Moodle's user menu (with the languages) and the links that the school put into its bar and footer. Logging out, switching roles, administration and links to moodle.com are left out.
 - A quiz's questions, a book's contents, a lesson's menu and clock are blocks that the activity adds itself (`.block_fake`). `arrange(true)` moves them into `#mp-page-blocks`: beside the page from 1200px, above it on smaller screens. It also moves **Késznek jelölés** and the other buttons of Moodle's page header into BetterMoodle's. They are moved, not copied, so Moodle's scripts keep working. A comment keeps each one's place, and `arrange(false)` puts them back. The other blocks stay in Moodle's drawer, behind **Blokkok**.
 - The text in Moodle's editor is a page in a frame. It gets the theme's colours in a `<style>` of its own, which is never part of what is saved. The page changes often (some quiz questions do it ten times a second), so a change only looks for new editors.
-- On a course's page, what an assignment's row says comes from the assignment's own page (`handInOf()`): Moodle has a button there only for what is possible. If the page has no table of states, the row stays as it was.
+- On a course's page, what an assignment's row says comes from the assignment's own page (`handInOf()`): Moodle has a button there only for what is possible. When there is none, the row shows what Moodle's table says of the state: Moodle marks an oral exam and a closed assignment alike, only its sentence is different. If the page has no table of states, the row stays as it was.
 - An event that says when something opens is not shown as overdue once it has opened (`isDeadline()`).
 - `content/student.css` has the styles. None of them ask for `body[data-mp-teacher]`, so they apply to everybody.
 

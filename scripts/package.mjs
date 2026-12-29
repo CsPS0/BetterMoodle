@@ -14,7 +14,8 @@
 // Firefox build: the repo manifest is the Chrome one. For Firefox the packager rewrites it:
 // background.service_worker -> background.scripts (Firefox has no extension service workers),
 // side_panel -> sidebar_action, no "sidePanel" permission, no sandboxed page (Firefox has none, so
-// plugins from other people do not run there), plus a Gecko add-on id. Files sit
+// plugins from other people do not run there), Chrome's default content security policy (Firefox's own
+// turns http into https, and some schools have no https), plus a Gecko add-on id. Files sit
 // at the ZIP root (no folder), which is the layout Firefox and addons.mozilla.org expect.
 //
 // Store build: for the Chrome Web Store (docs/store.md). The same files as for Chrome, at the ZIP root,
@@ -65,6 +66,8 @@ function packagedManifest() {
     permissions: (manifest.permissions || []).filter((p) => p !== 'sidePanel'),
     web_accessible_resources: manifest.web_accessible_resources.filter((r) => !r.resources.some((file) => sandbox.pages.includes(file))),
     background: { scripts: [...IMPORTED, background.service_worker] },
+    // Chrome's own default. Firefox's would turn every http address into https, and a school without https could not be found.
+    content_security_policy: { extension_pages: "script-src 'self'; object-src 'self'" },
     sidebar_action: {
       default_panel: sidePanel.default_path,
       default_title: manifest.name,

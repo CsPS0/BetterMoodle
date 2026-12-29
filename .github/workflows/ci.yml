@@ -33,6 +33,9 @@ jobs:
       - name: Test what a student can do
         run: node scripts/test-student.mjs
 
+      - name: Test the names of downloads
+        run: node scripts/test-downloads.mjs
+
       - name: Test the course covers
         run: node scripts/test-covers.mjs
 

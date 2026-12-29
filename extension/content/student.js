@@ -44,10 +44,10 @@ globalThis.BetterMoodleStudent = (() => {
     });
   }
 
-  /** The links that the school put into Moodle's bar and footer. */
+  /** The links that the school put into Moodle's bar and footer, and "Request a course" from the list of courses that is hidden. */
   function sitePages(known) {
     const seen = new Set(known.map((a) => a.href));
-    return [...document.querySelectorAll('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a, #page-footer a')]
+    return [...document.querySelectorAll('.primary-navigation [data-key]:not([data-key="home"], [data-key="myhome"], [data-key="siteadminnode"]) a, .primary-navigation .dropdown-menu a, .block_myoverview a[href*="/course/request.php"], #page-footer a')]
       .filter((a) => isPage(a) && plain(a) && !a.closest('.logininfo, .footer-content-debugging, [data-key="siteadminnode"]') && !seen.has(a.href) && seen.add(a.href))
       .map(menuLink);
   }
@@ -218,7 +218,10 @@ globalThis.BetterMoodleStudent = (() => {
     if (can('editsubmission')) {
       return sent || draft ? { label: tr('Szerkesztés'), icon: 'pencil', action: 'editsubmission', note } : { label: tr('Beadás'), icon: 'upload', action: 'editsubmission', note };
     }
-    return { label: '', icon: '', action: '', note: note || (table.querySelector('.submissionnotgraded') && !graded ? tr('Most nem adható be') : '') };
+    // No button: the row above the grading has Moodle's own words for it. An oral exam has nothing to hand in, others are closed or locked.
+    const waits = !graded && table.querySelector('.submissionnotgraded');
+    const why = waits && plain(waits.closest('tr')?.previousElementSibling?.querySelector('td:last-child'));
+    return { label: '', icon: '', action: '', note: note || (waits ? why || tr('Most nem adható be') : '') };
   }
 
   /** The button and the note of handInOf() in the row of the assignment. */

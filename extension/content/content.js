@@ -780,6 +780,10 @@
     return null;
   }
 
+  // The links on a page are a poor list of courses, so they count only when Moodle answers without one. No answer is not that:
+  // in Firefox every request fails when its page is being left.
+  let mayHarvest = false;
+
   async function fetchMoodleData() {
     const sesskey = getSesskey();
     let courses = [];
@@ -787,6 +791,7 @@
     let coursesKnown = false;
     let deadlinesKnown = false;
 
+    let answered = !sesskey;
     if (sesskey) {
       try {
         const nowSec = Math.floor(Date.now() / 1000);
@@ -822,6 +827,7 @@
           body: JSON.stringify(payload)
         });
 
+        answered = true;
         if (resp.ok) {
           const json = await resp.json();
           if (Array.isArray(json)) {
@@ -855,8 +861,11 @@
             }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        if (e?.name !== 'SyntaxError') answered = false; // it broke off
+      }
     }
+    mayHarvest = answered && !coursesKnown;
 
     if (!coursesKnown) {
       const existing = state.cachedCourses || [];
@@ -868,7 +877,7 @@
       }
     }
 
-    if (!deadlinesKnown) {
+    if (!deadlinesKnown && answered) {
       document.querySelectorAll('.block_calendar_upcoming .event a[href*="/mod/"], [data-region="event-list-item"] a[href*="/mod/"]').forEach((a, idx) => {
         deadlines.push({
           id: `dom-${idx}`,
@@ -897,11 +906,13 @@
   }
 
   function harvestDomCourses(existingList = []) {
+    if (!mayHarvest) return existingList.length > 0 ? { courses: existingList, added: 0 } : [];
     const merged = new Map(existingList.map((c) => [String(c.id), c]));
     let added = 0;
     document.querySelectorAll('a[href*="/course/view.php?id="]').forEach((a) => {
       if (a.closest('#mp-sidebar, #mp-overhaul-dashboard, #mp-mobile-topbar, #mp-course-hero, .secondary-navigation')) return;
       const href = a.href;
+      if (/[?&]lang=/.test(href)) return; // the same page in another language
       const m = href.match(/[?&]id=(\d+)/);
       const text = textOf(a).replace(/\s+/g, ' ').trim();
       if (m && text && !merged.has(String(m[1]))) {

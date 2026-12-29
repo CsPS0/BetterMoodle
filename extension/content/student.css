@@ -727,6 +727,35 @@ html[data-mp-active="true"] body.mp-overhaul-active .mp-hand-in-note {
 }
 
 /* ---- Small things ---- */
+/* Moodle calls books, pages, folders and links "content", so the rule for the content of a section took their space beside the icon. */
+html[data-mp-active="true"] body.mp-overhaul-active[data-mp-page="course"] li.section .activity-item .activityiconcontainer.content {
+  margin-right: 10px !important;
+}
+/* The arrow in the list of a folder is a black picture. */
+html[data-mp-active="true"] body.mp-overhaul-active .foldertree [role="treeitem"] > p::before {
+  filter: grayscale(1) invert(0.56);
+}
+/* Moodle has a colour for the icon of every kind of activity but this one. */
+html[data-mp-active="true"] body.mp-overhaul-active .activityiconcontainer.other:not(.isbranded) img.activityicon {
+  filter: grayscale(1) invert(0.56);
+}
+/* Moodle draws this row over the edges of the page, which would scroll sideways here. */
+html[data-mp-active="true"] body.mp-overhaul-active #region-main .tertiary-navigation.full-width-bottom-border {
+  width: 100%;
+}
+/* The knob of a switch is black in Moodle. */
+html[data-mp-active="true"] body.mp-overhaul-active .form-switch .form-check-input:not(:checked) {
+  background-color: var(--mp-surface-2) !important;
+  background-image: radial-gradient(circle closest-side, var(--mp-text-muted) 68%, transparent 76%) !important;
+  background-size: 50% 100% !important;
+}
+/* On a phone Moodle paints a light box behind the tabs inside of a page. */
+@media (max-width: 767.98px) {
+  html[data-mp-active="true"] body.mp-overhaul-active #region-main .nav-tabs:not(.more-nav) {
+    background: transparent;
+    padding: 0;
+  }
+}
 /* Buttons that Moodle gives no class, such as those of a lesson with a password. */
 html[data-mp-active="true"] body.mp-overhaul-active #region-main input[type="submit"]:not([class]) {
   padding: 8px 16px;

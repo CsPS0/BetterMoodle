@@ -10,9 +10,10 @@ import '../extension/content/student.js';
 const { handInOf, isDeadline, hasBlocks, KIND_ICONS } = globalThis.BetterMoodleStudent;
 
 // As much of an assignment's page as handInOf() asks for: the classes in the table of states, the buttons, the grade.
-const page = (states, buttons = [], grade = '') => ({
+const row = (words) => ({ closest: () => ({ previousElementSibling: words ? { querySelector: () => ({ textContent: words }) } : null }) });
+const page = (states, buttons = [], grade = '', words = '') => ({
   querySelector(selector) {
-    if (selector === '.submissionstatustable') return { querySelector: (s) => (states.includes(s.slice(1)) ? {} : null) };
+    if (selector === '.submissionstatustable') return { querySelector: (s) => (states.includes(s.slice(1)) ? row(words) : null) };
     if (selector.startsWith('.feedback')) return grade ? { textContent: grade } : null;
     return buttons.some((action) => selector.includes(`"${action}"`)) ? {} : null;
   }
@@ -22,6 +23,9 @@ const said = (...args) => { const s = handInOf(page(...args)); return [s.label, 
 // --- Not handed in yet: a button when Moodle has one, otherwise a word on why there is none ---
 assert.deepEqual(said(['submissionnotgraded'], ['editsubmission']), ['Beadás', 'editsubmission', '']);
 assert.deepEqual(said(['submissionnotgraded']), ['', '', 'Most nem adható be']);
+// An oral exam is not closed: it has nothing to hand in, and Moodle says so.
+assert.deepEqual(said(['submissionnotgraded'], [], '', ' Nothing to submit\n online '), ['', '', 'Nothing to submit online']);
+assert.deepEqual(said(['submissionstatussubmitted', 'submissionnotgraded'], [], '', 'Submitted for grading'), ['', '', 'Beadva']);
 // --- A draft still has to be handed in, on the assignment's own page ---
 assert.deepEqual(said(['submissionstatusdraft', 'submissionnotgraded'], ['editsubmission', 'submit']), ['Beadás', '', 'Piszkozat']);
 assert.deepEqual(said(['submissionstatusdraft', 'submissionnotgraded'], ['editsubmission']), ['Szerkesztés', 'editsubmission', 'Piszkozat']);
