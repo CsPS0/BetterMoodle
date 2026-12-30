@@ -2,7 +2,9 @@
 // This writes them where they are used, and copies what the web app and the Android app share with the extension:
 // the themes (extension/core/themes.js) and the icons of BetterMoodle (extension/core/ui.js).
 //   node scripts/covers.mjs
+// It also writes the mark of the web app's files into its service worker, so run it after every change in webapp/.
 // scripts/verify.mjs calls outputs() to check that no written file is out of date.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -238,8 +240,25 @@ const within = (file, rules, BLOCK = CSS_BLOCK) => {
   return css.includes('\r\n') ? next.replace(/\n/g, '\r\n') : next;
 };
 
+/**
+ * The service worker of the web app keeps a copy of all files for the times without a connection, and brings a new one only when it has
+ * changed itself. So it carries a mark that changes with every one of them. `files`: what this script writes.
+ */
+function marked(files) {
+  const SW = 'webapp/sw.js';
+  const MARK = /(const CACHE = 'bettermoodle-shell-)[^']*/;
+  const text = read(SW).replace(/\r\n/g, '\n');
+  const hash = createHash('sha256').update(text.replace(MARK, '$1'));
+  for (const [, name] of /const SHELL = \[([\s\S]*?)\];/.exec(text)[1].matchAll(/'\.\/([^']+)'/g)) {
+    const file = `webapp/${name}`;
+    const bytes = file in files ? Buffer.from(files[file]) : existsSync(join(ROOT, file)) ? readFileSync(join(ROOT, file)) : Buffer.alloc(0);
+    hash.update(`\n${name}\n`).update(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  }
+  return { ...files, [SW]: text.replace(MARK, `$1${hash.digest('hex').slice(0, 8)}`) };
+}
+
 /** File -> what must be in it */
-export const outputs = () => ({
+export const outputs = () => marked({
   'extension/content/covers.js': SCRIPT,
   'webapp/js/covers.js': SCRIPT,
   'extension/core/cover-sets.js': SET_SCRIPT,
