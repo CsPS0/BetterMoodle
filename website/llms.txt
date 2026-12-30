@@ -15,7 +15,7 @@
 - [English](https://csps0.github.io/BetterMoodle/en/): features, pictures and how to install
 - [Deutsch](https://csps0.github.io/BetterMoodle/de/): features, pictures and how to install
 - [Privacy](https://csps0.github.io/BetterMoodle/en/privacy.html): what is stored, where, and what BetterMoodle connects to
-- [Web app](https://csps0.github.io/BetterMoodle/app/): for iPhone and any other phone, opens in the browser
+- [Web app](https://csps0.github.io/BetterMoodle/app/): for iPhone, iPad and any other browser; nothing to install
 
 ## Documentation
 

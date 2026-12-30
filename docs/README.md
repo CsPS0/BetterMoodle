@@ -8,6 +8,6 @@
 | [Themes and cover packs](themes.md) | The files behind themes, cover packs and codes |
 | [Android app](android.md) | The native app (`android/`): what it does, how sign-in is stored, building, testing, installing |
 | [Chrome Web Store](store.md) | Publishing the extension in the store: the package, the texts for the form, the pictures, what may go wrong |
-| [Web app](webapp.md) | The installable web app (`webapp/`): Moodle mobile API, sign-in, uploads, offline shell and limits |
+| [Web app](webapp.md) | The installable web app (`webapp/`): its two layouts, Moodle's mobile API, sign-in, handing in, what it keeps on the device, and limits |
 
 The end-user overview and installation steps live in the [project README](../README.md). The public website is published from [`website/`](../website/) to <https://csps0.github.io/BetterMoodle/>.

@@ -33,7 +33,7 @@ const LLMS = `# BetterMoodle
 
 ${PAGES.map((page) => `- [${page.name}](${addressOf(page, 'index.html')}): features, pictures and how to install`).join('\n')}
 - [Privacy](${URL_OF}en/privacy.html): what is stored, where, and what BetterMoodle connects to
-- [Web app](${URL_OF}app/): for iPhone and any other phone, opens in the browser
+- [Web app](${URL_OF}app/): for iPhone, iPad and any other browser; nothing to install
 
 ## Documentation
 
