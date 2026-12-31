@@ -132,7 +132,7 @@ Before tagging, add a `## 1.1.0`-style section for the new version to [`CHANGELO
 | `BetterMoodle-android.apk` | Android app (`android/`) |
 | `SHA256SUMS.txt` | Checksums of the above |
 
-The Android APK is signed with the release key when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. Without them (the current setup) it is signed with a throwaway key, so each new APK must replace the old one by uninstalling first. The file name is the same either way, so the website's download link keeps working.
+The Android APK is signed with the release key when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. Without them (a fork, for example) it is signed with a throwaway key, so each new APK must replace the old one by uninstalling first. The file name is the same either way, so the website's download link keeps working.
 
 `ci.yml` runs `verify.mjs` and packages both extension builds on every push and pull request. The website's download button always points at `https://github.com/CsPS0/BetterMoodle/releases/latest/download/BetterMoodle.zip`, so it picks up each new release automatically.
 

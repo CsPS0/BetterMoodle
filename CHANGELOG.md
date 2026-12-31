@@ -2,9 +2,11 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
-## Unreleased
+## 1.5.0
 
 ### What's new
+
+**Android: remove the old app once, before you install this version.** Version 1.4.0 was signed with a throwaway key, so this one cannot be installed over it. Removing it also removes its sign-in and settings. Later updates install over the app.
 
 **The extension is for teachers too.** What you see depends on what you may do in each course, so if you teach in one and learn in another, both are right. Students see what they saw before.
 

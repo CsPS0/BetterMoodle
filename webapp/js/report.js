@@ -11,7 +11,7 @@ globalThis.BetterMoodleReport = (() => {
   const { tr } = BetterMoodleI18n;
   const NEW = 'https://github.com/CsPS0/BetterMoodle/issues/new';
   /** The extension has its version in the manifest. In the copy for the web app the same number stands here. */
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
 
   // The first that fits: many browsers also say that they are Chrome, and Chrome that it is Safari.
   const BROWSERS = [

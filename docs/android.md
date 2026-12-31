@@ -60,7 +60,7 @@ There is no server that could push, so the phone asks. `data/Watch.kt` plans it,
 
 ## New versions
 
-`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** opens the page of the release; the app does not download or install anything by itself. While releases are signed with a throwaway key ([Install](#install)), the card says that the old app has to be removed first.
+`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** opens the page of the release; the app does not download or install anything by itself. An app that is signed with a throwaway key ([Install](#install)) says on the card that it has to be removed first.
 
 ## Languages
 
@@ -114,7 +114,7 @@ They do not cover when Android really runs the watcher, the WebView screens, vid
 
 Download `BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest) and open it on the phone. Android asks you to allow installs from your browser or file manager the first time.
 
-Release APKs are signed with a throwaway key until a release key is stored in the repository secrets ([development.md](development.md#release)). A newer APK then cannot update an older one: uninstall the app first, which also deletes the remembered sign-in.
+Release APKs are signed with the project's release key ([development.md](development.md#release)), so a newer one installs over an older one. Up to 1.4.0 they were signed with a throwaway key: uninstall such an app first, which also deletes the remembered sign-in.
 
 To install a local build over USB:
 
