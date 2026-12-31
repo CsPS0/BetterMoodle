@@ -131,6 +131,25 @@ Fixed: something that had opened was listed as overdue on the dashboard, and cho
 - What is wrong with a field in a form is written in a red that you can read in the dark themes, and the field has a red frame.
 - In the Android app and the web app, a new account that must first choose a password, fill in something or accept a policy only got "Ezt nem sikerült betölteni" and a code. They now say what to do and open Moodle's website for it. The saved courses and tasks stay in the app meanwhile; Moodle sends an empty list then, which used to replace them.
 
+### The web app, for iPhone, iPad and any other browser
+
+**It has two layouts now, and does most of what the Android app does.** On a phone or an upright tablet it looks like the Android app, with five tabs at the bottom. In a wide window, on a computer or on a large tablet held sideways, it looks like the extension, with the menu on the left. This goes for the original look too.
+
+- **Feladatok** has every assignment of every course in one list, with filters and a search. In a wide window the one that you pick is shown beside the list.
+- **Naptár** shows a month with everything that has a date. A wide window can also show a week or a day, with your deadlines beside it.
+- **Jegyek** has your grades in all courses, and each single grade of a course.
+- **Written answers.** If an assignment asks for a text, you can write it in the app, and hand it in together with files by one button. What you write stays on your device until you hand it in, also when the page is closed.
+- **Forums** can be read, and you can answer a post.
+- **Formatted texts.** Descriptions, posts and Moodle's pages have their headings, lists, tables, pictures and links. A link to a course or an activity opens in the app.
+- **Marking as done** works on a course's page, for the activities where Moodle lets you do it yourself.
+- If you grade, the start page and **Feladatok** begin with what waits for your grades.
+- **Without a connection** you see what the app knew last, also when you have closed it since, and from when that is. All of it is deleted when you sign out.
+- Every page can be used with the keyboard alone.
+
+A web page cannot do everything: it does not notify you while it is closed, it cannot save a Google Drive video whose owner turned downloading off, and it cannot sign in with a school's Microsoft or Google account. Quizzes and messages open on Moodle's website, which it cannot restyle either; that is what the extension is for.
+
+Fixed: the start page called things late that you could do nothing about, such as work on paper, an assignment that is closed, or one that has its grade already. After you got more time for an assignment, it still showed the old deadline, and called it late once that day was over. A .json file could not be downloaded. With a bad connection right after an update, the app could start with files of two versions and stay empty. Under **Megjelenés → Kurzusaid egyenként** the word "null" stood below the picture of a course.
+
 ### The Android app and the web app
 
 An assignment that you grade says how many works came in and how many wait for your grade. Both apps used to call it your own work that you had not handed in.

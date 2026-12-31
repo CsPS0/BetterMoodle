@@ -71,7 +71,13 @@ globalThis.BMLook = (() => {
   const isOriginal = () => read(LOOK_KEY) === 'eredeti';
 
   let known = []; // the user's courses, as Moodle names them
-  const showNames = () => Names.use({ names: state.names, courseStyles: state.courseStyles, cachedCourses: known });
+  function showNames() {
+    try {
+      Names.use({ names: state.names, courseStyles: state.courseStyles, cachedCourses: known });
+    } catch (err) {
+      console.warn(err); // Safari before 16.4 cannot look behind a word. There the names in texts stay as they are, and the app starts all the same.
+    }
+  }
   /** What the courses are called in Moodle, so that their short names can stand there instead. */
   function know(courses) {
     known = courses;
@@ -100,6 +106,12 @@ globalThis.BMLook = (() => {
 
   /** The white logo for light themes, the black one for dark ones. */
   const logo = () => (Themes.current(state).theme.dark ? 'icons/logo.svg' : 'icons/logo-light.svg');
+
+  // The colour of a course where there is no room for its book: a bar in the original look, as in the extension and the Android app.
+  const BARS = [['#2563eb', '#07805a', '#b26a00', '#cf3f3f', '#7446d8', '#0b7d94', '#bd3480', '#567d10'], ['#6ca8ff', '#4fcb9c', '#f0b24b', '#f58a8a', '#b79bff', '#4cc7db', '#f08fc4', '#a5cc5a']];
+  const barOf = (id) => (id ? BARS[Number(Boolean(Themes.current(state).theme.dark))][Covers.colourOf(id)] : 'var(--border-strong)');
+  /** The paper of its cover, under something of the course in the calendar. */
+  const paperOf = (id) => (id ? Covers.inksOf()[Covers.colourOf(id)][0] : null);
 
   /** Puts the chosen colours on the page. */
   function apply() {
@@ -188,7 +200,10 @@ globalThis.BMLook = (() => {
     // ---- Codes ----------------------------------------------------------------------------------
     const area = h('textarea', { class: 'look-code', rows: '3', placeholder: 'BM1-…', spellcheck: 'false', 'aria-label': tr('Megosztási kód') });
     const said = h('p', { class: 'muted', role: 'status' });
+    const isOld = typeof CompressionStream !== 'function'; // a browser from before 2023
+    const tooOld = () => tr('Ehhez túl régi ez a böngésző. Ha frissíted, itt is működni fog.');
     async function copyCode() {
+      if (isOld) return void (said.textContent = tooOld());
       const used = (list, ids) => list.filter((one) => ids.includes(one.id));
       area.value = await Themes.encode('setup', {
         settings: { ...Object.fromEntries(SETTINGS.map((key) => [key, state[key]])), look: isOriginal() ? 'eredeti' : 'tankonyv' },
@@ -208,7 +223,7 @@ globalThis.BMLook = (() => {
         said.textContent = receive(data);
         area.value = '';
       } catch (err) {
-        said.textContent = err.message;
+        said.textContent = isOld ? tooOld() : err.message;
       }
     }
     const merge = (old, fresh) => [...old.filter((o) => !fresh.some((f) => f.id === o.id)), ...fresh];
@@ -372,7 +387,7 @@ globalThis.BMLook = (() => {
       const art = Covers.artOf(id, title);
       const taken = new Set(all.filter((other) => other.id !== id).map((other) => Covers.printOf(Covers.artOf(other.id, other.title))));
       const shown = [...Covers.subjects, ...Covers.others].map((key) => [key, tr(Covers.TITLES[key] || key)]).sort((a, b) => BetterMoodleI18n.compare(a[1], b[1]));
-      root.replaceChildren(
+      root.replaceChildren(...[
         h('div', { class: 'look-course' }, h('button', { class: 'btn look-back', type: 'button', onclick: back }, tr('Vissza')), cover(at), h('b', null, title)),
         h('div', { class: 'look-dots', role: 'radiogroup', 'aria-label': tr('Szín') }, choices('course-colour', Covers.inksOf().map((inks, i) => {
           const dot = h('span', { class: 'look-dot' }, h('i'));
@@ -387,7 +402,7 @@ globalThis.BMLook = (() => {
           return [key, used ? tr('{1}, már egy másik kurzusodon van', name) : name, el, used ? 'is-taken' : ''];
         }), art, (key) => change(id, { art: key }))),
         taken.size ? h('p', { class: 'fine' }, tr('A halvány rajzok már egy másik kurzusodon vannak.')) : null,
-        state.courseStyles[id] && ('art' in state.courseStyles[id] || 'colour' in state.courseStyles[id]) ? h('button', { class: 'btn', type: 'button', onclick: () => change(id, null) }, tr('Vissza az eredetire')) : null);
+        state.courseStyles[id] && ('art' in state.courseStyles[id] || 'colour' in state.courseStyles[id]) ? h('button', { class: 'btn', type: 'button', onclick: () => change(id, null) }, tr('Vissza az eredetire')) : null].filter(Boolean));
       if (held?.name) root.querySelector(`input[name="${held.name}"]:checked`)?.focus({ preventScroll: true });
     }
     draw();
@@ -398,5 +413,5 @@ globalThis.BMLook = (() => {
   apply();
   Themes.watchSystem(() => { if (state.themeAuto) apply(); });
 
-  return { build, theme: () => Themes.current(state).theme, courses, know, useSite, courseName, renameCourse, apply, isOriginal, logo, labelColours: (id) => Covers.labelColours(id) };
+  return { build, theme: () => Themes.current(state).theme, courses, know, useSite, courseName, renameCourse, apply, isOriginal, logo, barOf, paperOf };
 })();

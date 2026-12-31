@@ -9,11 +9,12 @@
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981.svg)](#)
 [![Website](https://img.shields.io/badge/Website-GitHub%20Pages-3b82f6.svg)](https://csps0.github.io/BetterMoodle/)
 
-**BetterMoodle** is a native Android app and a browser extension for the Moodle site of any school. Both list the assignments of all your courses in one place. The extension also gives Moodle's pages a new look and saves lecture videos and files. There is no BetterMoodle server and no tracking: your settings and sign-in stay on your device ([privacy](https://csps0.github.io/BetterMoodle/en/privacy.html)).
+**BetterMoodle** is a browser extension, a native Android app and a web app (for iPhone, iPad and any other browser) for the Moodle site of any school. All of them list the assignments of all your courses in one place. The extension also gives Moodle's pages a new look and saves lecture videos and files. There is no BetterMoodle server and no tracking: your settings and sign-in stay on your device ([privacy](https://csps0.github.io/BetterMoodle/en/privacy.html)).
 
 ## Key Features
 
 - **Android app**: Deadlines, course material, files, videos, grades, forums and handing in assignments, with your sign-in remembered (optional, encrypted on the phone).
+- **Web app**: The same on an iPhone, an iPad and in any other browser. On a phone it looks like the Android app, in a large window like the extension. Without a connection it shows what it knew last, and from when that is ([docs/webapp.md](docs/webapp.md)).
 - **Hungarian, English and German**: The extension, the web app, the Android app and the website follow the language of the browser or phone, or the one you choose. A welcome page asks for it after installing, together with the school's address, and shows where things are.
 - **Any Moodle site**: The extension detects any Moodle site automatically via runtime tokens (`M.cfg`, login forms, standard Moodle assets) and stays inactive everywhere else.
 - **Videos and downloads**: Shows `mod/supervideo` and HTML5 videos in a wide cinema view and downloads videos, PDFs and other files. Google Drive videos you can watch can be saved with sound even when downloading is turned off.
@@ -45,7 +46,7 @@ The first four can be changed under **Testreszabás → Gyorsbillentyűk**.
 
 ## Installation
 
-> **Availability:** The extension works in desktop Chrome and Edge. A Firefox build (`BetterMoodle-firefox.zip`, experimental, load it via `about:debugging`) is attached to each release. On Android phones, install the BetterMoodle app (`BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest)), a native app with its own screens ([docs/android.md](docs/android.md)). On any phone you can also use the installable [web app](https://csps0.github.io/BetterMoodle/app/) ([docs/webapp.md](docs/webapp.md)).
+> **Availability:** The extension works in desktop Chrome and Edge. A Firefox build (`BetterMoodle-firefox.zip`, experimental, load it via `about:debugging`) is attached to each release. On Android phones, install the BetterMoodle app (`BetterMoodle-android.apk` from the [latest release](https://github.com/CsPS0/BetterMoodle/releases/latest)), a native app with its own screens ([docs/android.md](docs/android.md)). On an iPhone or iPad, and in any other browser, use the [web app](https://csps0.github.io/BetterMoodle/app/), which you can put on your home screen ([docs/webapp.md](docs/webapp.md)).
 
 1. Download `BetterMoodle.zip` from the [latest GitHub release](https://github.com/CsPS0/BetterMoodle/releases/latest) (or via the [website](https://csps0.github.io/BetterMoodle/)) and extract it.
 2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.

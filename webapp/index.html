@@ -12,35 +12,53 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="app.css">
+  <!-- ?2: the first version of this app let the browser keep these files for some minutes, and they do not fit this page. sw.js asks for each file by now. -->
+  <link rel="stylesheet" href="app.css?2">
   <script src="js/i18n.js" defer></script>
-  <script src="js/words.js" defer></script>
+  <script src="js/words.js?2" defer></script>
+  <script src="js/dates.js" defer></script>
   <script src="js/site.js" defer></script>
-  <script src="js/api.js" defer></script>
+  <script src="js/api.js?2" defer></script>
+  <script src="js/keep.js" defer></script>
+  <script src="js/tasks.js" defer></script>
+  <script src="js/rich.js" defer></script>
   <script src="js/covers.js" defer></script>
   <script src="js/cover-sets.js" defer></script>
   <script src="js/themes.js" defer></script>
   <script src="js/names.js" defer></script>
   <script src="js/report.js" defer></script>
-  <script src="js/look.js" defer></script>
+  <script src="js/look.js?2" defer></script>
   <script src="js/notices.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/edit.js" defer></script>
+  <script src="js/app.js?2" defer></script>
+  <script src="js/parts.js" defer></script>
+  <script src="js/dialogs.js" defer></script>
+  <script src="js/pages/signin.js" defer></script>
+  <script src="js/pages/calendar.js" defer></script>
+  <script src="js/pages/start.js" defer></script>
+  <script src="js/pages/courses.js" defer></script>
+  <script src="js/pages/tasks.js" defer></script>
+  <script src="js/pages/course.js" defer></script>
+  <script src="js/pages/assign.js" defer></script>
+  <script src="js/pages/page.js" defer></script>
+  <script src="js/pages/forum.js" defer></script>
+  <script src="js/pages/video.js" defer></script>
+  <script src="js/pages/grades.js" defer></script>
+  <script src="js/pages/notices.js" defer></script>
+  <script src="js/pages/profile.js" defer></script>
 </head>
 <body>
   <button id="skip" class="skip" type="button">Ugrás a tartalomra</button>
-  <header class="topbar">
-    <button id="bar-back" class="icon-btn" type="button" title="Vissza" aria-label="Vissza" hidden>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <img class="bar-logo" src="icons/logo.svg" alt="" width="24" height="24">
-    <span id="bar-title" class="bar-title">BetterMoodle</span>
-    <div id="bar-actions" class="bar-actions"></div>
-  </header>
+  <aside id="menu" class="menu" hidden></aside>
+  <header id="bar" class="bar" hidden></header>
   <main id="view" class="view" tabindex="-1">
     <noscript><p class="state">A BetterMoodle működéséhez engedélyezd a JavaScriptet.<br><span lang="en">Turn on JavaScript to use BetterMoodle.</span><br><span lang="de">Aktiviere JavaScript, um BetterMoodle zu nutzen.</span></p></noscript>
   </main>
-  <footer class="foot"><button id="report" class="link" type="button">Hibabejelentés</button></footer>
-  <div id="status" class="status" role="status" aria-live="polite" hidden></div>
-  <dialog id="dialog" class="dialog"></dialog>
+  <nav id="tabs" class="tabs" hidden></nav>
+  <!-- What programs read out has to be in the page before its text changes, so neither of these two is hidden. -->
+  <div id="status" class="status" role="status"></div>
+  <p id="said" class="unseen" role="status"></p>
+  <dialog id="dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
 </body>
 </html>

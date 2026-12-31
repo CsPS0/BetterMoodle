@@ -64,7 +64,8 @@ node scripts/test-packages.mjs
 # Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
 node scripts/test-report.mjs
 
-# The web app: what it makes of Moodle's answers and refusals, and what it keeps (webapp/js/api.js, look.js)
+# The web app: what it makes of Moodle's answers and refusals, what it keeps and for whom, how assignments are sorted,
+# what is handed in, and what is left of a formatted text (webapp/js/)
 node scripts/test-webapp.mjs
 
 # Languages: every text of the extension and the web app in English and German
@@ -80,6 +81,7 @@ The Android app's tests are described in [android.md](android.md#test).
 - **Text in the extension or the web app:** write it in Hungarian inside `tr('…')` and add it with its English and German to `extension/core/words.js` (pages, popup, side panel), `words-settings.js`, `words-plugins.js`, `extension/welcome/words.js` or `webapp/js/words.js`. A text that both have must be the same in both.
 - **Text in the Android app:** the same with `tr("…")` and `core/Words.kt`. `LangTest` finds what is missing.
 - **Text on the website:** change `website/index.html` or `website/privacy.html`, add the translation to `scripts/site-words.mjs` and run `node scripts/covers.mjs`. Never edit `website/en/` and `website/de/` by hand.
+- **Anything in `webapp/`:** run `node scripts/covers.mjs` afterwards. It writes a mark of all these files into `webapp/sw.js`, so that the copy which a phone keeps for the times without a connection is renewed.
 - **README or a file in `docs/`:** run `node scripts/covers.mjs` afterwards. They are also in `website/llms-full.txt`, which AI assistants read.
 - **Cover of a subject:** add it to `SUBJECTS` in `scripts/covers-art.mjs` with the beginnings of the words that mean it, its name to the word tables of the extension, the web app and the Android app, a few course names to `scripts/covers-names.txt`, and run `node scripts/covers.mjs`. Order matters: the first subject that fits wins.
 
