@@ -170,7 +170,9 @@ object Watch {
         if (Topic.Soon !in on && Topic.Dates !in on) news.forgetDates()
         part("dates", Topic.Soon in on || Topic.Dates in on, if (all) EARLY else HOUR, "core_calendar_get_action_events_by_timesort") {
             val events = Parse.events(ask(Queries.deadlines()))
-            val fresh = news.dates(events, events.size >= Queries.DEADLINES, now)
+            // What Moodle refuses to tell is as if it were not there. Other trouble passes, so what is known stays. The rest comes in any case.
+            val longer = try { moreTime(s) { unlessRefused { ask(it) } } } catch (e: MoodleException) { if (e.auth || e.network) throw e else null }
+            val fresh = news.dates(events, events.size >= Queries.DEADLINES, now, longer)
             if (Topic.Dates in on) notices += fresh
         }
         part("grades", Topic.Grades in on, HOUR, "gradereport_overview_get_course_grades") {
@@ -188,7 +190,7 @@ object Watch {
             val courses = Parse.courses(ask(Queries.courses(s))).filter { !it.isPast(now) }.sortedByDescending { it.lastAccess }.take(COURSES)
             val answers = courses.associate { it.id to Parse.changes(ask(Queries.changes(it.id, since - 10 * 60))) }
             for ((id, cmids) in news.changedMaterial(answers)) {
-                val modules = Parse.sections(ask(Queries.contents(id))).flatMap { it.modules }.filter { it.id in cmids && !it.isText }
+                val modules = Parse.sections(ask(Queries.contents(id))).flatMap { it.modules }.filter { it.id in cmids && it.listed && !it.isText }
                 if (modules.isEmpty()) continue
                 val course = courses.first { it.id == id }
                 val some = modules.take(5).joinToString(", ") { it.name } + if (modules.size > 5) " " + tr("és még {1}", modules.size - 5) else ""

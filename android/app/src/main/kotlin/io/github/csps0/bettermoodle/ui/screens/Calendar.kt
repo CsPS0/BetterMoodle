@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.csps0.bettermoodle.core.CalendarMonth
 import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Parse
@@ -49,6 +50,7 @@ import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.rememberLoaded
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 @Composable
 fun CalendarScreen() {
@@ -56,7 +58,11 @@ fun CalendarScreen() {
     var day by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     val selected = LocalDate.ofEpochDay(day)
     val month = YearMonth.from(selected)
-    val events = rememberLoaded(remember(month) { Queries.month(month) }, Parse::month)
+    val zone = ZoneId.systemDefault()
+    val own = rememberMonth(month, zone)
+    val beside = listOf(-1L, 1L).map { rememberMonth(if (own.data?.shifted == true) month.plusMonths(it) else null, zone) }
+    val parts = (listOf(own) + beside).mapNotNull { it.data }
+    val events = remember(month, parts) { CalendarMonth.days(month, parts, zone) }
 
     fun move(months: Long) {
         val target = month.plusMonths(months)
@@ -76,16 +82,16 @@ fun CalendarScreen() {
             val n = cell - lead + 1
             if (n in 1..month.lengthOfMonth()) {
                 val date = month.atDay(n)
-                val list = events.data?.get(n).orEmpty()
+                val list = events[n].orEmpty()
                 if (original) BarDay(date, today, list, date == selected, false, modifier) { day = date.toEpochDay() }
                 else DayCell(date, today, list, date == selected, modifier) { day = date.toEpochDay() }
             } else {
                 Spacer(modifier.height(dayHeight()))
             }
         }
-        LoadedList(events) {
+        LoadedList(own, *beside.toTypedArray()) {
             val now = Format.now()
-            val list = events.data?.get(selected.dayOfMonth).orEmpty()
+            val list = events[selected.dayOfMonth].orEmpty()
             item(key = "day") {
                 val name = Format.day(selected, today)
                 if (original) SectionTitle(Format.longDay(selected, today)) else SectionTitle(name, trailing = Format.plainDay(selected).takeIf { !name.contains(it, true) })
@@ -95,6 +101,9 @@ fun CalendarScreen() {
         }
     }
 }
+
+@Composable
+private fun rememberMonth(month: YearMonth?, zone: ZoneId) = rememberLoaded(remember(month) { month?.let(Queries::month) }) { Parse.month(it, zone) }
 
 /** Weekday names over rows of seven days. */
 @Composable

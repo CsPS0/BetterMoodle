@@ -34,7 +34,8 @@ object Tasks {
         Grading("Javításra vár"), Late("Lejárt, még nincs kész"), Coming("Közelgő"), Undated("Határidő nélkül"), Later("Később nyílik meg"), Past("Kész és korábbi")
     }
 
-    fun due(a: Assignment, s: Submission?) = s?.extensionDue?.takeIf { it > 0 } ?: a.due
+    /** With more time it is the later of the two days: the teacher can have put it off for everybody after that. */
+    fun due(a: Assignment, s: Submission?) = maxOf(a.due, s?.extensionDue ?: 0)
 
     fun work(a: Assignment, s: Submission?): Work = when {
         s == null -> Work.Unknown

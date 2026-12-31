@@ -82,6 +82,7 @@ internal val words: Map<String, List<String>> = mapOf(
     " (hosszabbítva)" to listOf(" (extended)", " (verlängert)"),
     "Beadható ettől: {1}" to listOf("Can be handed in from: {1}", "Abgabe möglich ab: {1}"),
     "Eddig fogadják el: {1}" to listOf("Accepted until: {1}", "Angenommen bis: {1}"),
+    "Ezt a feladatot csak a weboldalon tudod beadni." to listOf("You can only hand in this assignment on the website.", "Diese Aufgabe kannst du nur auf der Website abgeben."),
     "Ezt a feladatot nem az alkalmazásban kell beadni." to listOf("This assignment is not handed in through the app.", "Diese Aufgabe wird nicht über die App abgegeben."),
     "Ez a Moodle-oldal nem engedi a beadást az alkalmazásokból." to listOf("This Moodle does not allow handing in from apps.", "Dieses Moodle erlaubt keine Abgabe über Apps."),
     "Ehhez a beadáshoz szöveg is tartozik. Hogy ne vesszen el, a weboldalon szerkeszd." to listOf("This submission has a text too. Edit it on the website so that it is not lost.", "Zu dieser Abgabe gehört auch ein Text. Bearbeite sie auf der Website, damit er nicht verloren geht."),
@@ -102,6 +103,7 @@ internal val words: Map<String, List<String>> = mapOf(
     "A beadásodban ezek a fájlok lesznek:" to listOf("Your submission will have these files:", "Deine Abgabe enthält dann diese Dateien:"),
     "A korábban beadott fájljaid törlődnek." to listOf("The files you handed in before will be deleted.", "Die früher abgegebenen Dateien werden gelöscht."),
     "A szöveges megoldásod is elküldjük." to listOf("Your text answer is sent too.", "Dein Text wird auch geschickt."),
+    "A beadással ezt a nyilatkozatot is elfogadod:" to listOf("By handing in you also agree to this statement:", "Mit der Abgabe stimmst du auch dieser Erklärung zu:"),
     "A mentés egyben be is adja a munkát értékelésre." to listOf("Saving also hands your work in for grading.", "Mit dem Speichern gibst du die Arbeit auch zur Bewertung ab."),
     "Értékelésre a weboldalon tudod véglegesen beadni." to listOf("To hand it in for grading, use the website.", "Zur Bewertung gibst du sie auf der Website endgültig ab."),
     "Beadva." to listOf("Handed in.", "Abgegeben."),
@@ -155,7 +157,11 @@ internal val words: Map<String, List<String>> = mapOf(
     "Válasz" to listOf("Reply", "Antworten"),
     "Válasz: {1}" to listOf("Reply to {1}", "Antwort an {1}"),
     "A válaszodat a fórum minden tagja láthatja." to listOf("Everybody in the forum can see your reply.", "Deine Antwort können alle im Forum sehen."),
+    "Régebbiek" to listOf("Older ones", "Ältere"),
+    "Privát válasz: a többiek nem látják." to listOf("A private reply: the others cannot see it.", "Eine private Antwort: Die anderen sehen sie nicht."),
     "Üzenet" to listOf("Message", "Nachricht"),
+    "A válaszod már az előző küldéskor megérkezett. Ha az átírt szöveget is elküldöd, mindkettő látszani fog a fórumban." to listOf("Your reply already arrived when you sent it before. If you send the changed text too, both will be in the forum.", "Deine Antwort ist schon beim letzten Senden angekommen. Wenn du auch den geänderten Text sendest, stehen beide im Forum."),
+    "Küldés közben megszakadt a kapcsolat, ezért nem biztos, hogy a válaszod megérkezett. Próbáld újra: előbb megnézzük, hogy ott van-e." to listOf("The connection was lost while sending, so it is not certain that your reply arrived. Try again: we will first check whether it is there.", "Die Verbindung brach beim Senden ab, deshalb ist nicht sicher, ob deine Antwort angekommen ist. Versuch es noch einmal: Wir sehen zuerst nach, ob sie da ist."),
     "Válasz küldése" to listOf("Send reply", "Antwort senden"),
 
     // ---- Profile ---------------------------------------------------------------------------------------

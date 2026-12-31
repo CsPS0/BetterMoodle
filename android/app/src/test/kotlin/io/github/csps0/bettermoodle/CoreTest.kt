@@ -2,9 +2,11 @@ package io.github.csps0.bettermoodle
 
 import io.github.csps0.bettermoodle.core.Aside
 import io.github.csps0.bettermoodle.core.Assignment
+import io.github.csps0.bettermoodle.core.CalendarMonth
 import io.github.csps0.bettermoodle.core.CodeException
 import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.CourseCovers
+import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Grading
 import io.github.csps0.bettermoodle.core.Html
@@ -12,6 +14,7 @@ import io.github.csps0.bettermoodle.core.MoodleApi
 import io.github.csps0.bettermoodle.core.MoodleException
 import io.github.csps0.bettermoodle.core.Names
 import io.github.csps0.bettermoodle.core.Parse
+import io.github.csps0.bettermoodle.core.Post
 import io.github.csps0.bettermoodle.core.RemoteFile
 import io.github.csps0.bettermoodle.core.Site
 import io.github.csps0.bettermoodle.core.Settings
@@ -48,6 +51,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Base64
 
 class CoreTest {
@@ -227,6 +233,26 @@ class CoreTest {
         assertTrue(Html.framesToLinks("a<iframe width=1 src=\"https://y.com/e\"></iframe>b").let { "iframe" !in it && "href=\"https://y.com/e\"" in it && it.endsWith("b") })
     }
 
+    /** HTML makes one space of several, and none of those in front of a line. In a program they mean something. */
+    @Test fun typedTextKeepsItsShape() {
+        val s = "&nbsp;"
+        assertEquals("<p>Szia!<br>Ez &lt;b&gt;nem&lt;/b&gt; kövér &amp; &quot;jó&quot;.</p><p>Üdv,<br>Anna</p>", Html.fromPlain("\n \nSzia!\nEz <b>nem</b> kövér & \"jó\".\n\n\nÜdv,\r\nAnna  "))
+        assertEquals("", Html.fromPlain(" \n "))
+        assertEquals(
+            "<p>$s$s$s${s}for i in range(3):<br>$s$s$s$s$s$s$s${s}print(i,$s$s &quot;x&quot;)</p><p>$s$s$s$s# vége</p>",
+            Html.fromPlain("    for i in range(3):\n        print(i,   \"x\")\n\n    # vége"),
+        )
+        // A tab is four of them, and those at the end of a line are nothing.
+        assertEquals("<p>if a:<br>$s$s$s${s}b</p><p>c</p>", Html.fromPlain("if a:\n\tb  \n \t\nc\n"))
+    }
+
+    /** Up to Moodle 3.11 the whole table of a rubric or a marking guide stands before the grade. */
+    @Test fun gradeWithoutItsRubric() {
+        val rubric = "<div class=\"advancedgrade\"><div class=\"gradingform_rubric\"><table><tr><td>Tartalom</td><td><div class=\"definition\">Hiányos</div>0 pont</td></tr></table></div></div>"
+        fun grade(html: String) = Parse.submission(JSONObject().put("feedback", JSONObject().put("gradefordisplay", html)), false).grade
+        assertEquals(listOf("4,00 / 5,00", "", "4,00", "-"), listOf("${rubric}4,00&nbsp;/&nbsp;5,00", rubric, "<div>4,00</div>", "-").map(::grade))
+    }
+
     @Test fun parsing() {
         moodle.fill()
         fun data(f: String) = JSONTokener(moodle.answers.getValue(f)(emptyMap())).nextValue()
@@ -256,6 +282,58 @@ class CoreTest {
         assertNotNull(Parse.notifications(data("message_popup_get_popup_notifications")).first().url)
     }
 
+    /** Only what can still be done is late. */
+    @Test fun whatIsStillToDo() {
+        fun event(type: String, time: Long, cmid: Long = 1, works: Int = 1, can: Boolean = true) =
+            """{"id":$time,"name":"x","modulename":"assign","eventtype":"$type","timesort":$time,"url":"https://moodle.example/mod/assign/view.php?id=$cmid","action":{"name":"x","itemcount":$works,"actionable":$can}}"""
+        fun left(vararg events: String, late: Boolean = true) =
+            Event.open(Event.valid(Parse.events(JSONObject("{\"events\":[${events.joinToString(",")}]}"))), 200, late).map { it.time }
+        // What has opened or begun is not over.
+        assertEquals(listOf(90L, 100L, 300L), left(event("open", 101), event("opensubmission", 102), event("meeting_start", 103), event("meeting_start", 300), event("due", 100), event("", 90)))
+        // Moodle takes nothing for it any more. Before its time that can also mean: not yet.
+        assertEquals(listOf(110L, 300L), left(event("due", 100, cmid = 1, can = false), event("due", 110, cmid = 2), event("due", 300, cmid = 3, can = false)))
+        // All of it is graded.
+        assertEquals(listOf(110L, 300L), left(event("gradingdue", 100, works = 0), event("gradingdue", 110, works = 3), event("gradingdue", 300, works = 0)))
+        // Whoever got more time has a second day, and the first one is nothing to them.
+        assertEquals(listOf(400L), left(event("due", 100), event("extension", 400)))
+        assertEquals("the teacher has put it off for everybody since then, and further", listOf(250L), left(event("due", 250), event("extension", 220)))
+        assertEquals("that of another one", listOf(100L, 400L), left(event("due", 100, cmid = 1), event("extension", 400, cmid = 2)))
+        assertEquals("the user does not want to see it", listOf(300L), left(event("due", 100, cmid = 1), event("due", 300, cmid = 2), late = false))
+    }
+
+    /** Moodle sorts the events into days of the time zone in the user's profile. On a phone that lives by another one they are on other days. */
+    @Test fun daysOfTheCalendar() {
+        val budapest = ZoneId.of("Europe/Budapest")
+        fun at(date: LocalDate, hour: Int = 0, minute: Int = 0) = date.atTime(hour, minute).atZone(budapest).toEpochSecond()
+        val (december, january) = listOf(YearMonth.of(2026, 12), YearMonth.of(2027, 1))
+        fun event(id: Int, start: Long, lasts: Int = 0) = """{"id":$id,"name":"x","timestart":$start,"timeduration":$lasts,"timesort":$start}"""
+        val late = event(2, at(december.atDay(2), 23, 59)); val early = event(1, at(december.atDay(2), 8))
+        val trip = event(3, at(december.atDay(8), 9), 86400)
+        val events = mapOf(december.atDay(2) to "$late,$early", december.atDay(8) to trip, december.atDay(9) to trip, december.atDay(11) to event(4, at(december.atDay(11))), january.atDay(1) to event(5, at(january.atDay(1))))
+        fun answer(month: YearMonth, told: Boolean = true) = (1..month.lengthOfMonth()).joinToString(",", "{\"weeks\":[{\"days\":[", "]}]}") { d ->
+            """{"mday":$d,${if (told) "\"timestamp\":${at(month.atDay(d))}," else ""}"events":[${events[month.atDay(d)].orEmpty()}]}"""
+        }.let(::JSONObject)
+        fun days(zone: String, month: YearMonth = december): Map<Int, List<Long>> {
+            val parts = listOf(december, january).map { Parse.month(answer(it), ZoneId.of(zone)) }
+            return CalendarMonth.days(month, parts, ZoneId.of(zone)).mapValues { (_, list) -> list.map { it.id } }.filterValues { it.isNotEmpty() }
+        }
+        assertEquals(mapOf(2 to listOf(1L, 2L), 8 to listOf(3L), 9 to listOf(3L), 11 to listOf(4L)), days("Europe/Budapest"))
+        assertEquals(mapOf(1 to listOf(5L)), days("Europe/Budapest", january))
+        // An hour earlier midnight is still the day before, and New Year's Eve.
+        assertEquals(mapOf(2 to listOf(1L, 2L), 8 to listOf(3L), 9 to listOf(3L), 10 to listOf(4L), 31 to listOf(5L)), days("Europe/London"))
+        assertEquals(emptyMap<Int, List<Long>>(), days("Europe/London", january))
+        assertEquals(mapOf(2 to listOf(1L), 3 to listOf(2L), 8 to listOf(3L), 9 to listOf(3L), 11 to listOf(4L)), days("Asia/Tokyo"))
+        // Only then the months beside it are needed too.
+        assertEquals(listOf(false, false, true, true), listOf("Europe/Budapest", "Europe/Berlin", "Europe/London", "Asia/Tokyo").map { Parse.month(answer(december), ZoneId.of(it)).shifted })
+        assertFalse(Parse.month(answer(december, told = false), ZoneId.of("Asia/Tokyo")).shifted)
+    }
+
+    /** A teacher can leave something out of the course's page that still opens from a link. Whoever may change the course sees it there too. */
+    @Test fun whatStandsOnTheCoursesPage() {
+        fun listed(more: String) = Parse.sections(JSONArray("""[{"id":1,"name":"","summary":"","modules":[{"id":5,"name":"x","modname":"page","visible":1,"uservisible":true$more}]}]""")).single().modules.single().listed
+        assertEquals(listOf(true, true, false, true), listOf("", ""","visibleoncoursepage":1""", ""","visibleoncoursepage":0""", ""","visibleoncoursepage":0,"availability":null""").map(::listed))
+    }
+
     /** A day in the calendar is not always the last one for something. */
     @Test fun whatADayIsFor() {
         fun read(type: String, name: String) =
@@ -266,6 +344,11 @@ class CoreTest {
         assertEquals("Témazáró értékelése esedékes" to false, read("gradingdue", "Témazáró értékelése esedékes"))
         assertEquals("Témazáró megnyílik" to true, read("open", "Témazáró megnyílik"))
         assertEquals("Témazáró megnyílik leadásra" to true, read("opensubmission", "Témazáró megnyílik leadásra"))
+        // More time for one student has a day of its own. In the calendar it stands beside the old one, and only its name tells which is which.
+        assertEquals("Témazáró esedékes (hosszabbítás)" to false, read("extension", "Témazáró esedékes (hosszabbítás)"))
+        // Among the deadlines it takes the place of the old one.
+        val new = Parse.newDay(JSONObject("""{"event":{"id":1,"name":"Témazáró esedékes (hosszabbítás)","activityname":"Témazáró","modulename":"assign","timesort":5,"eventtype":"extension","action":{}}}"""))
+        assertEquals("Témazáró", new?.name)
     }
 
     @Test fun repliesFollowTheirPost() {
@@ -273,6 +356,26 @@ class CoreTest {
         val posts = Parse.posts(JSONObject("""{"posts":[${post(4, 1, 40)},${post(3, 2, 30)},${post(1, 0, 10)},${post(2, 1, 20)},${post(6, 5, 60)},${post(5, 1, 50, true)}]}"""))
         // A reply whose parent was deleted must still be shown.
         assertEquals(listOf(0 to 1L, 1 to 2L, 2 to 3L, 1 to 4L, 0 to 6L), posts.map { it.first to it.second.id })
+    }
+
+    /** Of a post that somebody may not read, such as in a forum of questions and answers, Moodle does not say when it was written. */
+    @Test fun postsWithoutTheirTimeStayInOrder() {
+        val posts = Parse.posts(JSONObject("""{"posts":[{"id":2,"parentid":1,"timecreated":null,"timemodified":30},{"id":1,"parentid":null,"timecreated":10,"timemodified":10},{"id":3,"parentid":1,"timecreated":20,"timemodified":20}]}"""))
+        assertEquals(listOf(1L to 10L, 3L to 20L, 2L to 0L), posts.map { it.second.id to it.second.time })
+    }
+
+    /** Moodle does not say whether older topics follow. It leaves out those that the user must not see, and tells how many they were. */
+    @Test fun whetherOlderTopicsFollow() {
+        fun more(topics: Int, leftOut: Int) = Parse.discussions(JSONObject().put("discussions", JSONArray(List(topics) { JSONObject().put("discussion", it) })).put("warnings", JSONArray(List(leftOut) { JSONObject() }))).more
+        assertEquals(listOf(false, false, true, true), listOf(0 to 0, 49 to 0, 50 to 0, 47 to 3).map { (topics, leftOut) -> more(topics, leftOut) })
+    }
+
+    /** An answer that got there although the connection was lost is a new one. */
+    @Test fun theLastAnswerToAPost() {
+        fun post(id: Int, parent: Int = 1, author: String = """{"id":7}""") = """{"id":$id,"parentid":$parent,"author":$author}"""
+        fun last(vararg posts: String) = Post.lastAnswer(Parse.posts(JSONObject("""{"posts":[${posts.joinToString(",")}]}""")).map { it.second }, to = 1, user = 7)
+        assertEquals(12, last(post(1, parent = 0), post(12), post(3)))
+        assertEquals("to another post, somebody else's, nobody knows whose", 0, last(post(1, parent = 0), post(9, parent = 2), post(10, author = """{"id":8}"""), post(11, author = "null")))
     }
 
     @Test fun handInChecks() {
@@ -306,6 +409,7 @@ class CoreTest {
         assertEquals(Tasks.Part.Past, part(assignment(2000), submission("submitted")))
         assertEquals(Tasks.Part.Past, part(assignment(900), submission("new", "graded")))
         assertEquals(Tasks.Part.Coming, part(assignment(900), submission("new", extension = 1500)))
+        assertEquals("put off for everybody since then", Tasks.Part.Coming, part(assignment(1500), submission("new", extension = 900)))
         assertEquals("closed for good", Tasks.Part.Past, part(assignment(800, cutoff = 900), submission("new")))
         assertEquals("closed, but extended", Tasks.Part.Coming, part(assignment(800, cutoff = 900), submission("new", extension = 1500)))
         assertEquals(Tasks.Part.Undated, part(assignment(0), submission("new")))
@@ -375,6 +479,27 @@ class CoreTest {
         assertEquals(listOf(null, null, null), listOf(114L, 100, 120).map(::numbers))
         assertEquals("a new assignment, which an old answer does not know", null, Parse.inOverview(data, 500))
         assertEquals("without assignments", null, Parse.inOverview(JSONObject("""{"courseid":8,"hasintegration":false,"headers":[],"activities":[]}"""), 76))
+    }
+
+    private fun assignmentWith(more: String) = Parse.assignments(JSONObject("""{"courses":[{"id":1,"fullname":"x","assignments":[{"id":1$more}]}]}""")).single()
+
+    /** The app knows files and texts. Of a time limit only the website lets the clock run. */
+    @Test fun whatOnlyTheWebsiteTakes() {
+        fun config(plugin: String, value: Int = 1, name: String = "enabled", subtype: String = "assignsubmission") = """{"plugin":"$plugin","subtype":"$subtype","name":"$name","value":"$value"}"""
+        fun onSite(vararg configs: String, limit: Int = 0) = assignmentWith(""","timelimit":$limit,"configs":[${configs.joinToString(",")}]""").onSiteOnly
+        assertTrue("a time limit", onSite(config("file"), limit = 600))
+        assertTrue("a kind of answer from a plugin", onSite(config("file"), config("onenote")))
+        assertFalse(onSite(config("file"), config("onlinetext"), config("comments")))
+        assertFalse("a kind that is off", onSite(config("file"), config("onenote", 0), config("onenote", name = "wordlimit")))
+        assertFalse("a kind of feedback", onSite(config("file"), config("editpdf", subtype = "assignfeedback")))
+        assertFalse(onSite())
+    }
+
+    /** Moodle sends the site's text along only where the teacher asks for it. */
+    @Test fun whatIsAgreedToByHandingIn() {
+        assertEquals("Ez a saját munkám.", assignmentWith(""","requiresubmissionstatement":1,"submissionstatement":"<p>Ez a <b>saját</b> munkám.</p>"""").statement)
+        assertEquals("", assignmentWith(""","requiresubmissionstatement":1""").statement)
+        assertEquals("", assignmentWith(""","requiresubmissionstatement":0,"submissionstatement":"<p>Ez a saját munkám.</p>"""").statement)
     }
 
     /** An assignment with a scale, with points, without a grade, and from a Moodle that does not say it. */

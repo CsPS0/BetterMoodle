@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.sp
 import io.github.csps0.bettermoodle.AppState
 import io.github.csps0.bettermoodle.core.Assignment
 import io.github.csps0.bettermoodle.core.Course
+import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
 import io.github.csps0.bettermoodle.core.Html
 import io.github.csps0.bettermoodle.core.MoodleException
@@ -89,6 +90,7 @@ import io.github.csps0.bettermoodle.core.RemoteFile
 import io.github.csps0.bettermoodle.core.Submission
 import io.github.csps0.bettermoodle.core.Task
 import io.github.csps0.bettermoodle.core.tr
+import io.github.csps0.bettermoodle.data.Deadlines
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Query
@@ -155,14 +157,25 @@ fun <T> rememberLoaded(query: Query?, parse: (Any) -> T): Loaded<T> {
     }
 }
 
-/** Every assignment of every course, which takes more than one read. With [toGrade] it is for a screen that only shows what waits for the user's grades. */
+/** Every assignment of every course, which takes more than one read. With [toGrade] only of those courses where the user grades. */
 @Composable
 fun rememberTasks(session: Session, toGrade: Boolean = false): Loaded<List<Task>> {
     val repo = LocalApp.current.repo
     val loader = remember(repo, session) { TaskLoader(repo, session) }
-    return rememberLoaded(session.site to session.userId, { loader.inMemory() }) { self, force ->
+    return rememberLoaded(session.site to session.userId, { loader.inMemory(toGrade) }) { self, force ->
         self.refreshing = force
         loader.load(force, toGrade) { self.data = it }
+    }
+}
+
+/** What is due, which can take more than one read too. */
+@Composable
+fun rememberDeadlines(session: Session): Loaded<List<Event>> {
+    val repo = LocalApp.current.repo
+    val loader = remember(repo, session) { Deadlines(repo, session) }
+    return rememberLoaded(session.site to session.userId, { loader.inMemory() }) { self, force ->
+        self.refreshing = force
+        loader.load(force) { self.data = it }
     }
 }
 
@@ -601,13 +614,13 @@ fun FileRow(file: RemoteFile, subtitle: String? = null, icon: ImageVector = Icon
     }
 }
 
-/** Runs something the user asked for and turns Moodle's refusals into a message. */
-suspend fun attempt(app: AppState, nav: Nav, block: suspend () -> Unit): Boolean = try {
+/** Runs something the user asked for and turns Moodle's refusals into a message. An open dialog hides one at the bottom of the screen, so it can [tell] it itself. */
+suspend fun attempt(app: AppState, nav: Nav, tell: (String) -> Unit = nav::message, block: suspend () -> Unit): Boolean = try {
     block()
     true
 } catch (e: CancellationException) {
     throw e
 } catch (e: MoodleException) {
-    if (e.auth) app.signOut(e.message) else nav.message(e.message.orEmpty())
+    if (e.auth) app.signOut(e.message) else tell(e.message.orEmpty())
     false
 }

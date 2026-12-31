@@ -2,6 +2,9 @@ package io.github.csps0.bettermoodle.core
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 
 data class Course(
     val id: Long, val name: String, val shortName: String, val progress: Int?, val endDate: Long,
@@ -15,7 +18,46 @@ data class Event(
     val time: Long, val overdue: Boolean, val url: String?, val cmid: Long?,
     /** Something can be done from then on: a quiz opens, a lesson begins. That is no deadline. */
     val opens: Boolean = false,
-)
+    /** Moodle's name for what the day is for, such as "due" or "close". */
+    val type: String = "",
+    /** Once its time is over, there is nothing to do: it has opened, Moodle takes nothing for it, or it has its grade. Before its time this can also mean "not yet". */
+    val done: Boolean = opens,
+) {
+    /** The user is to hand it in. Its grading has a day of its own. */
+    val own get() = cmid != null && module == "assign" && (type == DUE || type == EXTENSION)
+
+    companion object {
+        const val DUE = "due"
+        /** More time for one student. */
+        const val EXTENSION = "extension"
+
+        /** Whoever got more time has two days for the same assignment. The later one counts, as on the website: the teacher can still put it off for everybody. */
+        fun valid(all: List<Event>): List<Event> {
+            val last = all.filter { it.own }.groupBy { it.cmid }.mapValues { (_, days) -> days.maxBy { it.time } }
+            return all.filter { !it.own || it === last[it.cmid] }
+        }
+
+        /** What is still to come and, for whoever wants to see it, what is [late] and can still be done. */
+        fun open(all: List<Event>, now: Long, late: Boolean): List<Event> = all.filter { it.time >= now || late && !it.done }
+    }
+}
+
+/** A month as Moodle tells it: its events, each with the time that it takes. Its days are [shifted] where they begin at another time than the phone's. */
+class CalendarMonth(val events: List<Pair<LongRange, Event>>, val shifted: Boolean) {
+    companion object {
+        /**
+         * Day of the [month] to that day's events, the earliest first. Moodle has sorted them into days too, but into those of the time zone
+         * in the user's profile: elsewhere midnight is a time of the day before. Of a shifted month [parts] holds the ones beside it too.
+         */
+        fun days(month: YearMonth, parts: List<CalendarMonth>, zone: ZoneId): Map<Int, List<Event>> {
+            val all = parts.flatMap { it.events }.distinctBy { (_, event) -> event.id }.sortedBy { (_, event) -> event.time }
+            return (1..month.lengthOfMonth()).associateWith { d ->
+                val (from, to) = (0L..1L).map { month.atDay(d).plusDays(it).atStartOfDay(zone).toEpochSecond() }
+                all.filter { (taken) -> taken.first < to && taken.last >= from }.map { it.second }
+            }
+        }
+    }
+}
 
 data class RemoteFile(val name: String, val url: String, val size: Long, val mime: String, val modified: Long, val folder: String = "/") {
     val isVideo get() = mime.startsWith("video/") || name.substringAfterLast('.').lowercase() in videoExt
@@ -36,13 +78,19 @@ data class Module(
     val description: String, val files: List<RemoteFile>, val linkUrl: String?,
     val dates: List<Pair<String, Long>>, val completion: Completion, val locked: Boolean, val lockedReason: String,
     val inner: Boolean = false,
+    /** Whether it stands on the course's page. What the teacher left out there still opens from a link. */
+    val listed: Boolean = true,
 ) {
     /** Only something to read on the course's page: there is nothing to open. */
     val isText get() = type == "label" || type == "subsection" && !locked
 }
 
 /** A locked one has no [modules], and [lockedReason] says what opens it. */
-data class Section(val id: Long, val name: String, val summary: String, val modules: List<Module>, val locked: Boolean = false, val lockedReason: String = "")
+data class Section(val id: Long, val name: String, val summary: String, val modules: List<Module>, val locked: Boolean = false, val lockedReason: String = "") {
+    val isEmpty get() = modules.isEmpty() && !locked && Html.toText(summary).isEmpty()
+    /** As it stands on the course's page. */
+    fun onPage() = copy(modules = modules.filter { it.listed })
+}
 
 data class GradeItem(val name: String, val grade: String, val range: String, val percentage: String, val feedback: String, val isTotal: Boolean)
 
@@ -60,10 +108,25 @@ data class Discussion(
     val replies: Int, val unread: Int, val pinned: Boolean, val locked: Boolean,
 )
 
+/** So many of a forum's topics that they fit in one answer, and whether [more] can follow. */
+class Discussions(val list: List<Discussion>, val more: Boolean) {
+    companion object {
+        const val PAGE = 50
+    }
+}
+
 data class Post(
     val id: Long, val parent: Long, val subject: String, val replySubject: String, val author: String,
     val message: String, val time: Long, val canReply: Boolean, val attachments: List<RemoteFile>,
-)
+    val authorId: Long = 0,
+    /** Only its author, those who teach and the one who is answered can see it. */
+    val private: Boolean = false,
+) {
+    companion object {
+        /** The number of the last answer that the [user] has given to the post [to], or 0. A later one has a higher number. */
+        fun lastAnswer(posts: List<Post>, to: Long, user: Long): Long = posts.filter { it.parent == to && it.authorId == user }.maxOfOrNull { it.id } ?: 0
+    }
+}
 
 data class Assignment(
     val id: Long, val cmid: Long, val name: String, val intro: String, val introFiles: List<RemoteFile>,
@@ -72,6 +135,10 @@ data class Assignment(
     val offline: Boolean = false, val courseId: Long = 0, val courseName: String = "",
     /** Whether its works get a grade at all. */
     val graded: Boolean = true,
+    /** There is more to it than the app can do. Of a time limit only the website lets the clock run. */
+    val onSiteOnly: Boolean = false,
+    /** What the user agrees to by handing in. */
+    val statement: String = "",
 )
 
 /** What Moodle tells those who grade an assignment. Where groups hand in together, it counts groups. */
@@ -109,14 +176,19 @@ object Parse {
         .flatMap { course -> course.optJSONArray("contacts").objects().map { it.plain("fullname") to course.optLong("id") } }
         .filter { it.first.isNotEmpty() }.groupBy({ it.first }, { it.second })
 
-    private fun event(e: JSONObject): Event {
+    private fun event(e: JSONObject): Event = event(e, false)
+
+    /** [short]: only the name of the activity. */
+    private fun event(e: JSONObject, short: Boolean): Event {
         val course = e.optJSONObject("course")
         val url = e.text("url") ?: e.text("viewurl")
         val module = e.text("modulename").orEmpty()
         val type = e.text("eventtype").orEmpty()
         // "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded.
         // Of an online lesson it has only half a sentence, "<activity> is scheduled for".
-        val plain = type.isEmpty() || type == "due" || type == "close" || type == LESSON_BEGINS
+        val plain = short || type.isEmpty() || type == Event.DUE || type == "close" || type == LESSON_BEGINS
+        val opens = type.startsWith("open") || type == LESSON_BEGINS
+        val action = e.optJSONObject("action")
         return Event(
             id = e.optLong("id"),
             name = Html.toText(e.text("activityname").takeIf { plain } ?: e.text("name")),
@@ -127,19 +199,37 @@ object Parse {
             overdue = e.flag("overdue"),
             url = url,
             cmid = if (module.isEmpty()) null else Site.query(url, "id")?.toLongOrNull(),
-            opens = type.startsWith("open") || type == LESSON_BEGINS,
+            opens = opens,
+            type = type,
+            done = opens || action?.flag("actionable", true) == false || type == "gradingdue" && action?.optInt("itemcount", 1) == 0,
         )
     }
+
+    /** The new day of whoever got more time, asked for by its number. It stays when the work is handed in: then Moodle has nothing to do for it. */
+    fun newDay(data: Any): Event? = data.obj().optJSONObject("event")?.takeIf { it.optJSONObject("action") != null }?.let { event(it, short = true) }
+
+    /** The numbers of those among the user's own events that give them more time. The rest about them is not here. */
+    fun moreTime(data: Any): List<Long> = data.obj().optJSONArray("events").objects().filter { it.text("eventtype") == Event.EXTENSION }.map { it.optLong("id") }
 
     /** Of BigBlueButton. Moodle tells about it while the lesson is on. */
     private const val LESSON_BEGINS = "meeting_start"
 
     fun events(data: Any): List<Event> = data.obj().optJSONArray("events").objects().map(::event).sortedBy { it.time }
 
-    /** Day of month to that day's events. */
-    fun month(data: Any): Map<Int, List<Event>> = data.obj().optJSONArray("weeks").objects()
-        .flatMap { it.optJSONArray("days").objects() }
-        .associate { day -> day.optInt("mday") to day.optJSONArray("events").objects().map(::event) }
+    fun month(data: Any, zone: ZoneId): CalendarMonth {
+        val days = data.obj().optJSONArray("weeks").objects().flatMap { it.optJSONArray("days").objects() }
+        val events = days.flatMap { it.optJSONArray("events").objects() }.map { e ->
+            val start = e.optLong("timestart")
+            start..start + e.optLong("timeduration") to event(e)
+        }
+        return CalendarMonth(events, shifted = days.any { !beginsHere(it, zone) })
+    }
+
+    private fun beginsHere(day: JSONObject, zone: ZoneId): Boolean {
+        val time = day.optLong("timestamp").takeIf { it > 0 } ?: return true
+        val date = Instant.ofEpochSecond(time).atZone(zone).toLocalDate()
+        return date.dayOfMonth == day.optInt("mday") && date.atStartOfDay(zone).toEpochSecond() == time
+    }
 
     fun file(f: JSONObject) = RemoteFile(
         name = f.optString("filename"), url = f.optString("fileurl"), size = f.optLong("filesize"),
@@ -160,7 +250,7 @@ object Parse {
         }
         return own.map { (s, modules) ->
             Section(s.optLong("id"), s.plain("name"), s.text("summary").orEmpty(), modules.flatMap(::withInside), !s.flag("uservisible", true), s.plain("availabilityinfo"))
-        }.filter { it.modules.isNotEmpty() || it.locked || Html.toText(it.summary).isNotEmpty() }
+        }.filterNot { it.isEmpty }
     }
 
     private fun module(m: JSONObject): Module? {
@@ -181,6 +271,8 @@ object Parse {
                 else -> Completion.None
             },
             locked = !userVisible, lockedReason = m.plain("availabilityinfo"),
+            // Moodle tells the conditions only to those who may change the course, and shows them everything on its page.
+            listed = m.optInt("visibleoncoursepage", 1) != 0 || m.has("availability"),
         )
     }
 
@@ -217,25 +309,34 @@ object Parse {
     fun changes(data: Any): List<Change> = data.obj().optJSONArray("instances").objects().filter { it.optString("contextlevel") == "module" }
         .map { Change(it.optLong("id"), "${it.optLong("id")} ${it.opt("updates").toString().hashCode()}") }
 
-    fun discussions(data: Any): List<Discussion> = data.obj().optJSONArray("discussions").objects().map {
-        Discussion(
-            id = it.optLong("discussion"), name = it.plain("name"), author = it.plain("userfullname"),
-            message = it.plain("message"), modified = it.optLong("timemodified"), replies = it.optInt("numreplies"),
-            unread = it.optInt("numunread"), pinned = it.flag("pinned"), locked = it.flag("locked"),
-        )
+    fun discussions(data: Any): Discussions {
+        val list = data.obj().optJSONArray("discussions").objects().map {
+            Discussion(
+                id = it.optLong("discussion"), name = it.plain("name"), author = it.plain("userfullname"),
+                message = it.plain("message"), modified = it.optLong("timemodified"), replies = it.optInt("numreplies"),
+                unread = it.optInt("numunread"), pinned = it.flag("pinned"), locked = it.flag("locked"),
+            )
+        }
+        // Those that the user must not see are missing, and there is a warning about each.
+        return Discussions(list, list.size + (data.obj().optJSONArray("warnings")?.length() ?: 0) >= Discussions.PAGE)
     }
 
-    /** Oldest first, each reply after the post it answers. */
+    /**
+     * Oldest first, each reply after the post it answers. Of one that the user may not read, Moodle does not say when it was
+     * written, only when it was last changed.
+     */
     fun posts(data: Any): List<Pair<Int, Post>> {
-        val all = data.obj().optJSONArray("posts").objects().filterNot { it.flag("isdeleted") }.map {
+        fun time(p: JSONObject) = p.optLong("timecreated").takeIf { it > 0 } ?: p.optLong("timemodified")
+        val all = data.obj().optJSONArray("posts").objects().filterNot { it.flag("isdeleted") }.sortedWith(compareBy(::time, { it.optLong("id") })).map {
             Post(
                 id = it.optLong("id"), parent = it.optLong("parentid"), subject = it.plain("subject"),
                 replySubject = it.plain("replysubject"), author = Html.toText(it.optJSONObject("author")?.text("fullname")),
                 message = it.text("message").orEmpty(), time = it.optLong("timecreated"),
                 canReply = it.optJSONObject("capabilities")?.flag("reply") ?: false,
                 attachments = it.optJSONArray("attachments").objects().map(::attachment),
+                authorId = it.optJSONObject("author")?.optLong("id") ?: 0, private = it.flag("isprivatereply"),
             )
-        }.sortedBy { it.time }
+        }
         val ids = all.map { it.id }.toSet()
         val children = all.groupBy { if (it.parent in ids) it.parent else 0L }
         val out = mutableListOf<Pair<Int, Post>>()
@@ -269,8 +370,13 @@ object Parse {
                 types = config("file", "filetypeslist").orEmpty().split(Regex("[,;\\s]+")).filter { it.isNotEmpty() },
                 offline = a.flag("nosubmissions"), courseId = course.optLong("id"), courseName = course.plain("fullname"),
                 graded = a.optDouble("grade", 100.0) != 0.0, // points, or a scale's number below zero
+                onSiteOnly = a.optLong("timelimit") > 0 || configs.map { it.optString("plugin") }.any { it !in ANSWERS && config(it, "enabled") == "1" },
+                statement = if (a.flag("requiresubmissionstatement")) a.plain("submissionstatement") else "",
             )
         }
+
+    /** The kinds of answers that the app knows. Comments are only written about one. */
+    private val ANSWERS = setOf("file", "onlinetext", "comments")
 
     fun submission(data: Any, team: Boolean): Submission {
         val root = data.obj()
@@ -290,7 +396,7 @@ object Parse {
             files = files(areas(plugins.filter { it.optString("type") == "file" }).filter { it.optString("area") == "submission_files" }),
             text = plugins.firstOrNull { it.optString("type") == "onlinetext" }
                 ?.optJSONArray("editorfields").objects().firstOrNull()?.text("text").orEmpty(),
-            grade = Html.toText(feedback?.text("gradefordisplay")),
+            grade = Html.toText(feedback?.text("gradefordisplay")?.let(::withoutRubric)),
             feedback = feedbackPlugins.flatMap { it.optJSONArray("editorfields").objects() }
                 .map { Html.toText(it.text("text")) }.filter { it.isNotEmpty() }.joinToString("\n\n"),
             feedbackFiles = files(areas(feedbackPlugins)),
@@ -299,6 +405,10 @@ object Parse {
             },
         )
     }
+
+    /** Up to Moodle 3.11 the whole table of a rubric or a marking guide stands before the grade. */
+    private fun withoutRubric(grade: String) = if (rubric.containsMatchIn(grade)) grade.substringAfterLast("</div>") else grade
+    private val rubric = Regex("class=\"[^\"]*\\badvancedgrade\\b")
 
     /** What a course's overview says about one of its activities, or null when it does not know it. */
     fun inOverview(data: Any, cmid: Long): JSONObject? = data.obj().optJSONArray("activities").objects().firstOrNull { it.optLong("cmid") == cmid }

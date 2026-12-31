@@ -17,7 +17,10 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -87,7 +91,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.TimeZone
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -128,11 +137,11 @@ class ScreensTest {
         for (f in dir.listFiles()!!) assertTrue(f.setLastModified(System.currentTimeMillis() - minutesAgo * 60_000))
     }
 
-    private fun open(theme: String = "midnight", signedIn: Boolean = true, look: Look = Look.Tankonyv, offered: Boolean = true) {
+    private fun open(theme: String = "midnight", signedIn: Boolean = true, look: Look = Look.Tankonyv, offered: Boolean = true, show: (@Composable () -> Unit) -> Unit = rule::setContent) {
         val context = RuntimeEnvironment.getApplication()
         if (signedIn) account().save(prefs)
         app = AppState(context, TestVault).apply { change(Settings(offered = offered).choose(theme)); if (look != Look.Tankonyv) chooseLook(look) }
-        rule.setContent { BetterMoodleUi(app) }
+        show { BetterMoodleUi(app) }
     }
 
     /** Waits for something that is not on the screen. What the app does on the main thread only goes on when the test lets it. */
@@ -405,6 +414,34 @@ class ScreensTest {
         for (text in listOf("Lejárt", "Témazáró 1")) assertTrue(text, rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty())
     }
 
+    /** Late is only what can still be done: nothing on paper, nothing that is closed, nothing that has its grade although nothing was handed in, and no old date for those who got more time. */
+    private fun whatIsLate(look: Look) {
+        val now = Format.now()
+        fun event(id: Int, name: String, type: String, days: Int, can: Boolean = true) = """{"id":${id * 10 + days},"name":"$name esedékes","activityname":"$name","modulename":"assign","eventtype":"$type","timesort":${now + days * 86400},
+            "course":{"id":24,"fullname":"Hálózati ismeretek gyakorlat"},"url":"${moodle.site}/mod/assign/view.php?id=${100 + id}","action":{"name":"Beadás","itemcount":1,"actionable":$can}}"""
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = {
+            """{"events":[${event(26, "Papíros dolgozat", "due", -5, can = false)},${event(24, "1. házi feladat", "due", -4)},${event(2, "Packet Tracer labor", "due", -3)},${event(4, "Beszámoló beadása", "due", -2)}]}"""
+        }
+        moodle.moreTime(29 to event(2, "Packet Tracer labor", "extension", 9))
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] == "24") """{"lastattempt":{"submission":{"status":"new","plugins":[]},"canedit":true,"locked":false,"gradingstatus":"graded"}}""" else states(it) }
+        open(look = look)
+        fun top(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().singleOrNull()?.positionInRoot?.y ?: 0f
+        waitFor("Beszámoló beadása"); until { !shows("1. házi feladat") && top("Packet Tracer labor") > top("Beszámoló beadása") }
+        assertFalse(shows("Papíros dolgozat"))
+        assertEquals("only the new date", 1, rule.onAllNodes(hasText("Packet Tracer labor", substring = true)).fetchSemanticsNodes().size)
+        picture("home-late-$look")
+        assertEquals("nothing is asked about the rest", setOf("4", "24"), moodle.calls.filter { it.function == "mod_assign_get_submission_status" }.map { it.params["assignid"] }.toSet())
+        // Coming back, it is not there for a moment and then gone.
+        tap("Kurzusok"); waitFor("Hálózati")
+        rule.mainClock.autoAdvance = false
+        tap("Kezdőlap"); rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
+        assertTrue(shows("Beszámoló beadása")); assertFalse(shows("1. házi feladat"))
+        rule.mainClock.autoAdvance = true
+    }
+    @Test fun onlyWhatCanBeDoneIsLate() = whatIsLate(Look.Tankonyv)
+    @Test fun onlyWhatCanBeDoneIsLateOriginalLook() = whatIsLate(Look.Eredeti)
+
     /** One list of every course's assignments, from which each one opens. */
     @Test fun tasksOfEveryCourse() {
         open()
@@ -422,15 +459,15 @@ class ScreensTest {
         waitFor("Portfólió")
     }
 
-    /** The home screen has the list before it knows how the user stands. Until then finished work would show as late. */
+    /** The list is there before it is known how the user stands. Until then finished work would show as late. */
     @Test fun tasksWaitForTheirStates() {
         val states = moodle.answers.getValue("mod_assign_get_submission_status")
         val answer = CountDownLatch(1)
         moodle.answers["mod_assign_get_submission_status"] = { answer.await(10, TimeUnit.SECONDS); states(it) }
         open()
-        waitFor("Matematika 11.B")
-        until { moodle.calls.any { it.function == "mod_assign_get_submission_status" } }
-        tap("Feladatok"); rule.waitForIdle()
+        waitFor("Matematika 11.B"); tap("Feladatok")
+        until { moodle.calls.count { it.function == "mod_assign_get_submission_status" } > 1 }
+        tap("Kezdőlap"); waitFor("Matematika 11.B"); tap("Feladatok"); rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText("Feladat vagy kurzus keresése").fetchSemanticsNodes().isEmpty())
         answer.countDown()
         waitFor("Feladat vagy kurzus keresése"); scrollTo("Kész és korábbi")
@@ -514,6 +551,7 @@ class ScreensTest {
             """{"courseid":${it["courseid"]},"hasintegration":true,"headers":[],"activities":[${row(102, 8, 5, waiting)},${row(104, 22, 3, 0)},{"cmid":121,"haserror":false,"items":[${item("duedate", "{}")}]},${row(122, 22, 9, 3)}]}"""
         }
         fun asked(function: String) = moodle.calls.count { function in it.function }
+        moodle.grades = setOf(24)
         open()
         waitFor("Javításra vár"); waitFor("2 javításra vár"); waitFor("3 javításra vár")
         tap("Feladatok"); waitFor("Feladat vagy kurzus keresése"); waitFor("5 / 8 beadva")
@@ -533,6 +571,7 @@ class ScreensTest {
         val list = moodle.answers.getValue("mod_assign_get_assignments")
         moodle.answers["mod_assign_get_submission_status"] = { if (it["assignid"] in listOf("2", "4")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":7}}""" else states(it) }
         moodle.answers["mod_assign_get_assignments"] = { list(it).replace(""""cmid":104,""", """"cmid":104,"grade":0,""").replace(""""cmid":102,""", """"cmid":102,"grade":-3,""") }
+        moodle.grades = setOf(24)
         open()
         waitFor("Javításra vár"); waitFor("7 javításra vár")
         assertEquals(1, rule.onAllNodes(hasText("7 javításra vár", substring = true)).fetchSemanticsNodes().size)
@@ -540,27 +579,29 @@ class ScreensTest {
 
     /** The first screen finds out that there is something to grade, also when it has a list from before, or one that was interrupted. */
     @Test fun homeNoticesNewWorks() {
-        fun asked() = moodle.calls.count { it.function == "mod_assign_get_submission_status" }
         val states = moodle.answers.getValue("mod_assign_get_submission_status")
         // Moodle answers about four and then says nothing sensible any more.
         var left = 4
         moodle.answers["mod_assign_get_submission_status"] = { synchronized(this) { if (left-- > 0) states(it) else "<html>" } }
         told(minutesAgo = 5)
-        val before = asked()
+        moodle.calls.clear()
         moodle.answers["mod_assign_get_submission_status"] = {
             if (it["assignid"] in listOf("26", "27", "25", "24")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":6}}""" else states(it)
         }
+        moodle.grades = setOf(48, 49)
         open()
         waitFor("Javításra vár"); waitFor("6 javításra vár")
-        assertTrue("only about those it does not know, ${asked() - before}", asked() - before <= 8)
+        val asked = moodle.calls.filter { it.function == "mod_assign_get_submission_status" }.map { it.params["assignid"] }.toSet()
+        assertEquals("nothing outside the courses where the user grades", emptySet<String?>(), asked - setOf("1", "23", "24", "25", "26", "9", "27"))
     }
 
     /** Moodle has everything for the first screen but the states of the assignments, about which it only says [code]. */
     private fun homeWhenMoodleSays(code: String) {
         moodle.answers["mod_assign_get_submission_status"] = { """{"exception":"moodle_exception","errorcode":"$code","message":"No."}""" }
+        moodle.grades = setOf(24)
         open()
         waitFor("Matematika 11.B")
-        until(20) { app.repo.everyTaskAsked }
+        until(20) { Queries.gradable() in app.repo.askedThrough }
         rule.waitForIdle(); Thread.sleep(300); rule.waitForIdle()
     }
 
@@ -602,6 +643,7 @@ class ScreensTest {
         moodle.answers["mod_assign_get_submission_status"] = {
             if (it["assignid"] in listOf("1", "2", "23", "24", "25")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":${it["assignid"]}}}""" else states(it)
         }
+        moodle.grades = setOf(24, 48)
         open()
         waitFor("és még 2 feladat"); waitFor("2 javításra vár"); waitFor("25 javításra vár")
         val top = { text: String -> rule.onAllNodesWithText(text).fetchSemanticsNodes().first().boundsInRoot.top }
@@ -610,13 +652,39 @@ class ScreensTest {
 
     /** Under a day of the calendar stands only the time: what is over may well have been done. */
     @Test fun calendarSaysOnlyTheTime() {
-        val past = System.currentTimeMillis() / 1000 - 3600
+        val past = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
         moodle.answers["core_calendar_get_calendar_monthly_view"] = {
             """{"weeks":[{"days":[{"mday":${LocalDate.now().dayOfMonth},"events":[{"id":1,"name":"Dolgozat határideje","activityname":"Dolgozat","modulename":"assign","eventtype":"due","timestart":$past,"timesort":$past,"course":{"id":48,"fullname":"Matematika 11.B"}}]}]}]}"""
         }
         open()
         tap("Naptár"); waitFor("Dolgozat"); waitFor(Format.time(past))
         assertTrue(rule.onAllNodes(hasText("lejárt", substring = true)).fetchSemanticsNodes().isEmpty())
+        assertEquals(1, moodle.calls.count { it.function == "core_calendar_get_calendar_monthly_view" })
+    }
+
+    /** Somebody is on a journey, or their profile has the wrong time zone: midnight at home is 23:00 of the day before here. */
+    @Test fun calendarOfAnotherTimeZone() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/London"))
+        try {
+            val month = YearMonth.now()
+            moodle.answers["core_calendar_get_calendar_monthly_view"] = {
+                val asked = YearMonth.of(it.getValue("year").toInt(), it.getValue("month").toInt())
+                (1..asked.lengthOfMonth()).joinToString(",", "{\"weeks\":[{\"days\":[", "]}]}") { d ->
+                    val midnight = asked.atDay(d).atStartOfDay(ZoneId.of("Europe/Budapest")).toEpochSecond()
+                    val event = """{"id":$d,"name":"Napló","activityname":"Napló","modulename":"assign","eventtype":"due","timestart":$midnight,"timesort":$midnight,"course":{"id":48,"fullname":"Matematika 11.B"}}"""
+                    """{"mday":$d,"timestamp":$midnight,"events":[${if (d == 1 && asked == month.plusMonths(1)) event else ""}]}"""
+                }
+            }
+            open()
+            tap("Naptár"); waitFor(Format.plainDay(LocalDate.now()))
+            val last = month.atEndOfMonth()
+            waitFor(hasContentDescription(Format.longDay(last, LocalDate.now()) + ", 1 esemény"))
+            described(Format.longDay(last, LocalDate.now()) + ", 1 esemény").performClick()
+            waitFor("Napló"); waitFor("23:00")
+        } finally {
+            TimeZone.setDefault(zone)
+        }
     }
 
     /** Works come in and get their grades somewhere else, so an old number is asked for again. */
@@ -636,6 +704,7 @@ class ScreensTest {
         moodle.answers["mod_assign_get_submission_status"] = {
             if (it["assignid"] in listOf("2", "4", "9", "21", "22")) """{"gradingsummary":{"participantcount":22,"submissionssubmittedcount":20,"submissionsneedgradingcount":${it["assignid"]}}}""" else states(it)
         }
+        moodle.grades = setOf(24, 49)
         open()
         waitFor("Javításra vár"); waitFor("és még 2 feladat"); picture("home-grading")
         assertEquals(3, rule.onAllNodes(hasText("javításra vár", substring = true)).fetchSemanticsNodes().size)
@@ -673,24 +742,25 @@ class ScreensTest {
         assertTrue(rule.onNodeWithText("Testnevelés 11.B").getUnclippedBoundsInRoot().left.value > 0)
     }
 
-    /** Whoever grades nothing is not asked about on the first screen again: that would be a read for each assignment at every look. */
-    @Test fun homeAsksAboutTasksOnce() {
-        fun asked() = moodle.calls.count { it.function == "mod_assign_get_submission_status" }
+    /** For whoever grades nothing the first screen does not ask about each assignment, and that they do not grade is one question every few hours. */
+    @Test fun homeDoesNotAskAboutEachAssignment() {
+        /** The one that is late can have its grade all the same. */
+        fun asked() = moodle.calls.filter { it.function == "mod_assign_get_submission_status" }.map { it.params["assignid"] }.toSet() to moodle.calls.count { "capabilities[0]" in it.params }
         open()
         waitFor("Matematika 11.B")
         // With all the answers stored, and not only all the questions asked: the next start reads them.
-        until(20) { app.repo.everyTaskAsked }
-        assertEquals(11, asked())
+        until(20) { Queries.gradable() in app.repo.askedThrough && app.repo.inMemory(Queries.submission(9)) != null }
+        assertEquals(setOf("9") to 1, asked())
         // The deadlines came first.
         assertTrue(moodle.calls.indexOfFirst { "action_events" in it.function } < moodle.calls.indexOfFirst { it.function == "mod_assign_get_assignments" })
-        for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(System.currentTimeMillis() - 7 * 3_600_000)
+        for (f in File(app.context.filesDir, "answers").listFiles().orEmpty()) f.setLastModified(System.currentTimeMillis() - 5 * 3_600_000)
         val later = AppState(app.context, TestVault)
         app = later
         val events = moodle.calls.count { "action_events" in it.function }
         rule.activity.runOnUiThread { rule.activity.setContentView(ComposeView(rule.activity).apply { setContent { BetterMoodleUi(later) } }) }
         until { moodle.calls.count { "action_events" in it.function } > events }
         rule.waitForIdle(); Thread.sleep(600); rule.waitForIdle()
-        assertEquals(11, asked())
+        assertEquals(setOf("9") to 1, asked())
         assertTrue(rule.onAllNodesWithText("Javításra vár").fetchSemanticsNodes().isEmpty())
     }
 
@@ -986,6 +1056,21 @@ class ScreensTest {
         assertTrue(rule.onAllNodesWithText("Nehezebb feladat").fetchSemanticsNodes().isEmpty())
     }
 
+    /** What the teacher left out of the course's page is not in the list and not found there, but a link to it still works. */
+    @Test fun whatIsNotOnTheCoursesPage() {
+        moodle.answers["core_course_get_contents"] = {
+            fun module(id: Int, name: String, more: String = "") = """{"id":$id,"name":"$name","modname":"page","instance":$id,"description":"<p>Erről szól: $name.</p>","uservisible":true,"visible":1$more}"""
+            fun hidden(id: Int, name: String) = module(id, name, ""","visibleoncoursepage":0""")
+            """[{"id":1,"name":"Csak linkkel","summary":"","modules":[${hidden(51, "Javítókulcs")}]},{"id":2,"name":"1. hét","summary":"","modules":[${hidden(52, "Pótlás")},${(1..13).joinToString(",") { module(60 + it, "Olvasmány $it") }}]}]"""
+        }
+        open()
+        tap("Kurzusok"); waitFor("Hálózati"); tap("Hálózati ismeretek gyakorlat"); waitFor("Olvasmány 1")
+        for (text in listOf("Csak linkkel", "Javítókulcs", "Pótlás")) assertFalse(text, shows(text))
+        rule.onNode(hasSetTextAction()).performTextInput("Pótlás"); waitFor("Nincs találat.")
+        rule.runOnIdle { app.going = Notices.Target("module/24/52", 0) }
+        waitFor("Erről szól: Pótlás.")
+    }
+
     /** A section that is locked says what opens it, also inside another one. */
     @Test fun lockedSections() {
         moodle.answers["core_course_get_contents"] = {
@@ -1073,10 +1158,7 @@ class ScreensTest {
         moodle.upload = """[{"itemid":77}]"""
         moodle.answers["mod_assign_save_submission"] = { "[]" }
         // Two files are in; one is taken out, so there is something to save without a file picker.
-        val one = moodle.answers.getValue("mod_assign_get_submission_status")(emptyMap())
-        moodle.answers["mod_assign_get_submission_status"] = {
-            one.replace("\"files\":[", "\"files\":[{\"filename\":\"regi.pkt\",\"fileurl\":\"${moodle.site}/webservice/pluginfile.php/6/regi.pkt\",\"filesize\":10,\"timemodified\":1},")
-        }
+        putIn("regi.pkt")
         fun saves() = moodle.calls.filter { it.function == "mod_assign_save_submission" }
         open()
         waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
@@ -1103,15 +1185,132 @@ class ScreensTest {
         assertTrue(moodle.calls.none { it.function == "mod_assign_submit_for_grading" })
     }
 
+    /** Gives the assignment that the tests hand in another setting. */
+    private fun setAssignment(more: String) {
+        val all = moodle.answers.getValue("mod_assign_get_assignments")(emptyMap())
+        moodle.answers["mod_assign_get_assignments"] = { all.replace("\"submissiondrafts\":0", more) }
+    }
+
+    private fun giveMoreTime(until: Long) {
+        val states = moodle.answers.getValue("mod_assign_get_submission_status")
+        moodle.answers["mod_assign_get_submission_status"] = { states(it).replace("\"canedit\":true", "\"canedit\":true,\"extensionduedate\":$until") }
+    }
+
+    /** Whoever got more time can hand in after the day that is the last one for the others. */
+    @Test fun moreTimeMovesTheLastDayToo() {
+        val (last, longer) = listOf(3L, 6L).map { LocalDate.now().plusDays(it).atTime(18, 0).atZone(ZoneId.systemDefault()).toEpochSecond() }
+        setAssignment("\"cutoffdate\":$last")
+        giveMoreTime(longer)
+        open()
+        waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
+        waitFor("(hosszabbítva)")
+        assertTrue(shows("Eddig fogadják el: ${Format.dateTime(longer)}"))
+    }
+
+    /** The later day counts, as on the website: the teacher can put it off for everybody after one of them got more time. */
+    @Test fun moreTimeThatIsShorterThanTheDeadline() {
+        giveMoreTime(Format.now() - 3600)
+        open()
+        waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
+        waitFor("labor_v1.pkt")
+        assertTrue(shows("Határidő: ")); assertTrue(shows("Még 1 nap")); assertFalse(shows("(hosszabbítva)"))
+    }
+
+    /** The new day of whoever got more time is an answer of its own, and Moodle does not take it back when the work is handed in. */
+    @Test fun whatIsHandedInLeavesTheHomePage() {
+        fun event(type: String, days: Int, more: String = ""","action":{"name":"Beadás","itemcount":1,"actionable":true}""") = """{"id":${20 + days},"name":"x","activityname":"Packet Tracer labor, VLAN-ok és trunk portok beállítása",
+            "modulename":"assign","eventtype":"$type","timesort":${Format.now() + days * 86400},"course":{"id":24,"fullname":"Hálózati ismeretek gyakorlat"},"url":"${moodle.site}/mod/assign/view.php?id=102"$more}"""
+        fun list(vararg events: String) { moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${events.joinToString(",")}]}""" } }
+        list(event("due", -3))
+        moodle.moreTime(29 to event("extension", 9))
+        moodle.answers["mod_assign_save_submission"] = { list(); moodle.moreTime(29 to event("extension", 9, more = "")); "[]" }
+        putIn("regi.pkt")
+        open()
+        waitFor("Később")
+        removeAndHandIn()
+        waitFor("Beadod a megoldást?")
+        rule.onAllNodes(hasText("Beadás") and hasClickAction()).onLast().performClick()
+        waitFor("Beadva.")
+        back()
+        waitFor("Szia"); until { !shows("Packet Tracer labor") }
+    }
+
+    /** With a time limit the clock starts on the website, and the app knows nothing of it. */
+    @Test fun whatTheAppCannotHandInIsLeftToTheWebsite() {
+        setAssignment("\"timelimit\":3600")
+        open()
+        waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
+        waitFor("labor_v1.pkt")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Ezt a feladatot csak a weboldalon tudod beadni."))
+        picture("assign-website")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Megnyitás a weboldalon"))
+        assertFalse(shows("Fénykép"))
+        described("Eltávolítás: labor_v1.pkt").assertDoesNotExist()
+    }
+
+    private fun askStatement(text: String, drafts: Int = 0) {
+        putIn("regi.pkt")
+        setAssignment("\"submissiondrafts\":$drafts,\"requiresubmissionstatement\":1,\"submissionstatement\":\"$text\"")
+    }
+
+    /** Whoever hands in agrees to it. */
+    @Test fun theStatementIsReadBeforeHandingIn() {
+        askStatement("<p>Kijelentem, hogy ez a saját munkám, és megjelöltem minden forrást, amit felhasználtam.</p>")
+        open()
+        removeAndHandIn()
+        waitFor("Beadod a megoldást?"); waitFor("A beadással ezt a nyilatkozatot is elfogadod:"); waitFor("Kijelentem, hogy ez a saját munkám")
+        dialog("assign-statement")
+    }
+
+    /** However long it is, it can be read to its end, and what the button does stands above it. */
+    @Test fun aLongStatementHidesNothing() {
+        val end = "Tudom, hogy a másolt munka nem fogadható el."
+        askStatement("<p>Elolvastam az iskola szabályait a beadott munkákról.</p>".repeat(40) + "<p>$end</p>")
+        open()
+        removeAndHandIn()
+        waitFor("Beadod a megoldást?"); dialog("assign-statement-long")
+        rule.onNodeWithText("A mentés egyben be is adja a munkát értékelésre.").assertIsDisplayed()
+        val shown = rule.onNode(hasText(end, substring = true))
+        val top = shown.getUnclippedBoundsInRoot().top
+        rule.onNode(hasScrollAction() and hasAnyDescendant(hasText(end, substring = true))).performTouchInput { repeat(6) { swipeUp() } }
+        assertTrue(shown.getUnclippedBoundsInRoot().top < top)
+        rule.onAllNodes(hasText("Beadás") and hasClickAction()).onLast().assertIsDisplayed()
+        dialog("assign-statement-end")
+    }
+
+    /** A draft is not handed in yet: the website asks for it when it is. */
+    @Test fun noStatementForADraft() {
+        askStatement("<p>Ez a saját munkám.</p>", drafts = 1)
+        open()
+        removeAndHandIn("Mentés piszkozatként")
+        waitFor("Mented a piszkozatot?")
+        assertFalse(shows("Ez a saját munkám."))
+    }
+
+    /** The answer has these files in it too, before labor_v1.pkt. */
+    private fun putIn(vararg names: String) {
+        val files = names.joinToString("") { "{\"filename\":\"$it\",\"fileurl\":\"${moodle.site}/webservice/pluginfile.php/6/$it\",\"filesize\":10,\"timemodified\":1}," }
+        val state = one.replace("\"files\":[", "\"files\":[$files")
+        moodle.answers["mod_assign_get_submission_status"] = { state }
+    }
+    private val one by lazy { moodle.answers.getValue("mod_assign_get_submission_status")(emptyMap()) }
+
+    /** Goes to the question before the end. One of two files is taken out, so there is something to save without a file picker. */
+    private fun removeAndHandIn(button: String = "Beadás") {
+        moodle.upload = """[{"itemid":77}]"""
+        waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
+        waitFor("labor_v1.pkt")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("regi.pkt"))
+        described("Eltávolítás: regi.pkt").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(button))
+        rule.onNode(hasText(button) and hasClickAction()).performClick()
+    }
+
     /** Work added on the website in the meantime must not be replaced by the older list of files. */
     @Test fun handingInStopsWhenTheSubmissionChanged() {
         moodle.upload = """[{"itemid":77}]"""
         moodle.answers["mod_assign_save_submission"] = { "[]" }
-        val one = moodle.answers.getValue("mod_assign_get_submission_status")(emptyMap())
-        fun with(vararg names: String) = one.replace("\"files\":[", "\"files\":[" + names.joinToString("") {
-            "{\"filename\":\"$it\",\"fileurl\":\"${moodle.site}/webservice/pluginfile.php/6/$it\",\"filesize\":10,\"timemodified\":1},"
-        })
-        moodle.answers["mod_assign_get_submission_status"] = { with("regi.pkt") }
+        putIn("regi.pkt")
         fun saves() = moodle.calls.filter { it.function == "mod_assign_save_submission" }
         open()
         waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
@@ -1121,7 +1320,7 @@ class ScreensTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Beadás"))
         rule.onNode(hasText("Beadás") and hasClickAction()).performClick()
         waitFor("Beadod a megoldást?")
-        moodle.answers["mod_assign_get_submission_status"] = { with("regi.pkt", "final.pkt") }
+        putIn("regi.pkt", "final.pkt")
         rule.onAllNodes(hasText("Beadás") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
         waitFor("A beadásod közben megváltozott")
         assertTrue(saves().isEmpty())
@@ -1153,6 +1352,194 @@ class ScreensTest {
 
     private fun page(view: View = rule.activity.window.decorView): WebView? =
         view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { page(group.getChildAt(it)) } }
+
+    /** Moodle gives fifty topics at a time. */
+    @Test fun olderTopicsOfAForum() {
+        fun topics(ids: Iterable<Int>) = ids.joinToString(",", "{\"discussions\":[", "],\"warnings\":[]}") { """{"id":${900 + it},"discussion":$it,"name":"Bejegyzés $it","userfullname":"Tanár Éva","message":"","timemodified":${Format.now() - it * 86400},"numreplies":0,"numunread":0}""" }
+        var online = false
+        // The last one of the first page got a new topic before it meanwhile, so it comes again.
+        moodle.answers["mod_forum_get_forum_discussions"] = { if (it["page"] == "0") topics(1..50) else if (online) topics(50..52) else throw IOException("lost") }
+        moodle.answers["mod_forum_get_discussion_posts"] = { """{"posts":[{"id":1,"parentid":null,"subject":"Bejegyzés 52","message":"<p>A legrégebbi.</p>","author":{"id":7,"fullname":"Tanár Éva"},"timecreated":900,"timemodified":900}]}""" }
+        open()
+        waitFor("Matematika 11.B")
+        rule.runOnIdle { app.going = Notices.Target("module/24/31", 0) }
+        waitFor("Bejegyzés 1")
+        fun toEnd(text: String) = rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        toEnd("Régebbiek"); picture("forum-older"); tap("Régebbiek"); waitFor("Nincs kapcsolat.")
+        online = true
+        toEnd("Régebbiek"); tap("Régebbiek")
+        until { rule.onAllNodesWithText("Régebbiek").fetchSemanticsNodes().isEmpty() }
+        toEnd("Bejegyzés 52")
+        assertEquals(1, rule.onAllNodesWithText("Bejegyzés 50").fetchSemanticsNodes().size)
+        assertEquals(listOf("0", "1", "1"), moodle.calls.filter { it.function == "mod_forum_get_forum_discussions" }.map { it.params["page"] })
+        // They are still there when the user comes back from one of them.
+        tap("Bejegyzés 52"); waitFor("A legrégebbi."); back()
+        waitFor("Bejegyzés 52")
+    }
+
+    /** A teacher can answer one student alone. */
+    @Test fun whoSeesAPost() {
+        moodle.answers["mod_forum_get_discussion_posts"] = {
+            """{"posts":[{"id":1,"parentid":null,"subject":"Kérdések","message":"<p>Kinek mi nem világos?</p>","author":{"id":7,"fullname":"Tanár Éva"},"timecreated":null,"timemodified":900},
+            {"id":2,"parentid":1,"subject":"Re: Kérdések","message":"<p>Neked elég a második feladat.</p>","author":{"id":7,"fullname":"Tanár Éva"},"timecreated":${Format.now() - 7200},"timemodified":900,"isprivatereply":true}]}"""
+        }
+        open()
+        waitFor("Matematika 11.B")
+        rule.runOnIdle { app.going = Notices.Target("discussion/90", 0) }
+        waitFor("Neked elég a második feladat."); picture("forum-private")
+        assertEquals(1, rule.onAllNodesWithText("Privát válasz: a többiek nem látják.").fetchSemanticsNodes().size)
+        assertTrue(shows("2 órája"))
+        assertFalse("nobody knows when", shows("1970"))
+    }
+
+    /** What was sent to the teacher's topic, each as the text of a new post. */
+    private val sent = CopyOnWriteArrayList<String>()
+    /** What Moodle makes of the text of a post. */
+    private var stored: (String) -> String = { it }
+    private fun sends() = moodle.calls.count { it.function == "mod_forum_add_discussion_post" }
+
+    private fun openTopic(show: (@Composable () -> Unit) -> Unit = rule::setContent) {
+        val now = System.currentTimeMillis() / 1000
+        moodle.answers["mod_forum_get_discussion_posts"] = {
+            val own = sent.mapIndexed { i, message -> """,{"id":${101 + i},"parentid":91,"subject":"Re: Elmarad a pénteki óra","message":${JSONObject.quote(stored(message))},"author":{"id":5,"fullname":"Minta Anna"},"timecreated":${now + i},"timemodified":${now + i}}""" }
+            """{"posts":[{"id":91,"parentid":null,"subject":"Elmarad a pénteki óra","replysubject":"Re: Elmarad a pénteki óra","message":"<p>Hétfőn pótoljuk. Ki tud jönni?</p>","author":{"id":7,"fullname":"Tanár Éva"},
+            "timecreated":${now - 7200},"timemodified":${now - 7200},"capabilities":{"reply":true}}${own.joinToString("")}]}"""
+        }
+        moodle.answers["mod_forum_add_discussion_post"] = { sent += it.getValue("message"); """{"postid":101,"warnings":[]}""" }
+        open(show = show)
+        waitFor("Matematika 11.B")
+        rule.runOnIdle { app.going = Notices.Target("discussion/90", 0) }
+        waitFor("Ki tud jönni?")
+    }
+    private fun answer(text: String) {
+        tap("Válasz"); waitFor("A válaszodat a fórum minden tagja láthatja.")
+        rule.onNode(hasSetTextAction()).performTextInput(text)
+        tap("Válasz küldése")
+    }
+
+    @Test fun answeringInAForum() {
+        openTopic()
+        answer("Én ott leszek.")
+        waitFor(hasText("Én ott leszek.") and !hasSetTextAction())
+        assertEquals("<p>Én ott leszek.</p>", sent.single())
+        assertFalse(shows("Válasz küldése"))
+        // The same words once more are meant so.
+        answer("Én ott leszek.")
+        until { sent.size == 2 }
+    }
+
+    /** It got there, but the word about it was lost on the way back: that is no reason to send it once more. */
+    @Test fun anAnswerThatGotThereIsNotSentAgain() {
+        openTopic()
+        moodle.answers["mod_forum_add_discussion_post"] = { sent += it.getValue("message"); throw IOException("lost") }
+        answer("Én ott leszek.")
+        waitFor(hasText("Én ott leszek.") and !hasSetTextAction())
+        assertEquals(1, sends())
+        assertFalse(shows("Válasz küldése"))
+        tap("Válasz"); waitFor("A válaszodat a fórum minden tagja láthatja.")
+        rule.onNode(hasSetTextAction() and hasText("Én ott leszek.")).assertDoesNotExist()
+    }
+
+    /** The connection does not come back, so nobody can tell. The next try looks for it first, also when Android has closed the app in between. */
+    @Test fun anUncertainAnswerIsLookedForBeforeItIsSentAgain() {
+        val screen = StateRestorationTester(rule)
+        openTopic(screen::setContent)
+        val posts = moodle.answers.getValue("mod_forum_get_discussion_posts")
+        moodle.answers["mod_forum_add_discussion_post"] = {
+            sent += it.getValue("message")
+            moodle.answers["mod_forum_get_discussion_posts"] = { throw IOException("still lost") }
+            throw IOException("lost")
+        }
+        answer("Én ott leszek.")
+        waitFor("nem biztos, hogy a válaszod megérkezett")
+        // It stays, beside what the user wrote: a message at the bottom of the screen would be under the keyboard, and gone soon.
+        rule.mainClock.advanceTimeBy(12_000); rule.waitForIdle()
+        assertTrue(shows("nem biztos, hogy a válaszod megérkezett")); dialog("forum-unsure")
+        moodle.answers["mod_forum_get_discussion_posts"] = posts
+        screen.emulateSavedInstanceStateRestore()
+        waitFor("Ki tud jönni?"); tap("Válasz"); waitFor(hasText("Én ott leszek.") and hasSetTextAction())
+        tap("Válasz küldése")
+        waitFor(hasText("Én ott leszek.") and !hasSetTextAction())
+        assertEquals(1, sends())
+        assertFalse(shows("Válasz küldése"))
+    }
+
+    /** It had arrived, and the user has changed a word since. Whether both are to stand there is their decision. */
+    @Test fun aChangedAnswerIsNotAddedToTheOneThatGotThere() {
+        openTopic()
+        val posts = moodle.answers.getValue("mod_forum_get_discussion_posts")
+        val send = moodle.answers.getValue("mod_forum_add_discussion_post")
+        moodle.answers["mod_forum_add_discussion_post"] = {
+            moodle.answers["mod_forum_get_discussion_posts"] = { throw IOException("still lost") }
+            send(it)
+            throw IOException("lost")
+        }
+        answer("Én ott leszek.")
+        waitFor("nem biztos, hogy a válaszod megérkezett")
+        moodle.answers["mod_forum_get_discussion_posts"] = posts
+        moodle.answers["mod_forum_add_discussion_post"] = send
+        rule.onNode(hasSetTextAction()).performTextReplacement("Én is ott leszek.")
+        tap("Válasz küldése")
+        waitFor("már az előző küldéskor megérkezett"); dialog("forum-arrived")
+        assertEquals(1, sends())
+        waitFor(hasText("Én ott leszek.") and !hasSetTextAction())
+        rule.onNode(hasSetTextAction() and hasText("Én is ott leszek.")).assertExists()
+        tap("Válasz küldése")
+        waitFor(hasText("Én is ott leszek.") and !hasSetTextAction())
+        assertEquals(2, sends())
+        assertFalse(shows("Válasz küldése"))
+    }
+
+    /** Moodle can put something of its own into the text, such as what a plugin against copying found. */
+    @Test fun anAnswerIsKnownWhateverMoodleMakesOfIt() {
+        stored = { "$it<p>Hasonlóság: 3%</p>" }
+        openTopic()
+        moodle.answers["mod_forum_add_discussion_post"] = { sent += it.getValue("message"); throw IOException("lost") }
+        answer("Én ott leszek.")
+        waitFor("Hasonlóság: 3%")
+        assertEquals(1, sends())
+        rule.waitForIdle(); assertFalse(shows("Válasz küldése"))
+    }
+
+    /** The same words can stand there already, from an earlier answer. */
+    @Test fun anEarlierAnswerIsNotTakenForTheLostOne() {
+        openTopic()
+        answer("Igen.")
+        waitFor(hasText("Igen.") and !hasSetTextAction())
+        moodle.answers["mod_forum_add_discussion_post"] = { throw IOException("lost") }
+        answer("Igen.")
+        waitFor("Nem sikerült elérni a Moodle-oldalt")
+        assertTrue("it can be sent again", shows("Válasz küldése"))
+    }
+
+    /** Nothing got there, so it can be sent again at once. */
+    @Test fun anAnswerThatWasLostCanBeSentAgain() {
+        openTopic()
+        val send = moodle.answers.getValue("mod_forum_add_discussion_post")
+        moodle.answers["mod_forum_add_discussion_post"] = { throw IOException("lost") }
+        answer("Én ott leszek.")
+        waitFor("Nem sikerült elérni a Moodle-oldalt"); assertFalse(shows("nem biztos"))
+        assertEquals(1, sends())
+        moodle.answers["mod_forum_add_discussion_post"] = send
+        tap("Válasz küldése")
+        waitFor(hasText("Én ott leszek.") and !hasSetTextAction())
+        assertEquals(1, sent.size)
+    }
+
+    /** Without a connection from the beginning nothing is sent, and that is certain. Moodle's own "no" is too. */
+    @Test fun anAnswerThatIsNotSentAtAll() {
+        openTopic()
+        val posts = moodle.answers.getValue("mod_forum_get_discussion_posts")
+        moodle.answers["mod_forum_get_discussion_posts"] = { throw IOException("no connection") }
+        answer("Én ott leszek.")
+        waitFor("Nem sikerült elérni a Moodle-oldalt"); assertFalse(shows("nem biztos"))
+        assertEquals(0, sends())
+        moodle.answers["mod_forum_get_discussion_posts"] = posts
+        moodle.answers["mod_forum_add_discussion_post"] = { """{"exception":"moodle_exception","errorcode":"cannotreply","message":"Ide nem írhatsz."}""" }
+        tap("Válasz küldése")
+        waitFor("Ide nem írhatsz."); assertFalse(shows("Nem sikerült elérni a Moodle-oldalt"))
+        assertEquals(1, sends())
+    }
 
     /** What Moodle answers as long as the user has something to do on its website. */
     private fun refuse(code: String) {

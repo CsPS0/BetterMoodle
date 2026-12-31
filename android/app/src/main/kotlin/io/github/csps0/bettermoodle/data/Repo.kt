@@ -37,8 +37,8 @@ class Repo(private val api: MoodleApi, private val dir: File) {
     /** What Moodle did not want to tell, and when. Kept only while the app runs: the user can get other rights. */
     private val refusals = ConcurrentHashMap<Query, Long>()
 
-    /** Moodle was asked about every assignment since the app started: waiting for those without a state would bring nothing. */
-    @Volatile var everyTaskAsked = false
+    /** The lists of assignments that Moodle was asked about one by one since the app started: waiting for those without a state would bring nothing. */
+    val askedThrough: MutableSet<Query> = ConcurrentHashMap.newKeySet()
 
     fun inMemory(query: Query): Entry? = memory[query]
 
@@ -91,4 +91,11 @@ class Repo(private val api: MoodleApi, private val dir: File) {
         val hash = MessageDigest.getInstance("SHA-256").digest(query.key.toByteArray())
         return File(dir, hash.take(16).joinToString("") { "%02x".format(it) } + ".json")
     }
+}
+
+/** Null when Moodle does not want to tell. */
+inline fun <T> unlessRefused(ask: () -> T): T? = try {
+    ask()
+} catch (e: MoodleException) {
+    if (e.refused) null else throw e
 }

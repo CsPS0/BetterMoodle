@@ -24,10 +24,10 @@ data class Notice(
     val courseId: Long = 0, val course: String = "", val time: Long = 0, val until: Long = 0,
 )
 
-/** A deadline as it was last seen. [told]: how many hours before it the last reminder came. */
+/** A deadline as it was last seen. [told]: how many hours before it the last reminder came. [longer]: it is the new day of whoever got more time. */
 data class Due(
     val name: String, val courseId: Long, val course: String, val time: Long, val to: String, val cmid: Long,
-    val open: Boolean = true, val told: Int = NEVER,
+    val open: Boolean = true, val told: Int = NEVER, val longer: Boolean = false,
 ) {
     companion object { const val NEVER = Int.MAX_VALUE }
 }
@@ -99,22 +99,26 @@ class News(val whose: String) {
     }
     fun sawGrades(totals: Map<Long, String>) { grades = totals }
 
-    /** [cut]: there is more than Moodle has sent. */
-    fun dates(sent: List<Event>, cut: Boolean, now: Long): List<Notice> {
+    /**
+     * [cut]: there is more than Moodle has [sent]. [longer]: the new days of whoever got more time, all of them. They are not in that list. Null
+     * when Moodle could not tell them now: then those that are known stay.
+     */
+    fun dates(sent: List<Event>, cut: Boolean, now: Long, longer: List<Event>? = emptyList()): List<Notice> {
         val before = dues
         val reach = if (cut) sent.maxOf { it.time } else Long.MAX_VALUE
-        val events = sent.filterNot { it.opens }
+        val own = longer ?: before.orEmpty().filterValues { it.longer && it.open }.map { (id, due) -> due.event(id) }
+        val events = Event.valid(sent + own).filterNot { it.opens }
         val notices = mutableListOf<Notice>()
         val next = before.orEmpty().filter { (_, due) -> due.time > now - KEPT }
-            .mapValues { (id, due) -> if (due.time > reach) due else due.copy(open = events.any { it.id == id }) }.toMutableMap()
+            .mapValues { (id, due) -> if (due.time > reach && !due.longer) due else due.copy(open = events.any { it.id == id }) }.toMutableMap()
         for (e in events) {
             val old = before?.get(e.id)
             val moved = old != null && abs(old.time - e.time) >= 60
             val to = if (e.cmid != null) "module/${e.courseId}/${e.cmid}" else e.url.orEmpty()
-            val due = Due(e.name, e.courseId, e.courseName, e.time, to, e.cmid ?: 0, told = if (old == null || moved) Due.NEVER else old.told)
+            val due = Due(e.name, e.courseId, e.courseName, e.time, to, e.cmid ?: 0, told = if (old == null || moved) Due.NEVER else old.told, longer = e.type == Event.EXTENSION)
             next[e.id] = due
             if (before == null || due.time <= now) continue
-            if (old == null && due.time < end) notices += due.notice(Topic.Dates, e.id, tr("Új határidő: {1}", due.name))
+            if (old == null && (due.time < end || due.longer)) notices += due.notice(Topic.Dates, e.id, tr("Új határidő: {1}", due.name))
             if (moved) notices += due.notice(Topic.Dates, e.id, tr("Módosult a határidő: {1}", due.name))
         }
         next.forEach { (id, due) -> if (!due.open) over += Topic.Soon to "$id" }
@@ -138,6 +142,7 @@ class News(val whose: String) {
     fun nextReminder(hours: List<Int>, now: Long): Long? =
         dues.orEmpty().values.flatMap { due -> hours.filter { due.waits(it, now) }.map { due.time - it * 3600L } }.minOrNull()
 
+    private fun Due.event(id: Long) = Event(id, name, "assign", courseId, course, time, false, null, cmid, type = Event.EXTENSION)
     private fun Due.waits(hours: Int, now: Long) = open && time > now && hours < told
     private fun Due.notice(topic: Topic, id: Long, title: String) =
         Notice(topic, "$id", title, tr("Határidő: {1}", "${Format.plainDay(Format.date(time))}, ${Format.time(time)}"), to, courseId, course)
@@ -156,7 +161,7 @@ class News(val whose: String) {
         grades?.let { put("grades", JSONObject().apply { for ((id, grade) in it) put("$id", grade) }) }
         dues?.let { all ->
             put("dues", JSONArray(all.map { (id, d) ->
-                JSONObject().put("id", id).put("name", d.name).put("courseId", d.courseId).put("course", d.course).put("time", d.time).put("to", d.to).put("cmid", d.cmid).put("open", d.open).put("told", d.told)
+                JSONObject().put("id", id).put("name", d.name).put("courseId", d.courseId).put("course", d.course).put("time", d.time).put("to", d.to).put("cmid", d.cmid).put("open", d.open).put("told", d.told).put("longer", d.longer)
             }))
         }
         put("changes", JSONArray(changes))
@@ -178,7 +183,7 @@ class News(val whose: String) {
             refused = json.optInt("refused")
             grades = json.optJSONObject("grades")?.let { all -> all.keys().asSequence().associate { it.toLong() to all.optString(it) } }
             dues = json.optJSONArray("dues")?.objects()?.associate { d ->
-                d.optLong("id") to Due(d.optString("name"), d.optLong("courseId"), d.optString("course"), d.optLong("time"), d.optString("to"), d.optLong("cmid"), d.optBoolean("open"), d.optInt("told", Due.NEVER))
+                d.optLong("id") to Due(d.optString("name"), d.optLong("courseId"), d.optString("course"), d.optLong("time"), d.optString("to"), d.optLong("cmid"), d.optBoolean("open"), d.optInt("told", Due.NEVER), d.optBoolean("longer"))
             }
             changes = json.optJSONArray("changes").let { all -> List(all?.length() ?: 0) { all!!.optString(it) } }.toSet()
             json.optJSONObject("looked")?.let { all -> all.keys().forEach { looked[it] = all.optLong(it) } }

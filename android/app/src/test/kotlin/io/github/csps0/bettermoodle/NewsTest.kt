@@ -125,6 +125,29 @@ class NewsTest {
         assertEquals(listOf("3"), news.dates(listOf(opening, event(2, now + 40 * hour), event(3, now + 20 * hour)), false, now).map { it.id })
     }
 
+    /** Whoever got more time has a second day, and the old one is nothing to them any more. */
+    @Test fun moreTimeTakesThePlaceOfTheOldDate() {
+        val old = event(1, now + 30 * hour).copy(type = Event.DUE)
+        val longer = event(2, now + 90 * hour, old.name).copy(type = Event.EXTENSION, cmid = old.cmid, url = old.url)
+        val news = News("a").apply { dates(listOf(old), false, now) }.again()
+        assertEquals(listOf("Új határidő: Feladat 1" to "2"), news.dates(listOf(old), false, now, listOf(longer)).map { it.title to it.id })
+        assertTrue("a reminder that has come goes away", Topic.Soon to "1" in news.over)
+        assertEquals(0, news.again().reminders(listOf(24), now + 10 * hour).size)
+        assertEquals(longer.time - 24 * hour, news.nextReminder(listOf(24), now))
+        // It is not from Moodle's list, so it says nothing about how far that reaches: what was known behind its end is still open.
+        val far = News("a").apply { dates(listOf(old, event(3, now + 60 * hour)), false, now) }
+        far.dates(listOf(old), true, now, listOf(longer))
+        assertEquals(listOf("3"), far.reminders(listOf(24), now + 40 * hour).map { it.id })
+        // That list can end before the new day, which comes by itself: it is new when it comes, and over when it is gone.
+        val short = News("a").apply { dates(listOf(old), true, now) }.again()
+        assertEquals(listOf("2"), short.dates(listOf(old), true, now, listOf(longer)).map { it.id })
+        val back = short.again().apply { dates(listOf(old), true, now) }
+        assertEquals("the teacher took it back", listOf("1"), back.reminders(listOf(100), now).map { it.id })
+        // What Moodle cannot tell now stays as it was.
+        val unknown = news.again().apply { dates(listOf(old), false, now, null) }
+        assertEquals(listOf("2"), unknown.reminders(listOf(100), now).map { it.id })
+    }
+
     @Test fun eachReminderComesOnce() {
         val due = now + 30 * hour
         val hours = listOf(24, 3)
@@ -229,6 +252,57 @@ class NewsTest {
         assertFalse(shown().any { it.first == "grades" || it.first == "bell" })
     }
 
+    private fun deadline(id: Int, type: String, hours: Long, more: String = ""","action":{"name":"Beadás","itemcount":1,"actionable":true}""") =
+        """{"id":$id,"name":"x","activityname":"Feladat","modulename":"assign","eventtype":"$type","timesort":${now + hours * hour}$more,"course":{"id":24,"fullname":"Hálózati ismeretek gyakorlat"},"url":"${moodle.site}/mod/assign/view.php?id=102"}"""
+
+    /** Moodle leaves the new day out of its list of deadlines, so the app has to ask for it. */
+    @Test fun whoeverGotMoreTimeIsRemindedOfTheNewDay() {
+        signIn()
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${deadline(1, "due", 30)}]}""" }
+        look()
+        moodle.moreTime(7 to deadline(7, "extension", 90))
+        look(now + 2 * hour)
+        assertTrue("dates" to "Új határidő: Feladat" in shown())
+        look(now + 10 * hour)
+        assertFalse("20 hours before the old day", shown().any { it.first == "soon" })
+        look(now + 70 * hour)
+        assertTrue("20 hours before the new one", "soon" to "Feladat" in shown())
+        // Handed in, its new day stays among the user's events, with nothing to do for it.
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[]}""" }
+        moodle.moreTime(7 to deadline(7, "extension", 90, more = ""))
+        look(now + 71 * hour)
+        assertFalse(shown().any { it.first == "soon" })
+        // A school that does not tell it keeps the rest.
+        manager.cancelAll()
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${deadline(2, "due", 90)}]}""" }
+        moodle.answers["core_calendar_get_calendar_events"] = { """{"exception":"x","errorcode":"accessexception","message":"No."}""" }
+        look(now + 72 * hour)
+        assertTrue("${shown()}", "soon" to "Feladat" in shown())
+    }
+
+    /** Trouble that passes does not bring the old day back, and the new one stays. */
+    @Test fun theNewDayStaysWhenMoodleCannotTellIt() {
+        val own = "core_calendar_get_calendar_events"
+        val trouble = { _: Map<String, String> -> "<html><body>503 Service Unavailable</body></html>" }
+        signIn()
+        moodle.answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${deadline(1, "due", 30)}]}""" }
+        for ((at, function) in listOf(0 to own, 11 to "core_calendar_get_calendar_event_by_id")) {
+            moodle.moreTime(7 to deadline(7, "extension", 90))
+            look(now + at * hour)
+            moodle.answers[function] = trouble
+            look(now + (at + 10) * hour)
+            assertFalse("$function: less than a day before the old one", shown().any { it.first == "soon" || it.first == "dates" })
+        }
+        look(now + 70 * hour)
+        assertTrue("20 hours before the new one", "soon" to "Feladat" in shown())
+        // Where it never works there is only the old day, and that is not lost.
+        runBlocking { Watch.stop(context) }
+        moodle.answers[own] = trouble
+        look()
+        look(now + 10 * hour)
+        assertTrue("${shown()}", "soon" to "Feladat" in shown())
+    }
+
     @Test fun aNewVersionIsToldOnce() {
         signIn()
         moodle.release = moodle.tagged("99.1.0")
@@ -271,6 +345,20 @@ class NewsTest {
         look(now + 2 * hour)
         assertEquals(calls, moodle.calls.size)
         assertFalse(shown().any { it.first == "bell" })
+    }
+
+    /** What the teacher left out of the course's page is not for everybody's eyes, so nothing tells about it. */
+    @Test fun whatIsNotOnTheCoursesPageIsNoNews() {
+        signIn()
+        look()
+        manager.cancelAll()
+        moodle.answers["core_course_get_updates_since"] = { p ->
+            if (p["courseid"] == "24") """{"instances":[${listOf(43, 44).joinToString { """{"contextlevel":"module","id":$it,"updates":[{"name":"configuration","timeupdated":$now}]}""" }}]}""" else """{"instances":[]}"""
+        }
+        val contents = moodle.answers.getValue("core_course_get_contents")
+        moodle.answers["core_course_get_contents"] = { contents(it).replace("\"id\":43,", "\"id\":43,\"visibleoncoursepage\":0,") }
+        look(now + 4 * hour)
+        assertEquals("Cisco dokumentáció", manager.activeNotifications.first { it.tag == "material" }.notification.extras.getString(Notification.EXTRA_TEXT))
     }
 
     @Test fun whatHasNoNameYetComesLater() {
