@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -170,9 +172,9 @@ private fun Status(m: Module, a: Assignment, s: Submission?, error: MoodleExcept
         val facts = listOfNotNull(
             if (work == Work.Todo && due > 0) tr("Még nincs beadva") else null,
             if (grading != null && grading.waiting > 0) Tasks.handedIn(a, grading) else null,
-            if (due > 0) tr("Határidő: {1}", Format.dateTime(due)) + (if ((s?.extensionDue ?: 0) > 0) tr(" (hosszabbítva)") else "") else tr("Nincs határidő"),
+            if (due > 0) tr("Határidő: {1}", Format.dateTime(due)) + (if (due > a.due) tr(" (hosszabbítva)") else "") else tr("Nincs határidő"),
             if (a.opens > now) tr("Beadható ettől: {1}", Format.dateTime(a.opens)) else null,
-            if (a.cutoff > 0) tr("Eddig fogadják el: {1}", Format.dateTime(a.cutoff)) else null,
+            if (a.cutoff > 0) tr("Eddig fogadják el: {1}", Format.dateTime(maxOf(a.cutoff, s?.extensionDue ?: 0))) else null,
         )
         facts.forEach { Text(it, Modifier.padding(top = 4.dp), style = Bm.type.bodyMedium, color = Bm.colors.secondary) }
         // Moodle has a page of them, where each work opens and gets its grade.
@@ -197,6 +199,7 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
     val busy = edit.busy
 
     val websiteOnly = when {
+        a.onSiteOnly -> tr("Ezt a feladatot csak a weboldalon tudod beadni.")
         !a.fileEnabled && !a.textEnabled -> tr("Ezt a feladatot nem az alkalmazásban kell beadni.")
         !session.has("mod_assign_save_submission") || a.fileEnabled && !session.canUpload -> tr("Ez a Moodle-oldal nem engedi a beadást az alkalmazásokból.")
         // Sending the text again could drop its pictures and formatting.
@@ -212,7 +215,7 @@ private fun Answer(a: Assignment, edit: Edit, m: Module, onChanged: () -> Unit) 
         if (!s.canEdit) Quiet(if (s.locked) tr("A tanár lezárta a beadást.") else tr("A beadás most nem szerkeszthető."))
         else {
             Notice(websiteOnly.orEmpty())
-            m.url?.let { SideButton(tr("Megnyitás a weboldalon"), Modifier.padding(horizontal = Bm.inset), Icons.Globe) { nav.go(webRoute(it, m.name)) } }
+            m.url?.let { SideButton(tr("Megnyitás a weboldalon"), Modifier.padding(start = Bm.inset, end = Bm.inset, bottom = 14.dp), Icons.Globe) { nav.go(webRoute(it, m.name)) } }
         }
         return
     }
@@ -307,7 +310,7 @@ private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
             onDismissRequest = { if (!saving) edit.draft = null },
             title = { Text(if (finalSubmit) tr("Beadod a megoldást?") else tr("Mented a piszkozatot?"), style = Bm.type.titleMedium) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (names.isNotEmpty()) {
                         Text(tr("A beadásodban ezek a fájlok lesznek:"), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
                         names.forEach { Text(it, style = Bm.type.bodyMedium, color = Bm.colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }
@@ -318,6 +321,11 @@ private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
                         if (finalSubmit) tr("A mentés egyben be is adja a munkát értékelésre.") else tr("Értékelésre a weboldalon tudod véglegesen beadni."),
                         style = Bm.type.bodyMedium, color = if (finalSubmit) Bm.colors.warning else Bm.colors.secondary,
                     )
+                    // The last one, because it can be long.
+                    if (finalSubmit && a.statement.isNotEmpty()) {
+                        Text(tr("A beadással ezt a nyilatkozatot is elfogadod:"), style = Bm.type.bodyMedium, color = Bm.colors.secondary)
+                        Text(a.statement, style = Bm.type.bodyMedium, color = Bm.colors.text)
+                    }
                 }
             },
             confirmButton = {
@@ -333,7 +341,7 @@ private fun Confirm(a: Assignment, edit: Edit, onChanged: () -> Unit) {
                         edit.draft = null
                         if (saved) {
                             edit.finish()
-                            app.repo.expire("core_calendar_get_action_events_by_timesort", "core_calendar_get_calendar_monthly_view", "core_course_get_contents")
+                            app.repo.expire("core_calendar_get_action_events_by_timesort", Queries.EVENT, "core_calendar_get_calendar_monthly_view", "core_course_get_contents")
                             nav.message(if (finalSubmit) tr("Beadva.") else tr("A piszkozat mentve."))
                             onChanged()
                         }

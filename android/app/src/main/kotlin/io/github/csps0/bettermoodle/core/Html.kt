@@ -51,7 +51,16 @@ object Html {
 
     fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    /** Typed text as the HTML Moodle's editor would have saved. */
-    fun fromPlain(text: String) =
-        text.trim().split(Regex("\n{2,}")).joinToString("") { "<p>${escape(it).replace("\n", "<br>")}</p>" }
+    private val spaces = Regex("^ +| {2,}")
+
+    /**
+     * Typed text as the HTML Moodle's editor would have saved. HTML makes one space of several, and none of those in front of a
+     * line. In a program they mean something, so they are written as ones that stay.
+     */
+    fun fromPlain(text: String): String {
+        val lines = text.replace("\t", "    ").lines().map { line ->
+            spaces.replace(escape(line.trimEnd())) { "&nbsp;".repeat(it.value.length - 1) + if (it.range.first == 0) "&nbsp;" else " " }
+        }
+        return lines.joinToString("\n").trim('\n').split(Regex("\n{2,}")).filter { it.isNotEmpty() }.joinToString("") { "<p>${it.replace("\n", "<br>")}</p>" }
+    }
 }

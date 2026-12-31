@@ -2,10 +2,13 @@ package io.github.csps0.bettermoodle
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -35,6 +38,21 @@ class FakeMoodle : AutoCloseable {
     val logins = AtomicInteger()
     /** What happens between a sign-in and its answer. */
     @Volatile var beforeLogin: () -> Unit = {}
+    /** The courses where the user grades. Whoever asks for the assignments of these gets no others. */
+    @Volatile var grades = emptySet<Int>()
+    private fun ofGrades(answer: String) = runCatching { JSONObject(answer).getJSONArray("courses") }.getOrNull()
+        ?.let { all -> JSONObject().put("courses", JSONArray((0 until all.length()).map(all::getJSONObject).filter { it.getInt("id") in grades })).put("warnings", JSONArray()).toString() } ?: answer
+
+    /** The user got more time. Moodle tells that among their own events of the days asked for, with little about each, and leaves the new day out of the list of deadlines. */
+    fun moreTime(vararg events: Pair<Int, String>) {
+        val known = events.toMap()
+        answers["core_calendar_get_calendar_events"] = { p ->
+            val days = (p["options[timestart]"]?.toLong() ?: 0)..(p["options[timeend]"]?.toLong() ?: Long.MAX_VALUE)
+            known.filterValues { JSONObject(it).getLong("timesort") in days }.keys.joinToString(",", """{"events":[{"id":1,"name":"Fogorvos","eventtype":"user","modulename":null,"timestart":1}""", """],"warnings":[]}""") { """,{"id":$it,"name":"x","eventtype":"extension","modulename":"assign","timestart":1}""" }
+        }
+        answers["core_calendar_get_calendar_event_by_id"] = { """{"event":${known.getValue(it.getValue("eventid").toInt())},"warnings":[]}""" }
+    }
+
     /** The notifications that were marked as read. */
     val read = CopyOnWriteArrayList<String>()
 
@@ -55,7 +73,7 @@ class FakeMoodle : AutoCloseable {
             calls += Call(f, p, x.requestHeaders.getFirst("User-Agent").orEmpty())
             x.reply(
                 if (p["wstoken"] != token) """{"exception":"core\\exception\\moodle_exception","errorcode":"invalidtoken","message":"Invalid token"}"""
-                else answers[f]?.invoke(p) ?: """{"exception":"x","errorcode":"accessexception","message":"Access control exception"}""",
+                else answers[f]?.invoke(p)?.let { if (p["capabilities[0]"] == "mod/assign:grade") ofGrades(it) else it } ?: """{"exception":"x","errorcode":"accessexception","message":"Access control exception"}""",
             )
         }
         server.createContext("/moodle/webservice/upload.php") { x ->
@@ -105,7 +123,7 @@ class FakeMoodle : AutoCloseable {
                 "mod_assign_save_submission", "mod_forum_get_forum_discussions", "mod_forum_add_discussion_post", "message_popup_get_popup_notifications",
                 "core_message_mark_all_notifications_as_read", "core_message_mark_notification_read", "gradereport_user_get_grade_items",
                 "gradereport_overview_get_course_grades", "mod_supervideo_get_playback_data", "core_course_get_courses_by_field",
-                "core_group_get_activity_allowed_groups",
+                "core_group_get_activity_allowed_groups", "core_calendar_get_calendar_events", "core_calendar_get_calendar_event_by_id",
             ).joinToString(",") { """{"name":"$it","version":"1"}""" }
             """{"sitename":"Minta Gimnázium","firstname":"Anna","fullname":"Minta Anna","userid":5,"version":"2024100700.00","downloadfiles":1,"uploadfiles":1,"functions":[$functions]}"""
         }
@@ -122,10 +140,13 @@ class FakeMoodle : AutoCloseable {
             }
         }
         answers["core_calendar_get_action_events_by_timesort"] = { """{"events":[${events.joinToString(",")}],"firstid":1,"lastid":9}""" }
-        answers["core_calendar_get_calendar_monthly_view"] = {
-            val days = (1..28).joinToString(",") { d ->
-                val e = if (d % 6 == 0) event(200 + d, "Beadandó $d", names.keys.elementAt(d % 4), at(0, 23, 59)) else ""
-                """{"mday":$d,"events":[$e]}"""
+        answers["core_calendar_get_calendar_events"] = { """{"events":[],"warnings":[]}""" }
+        answers["core_calendar_get_calendar_monthly_view"] = { p ->
+            val month = YearMonth.of(p.getValue("year").toInt(), p.getValue("month").toInt())
+            val days = (1..month.lengthOfMonth()).joinToString(",") { d ->
+                val midnight = month.atDay(d).atStartOfDay(ZoneId.systemDefault())
+                val e = if (d % 6 == 0) event(200 + d, "Beadandó $d", names.keys.elementAt(d % 4), midnight.withHour(23).withMinute(59).toEpochSecond()) else ""
+                """{"mday":$d,"timestamp":${midnight.toEpochSecond()},"events":[$e]}"""
             }
             """{"weeks":[{"prepadding":[],"days":[$days]}]}"""
         }

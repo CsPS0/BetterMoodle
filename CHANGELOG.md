@@ -151,6 +151,19 @@ A section inside a section stands where the teacher put it. In both apps its nam
 
 The short names and covers that you gave to courses stay with their Moodle in both apps as well. If you signed in to another school's, its courses with the same numbers had them too.
 
+### The Android app
+
+**What you write arrives once, and the way you typed it.**
+
+- The spaces at the beginning of a line stay. A program typed as an answer, in an assignment or in a forum, used to arrive without its indentation.
+- If the connection breaks while you answer in a forum, the app looks whether your answer is there before it sends it again. It could be posted twice.
+- Where handing in means agreeing to a statement, such as that it is your own work, you can read it before you do.
+- An assignment with a time limit, or one that wants another kind of answer than files or text, is handed in on Moodle's website, and the app opens it for you. Until now it saved what it knew and said nothing about the rest.
+
+**Forums** show their older topics too: **Régebbiek**, at the end of the list, gets the next 50. A private reply says that the others cannot see it.
+
+Fixed: **Kezdőlap** called things late that you could do nothing about, such as work on paper, an assignment that is closed, or one that has its grade although you handed nothing in. After you got more time, the old deadline was still there as late, the reminders went by it, and the page of the assignment said that it takes nothing after that day. An activity that your teacher left off the course's page was listed all the same. In another time zone than the one in your Moodle profile, **Naptár** could show something under the wrong day. On an older Moodle the whole table of a rubric stood in place of the grade. The first start asks your school's Moodle much less: it went through all of your assignments only to find out whether you grade any.
+
 ### Firefox
 
 BetterMoodle has now been run in a real Firefox (162): the pages of a student in both looks, the popup, the sidebar, the settings, the welcome page, the plugins and downloads. Three things were wrong there:

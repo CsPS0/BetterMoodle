@@ -44,10 +44,8 @@ import androidx.compose.ui.unit.dp
 import io.github.csps0.bettermoodle.core.Course
 import io.github.csps0.bettermoodle.core.Event
 import io.github.csps0.bettermoodle.core.Format
-import io.github.csps0.bettermoodle.core.Parse
 import io.github.csps0.bettermoodle.core.Tasks
 import io.github.csps0.bettermoodle.core.tr
-import io.github.csps0.bettermoodle.data.Queries
 import io.github.csps0.bettermoodle.data.Session
 import io.github.csps0.bettermoodle.ui.Bm
 import io.github.csps0.bettermoodle.ui.CardRow
@@ -67,7 +65,7 @@ import io.github.csps0.bettermoodle.ui.Text
 import io.github.csps0.bettermoodle.ui.cardItems
 import io.github.csps0.bettermoodle.ui.dueTone
 import io.github.csps0.bettermoodle.ui.rememberCourses
-import io.github.csps0.bettermoodle.ui.rememberLoaded
+import io.github.csps0.bettermoodle.ui.rememberDeadlines
 import io.github.csps0.bettermoodle.ui.rememberTasks
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -77,7 +75,7 @@ import java.time.LocalDate
 fun HomeScreen(unread: Int?) {
     val app = LocalApp.current
     val session = app.session ?: return
-    val events = rememberLoaded(remember { Queries.deadlines() }, Parse::events)
+    val events = rememberDeadlines(session)
     val courses = rememberCourses(session)
     val today = LocalDate.now()
     val original = Bm.original
@@ -90,8 +88,7 @@ fun HomeScreen(unread: Int?) {
 
     LoadedList(*listOfNotNull(events, courses, tasks).toTypedArray(), band = true) {
         val now = Format.now()
-        // What has opened is not over.
-        val all = events.data.orEmpty().filter { it.time >= now || settings.late && !it.opens }
+        val all = Event.open(events.data.orEmpty(), now, settings.late)
         if (original) {
             item(key = "title") { TabTitle(greeting(session), { if (unread != null) Bell(unread) }) }
             if (update != null) item(key = "update") { NewVersion(update) }

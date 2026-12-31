@@ -1,5 +1,6 @@
 package io.github.csps0.bettermoodle.data
 
+import io.github.csps0.bettermoodle.core.Discussions
 import io.github.csps0.bettermoodle.core.Format
 import java.time.YearMonth
 
@@ -20,6 +21,18 @@ object Queries {
         mapOf("timesortfrom" to Format.now() - 14 * 86400, "limitnum" to DEADLINES), key = "deadlines",
     )
 
+    /**
+     * What the user alone has in the calendar. Moodle 4.5 keeps the new day of whoever got more time for an assignment here, and leaves it out of
+     * [deadlines]: it has no time to sort by.
+     */
+    fun ownEvents() = Query(
+        OWN_EVENTS,
+        mapOf("options" to mapOf("userevents" to true, "siteevents" to false, "timestart" to Format.now() - 14 * 86400)), key = "own-events",
+    )
+    const val OWN_EVENTS = "core_calendar_get_calendar_events"
+    fun event(id: Long) = Query(EVENT, mapOf("eventid" to id))
+    const val EVENT = "core_calendar_get_calendar_event_by_id"
+
     fun month(m: YearMonth) = Query("core_calendar_get_calendar_monthly_view", mapOf("year" to m.year, "month" to m.monthValue, "includenavigation" to false))
     fun contents(courseId: Long) = Query("core_course_get_contents", mapOf("courseid" to courseId))
     fun module(cmid: Long) = Query("core_course_get_course_module", mapOf("cmid" to cmid))
@@ -27,6 +40,8 @@ object Queries {
     fun assignments(courseId: Long) = Query("mod_assign_get_assignments", mapOf("courseids" to listOf(courseId), "includenotenrolledcourses" to true))
     /** Of every course the user is enrolled in. */
     fun allAssignments() = Query("mod_assign_get_assignments", key = "all-assignments")
+    /** Of every course where the user grades. */
+    fun gradable() = Query("mod_assign_get_assignments", mapOf("capabilities" to listOf("mod/assign:grade")))
     fun submission(assignId: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId))
     /** The numbers of one group, for those who grade only their own. */
     fun submission(assignId: Long, group: Long) = Query("mod_assign_get_submission_status", mapOf("assignid" to assignId, "groupid" to group))
@@ -43,7 +58,7 @@ object Queries {
     fun talks(s: Session) = Query("core_message_get_conversations", mapOf("userid" to s.userId, "limitfrom" to 0, "limitnum" to 20))
     /** What a teacher has changed in a course: the activities themselves and their files, not what others did in them. */
     fun changes(courseId: Long, since: Long) = Query("core_course_get_updates_since", mapOf("courseid" to courseId, "since" to since, "filter" to listOf("configuration", "fileareas")))
-    fun discussions(forumId: Long) = Query("mod_forum_get_forum_discussions", mapOf("forumid" to forumId, "page" to 0, "perpage" to 50))
+    fun discussions(forumId: Long, page: Int) = Query("mod_forum_get_forum_discussions", mapOf("forumid" to forumId, "page" to page, "perpage" to Discussions.PAGE))
     fun posts(discussionId: Long) = Query("mod_forum_get_discussion_posts", mapOf("discussionid" to discussionId, "sortby" to "created", "sortdirection" to "ASC"))
     fun playback(cmid: Long) = Query("mod_supervideo_get_playback_data", mapOf("cmid" to cmid))
 }

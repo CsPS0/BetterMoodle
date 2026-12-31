@@ -160,7 +160,7 @@ private fun CourseContents(courseId: Long) {
     val names = LocalApp.current.names
 
     LoadedList(sections) {
-        val all = sections.data.orEmpty()
+        val all = sections.data.orEmpty().map { it.onPage() }.filterNot { it.isEmpty }
         if (all.isEmpty()) item { Empty(tr("Ez a kurzus még üres"), tr("Amit a tanár feltölt, itt jelenik meg.")) }
         if (all.sumOf { it.modules.size } > 12) item(key = "search") {
             Box(Modifier.padding(start = Bm.edge, end = Bm.edge, top = 12.dp)) {
