@@ -8,7 +8,7 @@ if (!globalThis.BMUi && performance.getEntriesByType('navigation')[0]?.type !== 
 
 globalThis.BMApp = (() => {
   const { h, fill, put, icon, iconButton, toText, rest, isResting } = BMUi;
-  const { createClient, createMemory, questions, keyOf, deadlinesOf, isCut, wordsOf, FRESH, PATIENCE } = BMApi;
+  const { createClient, createMemory, questions, keyOf, isCut, wordsOf, FRESH, PATIENCE } = BMApi;
   const { tr } = BetterMoodleI18n;
   const root = document.documentElement;
   const [view, bar, menu, tabs, statusEl, dialog] = ['view', 'bar', 'menu', 'tabs', 'status', 'dialog'].map((id) => document.getElementById(id));
@@ -65,7 +65,6 @@ globalThis.BMApp = (() => {
     due = null;
     unread = counted = 0;
     named = dated = null;
-    overdue = [];
     titles.clear();
     if (next) BMLook.useSite(next.site);
     BMLook.know([]);
@@ -142,8 +141,7 @@ globalThis.BMApp = (() => {
   let named = null; // the answer that they are from
   let own = []; // the user's courses
   let due = null; // what has a deadline
-  let dated = null; // the answer that it is from
-  let overdue = []; // the assignments in it that are late
+  let dated = null; // the list that it is from
   let unread = 0; // notifications
   let counted = 0; // when they were counted
 
@@ -175,24 +173,20 @@ globalThis.BMApp = (() => {
   /** What has a deadline, the earliest first. Null when the school's Moodle does not tell. */
   async function events(options) {
     if (!has(EVENTS)) return null;
-    readDue(await ask(q.events(), options));
+    dated = await ask(q.events(), options);
+    return readDue();
+  }
+  function readDue() {
+    const before = JSON.stringify(due);
+    due = tasks.due();
+    if (JSON.stringify(due) !== before) frame(); // the menu tells how many there are in each course
     return due;
   }
-  function readDue(answer) {
-    const [now, before] = [BMDates.now(), due];
-    const all = deadlinesOf(answer, now, toText);
-    overdue = all.filter((event) => event.own && event.type === 'assign' && event.time < now);
-    due = all.filter((event) => !overdue.includes(event) || !tasks.isGraded(event.cmid));
-    const isNew = answer !== dated || due.length !== before?.length;
-    dated = answer;
-    if (isNew) frame();
-  }
-  /** Looks at what is late, and tells what is left of the deadlines then. */
+  /** Asks for what Moodle's list of deadlines leaves out, and tells them as they are then. */
   async function sift() {
-    if (!overdue.length || !has('mod_assign_get_assignments', 'mod_assign_get_submission_status')) return due;
-    await tasks.check(overdue.map(({ cmid }) => cmid));
-    readDue(dated);
-    return due;
+    if (!due) return due;
+    await tasks.check();
+    return readDue();
   }
   /** How many things are to be done in a course: the number under its book. */
   const todoIn = (id) => (due || []).filter((event) => event.courseid === id).length;

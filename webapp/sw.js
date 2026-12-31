@@ -10,7 +10,7 @@
 //   A page that takes too long is started from the copy, and then all of its files come from there.
 'use strict';
 
-const CACHE = 'bettermoodle-shell-2ff76310';
+const CACHE = 'bettermoodle-shell-d2f889e3';
 const PATIENCE = 3000; // how long the network may take, in milliseconds, when the page is in the copy
 const FRESH = { cache: 'no-cache' }; // ask whether it is still the same
 const SHELL = [

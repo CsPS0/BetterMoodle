@@ -4,7 +4,7 @@
 
 globalThis.BMTasks = (() => {
   const { tr, lower, compare } = BetterMoodleI18n;
-  const { answerOf, inOverview, isBlank, keyOf, FRESH, SETTLED } = BMApi;
+  const { answerOf, inOverview, isBlank, keyOf, deadlinesOf, oldDay, isExtension, FRESH, SETTLED } = BMApi;
   const DAY = 86400;
   const MINUTE = 60000;
 
@@ -53,7 +53,8 @@ globalThis.BMTasks = (() => {
     if (isOffline(a)) return 'offline';
     return ['draft', 'reopened'].includes(state.status) ? state.status : 'todo';
   }
-  const taskOf = (a, state) => ({ a, state, work: workOf(a, state), due: state?.extension || a.duedate || 0, waiting: state?.grading?.waiting || 0 });
+  /** Whoever got more time has a day of their own. The teacher can have put it off for everybody since then, so the later one counts. */
+  const taskOf = (a, state) => ({ a, state, work: workOf(a, state), due: Math.max(state?.extension || 0, a.duedate || 0), waiting: state?.grading?.waiting || 0 });
 
   // ---------------------------------------------------------------- the parts of the list
   const TITLES = { grading: tr('Javításra vár'), late: tr('Lejárt, még nincs kész'), coming: tr('Közelgő'), undated: tr('Határidő nélkül'), later: tr('Később nyílik meg'), past: tr('Kész és korábbi') };
@@ -163,7 +164,7 @@ globalThis.BMTasks = (() => {
   const facts = ({ a, state, work, due, waiting }, now) => [
     work === 'todo' && due ? tr('Még nincs beadva') : '',
     waiting ? handedIn(a, state.grading) : '',
-    due ? tr('Határidő: {1}', BMDates.full(due)) + (state?.extension ? tr(' (hosszabbítva)') : '') : tr('Nincs határidő'),
+    due ? tr('Határidő: {1}', BMDates.full(due)) + (state?.extension > (a.duedate || 0) ? tr(' (hosszabbítva)') : '') : tr('Nincs határidő'),
     a.allowsubmissionsfromdate > now ? tr('Beadható ettől: {1}', BMDates.full(a.allowsubmissionsfromdate)) : '',
     a.cutoffdate ? tr('Eddig fogadják el: {1}', BMDates.full(Math.max(a.cutoffdate, state?.extension || 0))) : ''
   ].filter(Boolean);
@@ -192,6 +193,8 @@ globalThis.BMTasks = (() => {
    * none is unknown and not nothing, and the caller is told once everything else is there.
    */
   function createLoader({ client, has, memory, questions, text = String, limit = 0 }) {
+    const [LISTS] = questions.assignments();
+    const [STATUS] = questions.status(0);
     const [OVERVIEW] = questions.overview(0);
     const [GROUPS] = questions.groups(0);
     let everyTaskAsked = false;
@@ -352,21 +355,79 @@ globalThis.BMTasks = (() => {
       return { tasks: tasksIn(list), trouble };
     }
 
+    // ---- what is due
+    /**
+     * Moodle's list of deadlines leaves something out. Whoever got more time still has only the old day in it: the new one is an entry among
+     * the user's own or, before Moodle 4.5, only in the state of the assignment. And work that has its grade although nothing was handed in,
+     * such as a talk, stays in the list. So there is more to ask, but nobody waits for it: `due` goes by the answers at hand.
+     */
+    function ownEvents() {
+      const question = questions.ownEvents();
+      return question && has(question[0]) && has(questions.event(0)[0]) ? question : null;
+    }
+    /** The entries for more time, as they are in the list of the user's own: a number and little else. */
+    function extensions() {
+      const question = ownEvents();
+      return ((question && last(question)?.answer.events) || []).filter(isExtension);
+    }
+    const isHandedIn = ({ lastattempt }) => [lastattempt?.submission, lastattempt?.teamsubmission].some((one) => one?.status === 'submitted');
+    /**
+     * The new days, as far as they are known. An `action` tells that there is something to do for it, and there Moodle's newest word counts:
+     * right after the user has handed it in here only its state knows of that, and when the teacher opens it again the list tells so first.
+     */
+    function longer(list) {
+      return extensions().flatMap(({ id, instance }) => {
+        const [entry, state] = [last(questions.event(id)), last(questions.status(instance))];
+        if (!entry) return [];
+        const { event } = entry.answer;
+        const old = oldDay(list?.answer, event);
+        const words = [{ at: entry.at, action: event.action }, old && { at: list.at, action: old.action }, state && isHandedIn(state.answer) && { at: state.at }];
+        return [{ ...event, action: words.filter(Boolean).reduce((a, b) => (b.at > a.at ? b : a)).action }];
+      });
+    }
+    function listed() {
+      const list = last(questions.events());
+      return deadlinesOf(list?.answer, BMDates.now(), text, longer(list));
+    }
+    const isLate = (event) => event.own && event.type === 'assign' && event.time < BMDates.now();
     /** The assignment that stands in this place of its course, which is all that Moodle tells of it with a deadline. */
     const at = (cmid) => (last(questions.assignments())?.answer.courses || []).flatMap((course) => course.assignments || []).find((a) => a.cmid === cmid);
-    /** Whether it has its grade. Who handed nothing in can have one too, and Moodle keeps the deadline open all the same. */
-    function isGraded(cmid) {
-      const a = at(cmid);
-      return Boolean(a && firstOf(a)?.graded);
-    }
-    /** Asks for what `isGraded` has to know of these. What Moodle does not tell now leaves them as they are. */
-    async function check(cmids) {
-      if (cmids.some((cmid) => !at(cmid))) await get(questions.assignments(), FRESH).catch(() => {});
-      const own = cmids.map(at).filter(Boolean).map((a) => questions.status(a.id));
-      await Promise.all(own.filter((question) => !refused(question)).map((question) => get(question, FRESH).catch(() => {})));
+
+    /** What is due, the earliest first, as far as it is known. */
+    const due = () => listed().flatMap((event) => {
+      const a = isLate(event) && at(event.cmid);
+      const state = a ? firstOf(a) : null;
+      if (state?.graded) return [];
+      return state?.extension > event.time ? { ...event, time: state.extension } : event;
+    }).sort((x, y) => x.time - y.time);
+
+    /** Asks for what the list leaves out. What Moodle does not tell now stays as it was, and nobody has to hear of that trouble. */
+    async function check() {
+      const since = last(questions.events())?.at || 0;
+      const again = (question, age) => (refused(question) ? null : get(question, age).catch(() => {}));
+      /** The new days have to be as fresh as the list that has the old ones. */
+      const age = () => Date.now() - since + 1;
+      async function askLonger() {
+        const question = ownEvents();
+        if (question) await again(question, age());
+        await Promise.all(extensions().map(async ({ id }) => {
+          const entry = questions.event(id);
+          await again(entry, age());
+          if (refused(entry)) memory.forget(keyOf(entry)); // its course was deleted, and Moodle left this behind
+        }));
+      }
+      async function askStates(cmids) {
+        if (!has(LISTS) || !has(STATUS)) return;
+        if (cmids.some((cmid) => !at(cmid))) await get(questions.assignments(), FRESH).catch(() => {});
+        await Promise.all(cmids.map(at).filter(Boolean).map((a) => again(questions.status(a.id), FRESH)));
+      }
+      const late = () => listed().filter(isLate).map(({ cmid }) => cmid);
+      const known = late();
+      await Promise.all([askLonger(), askStates(known)]);
+      await askStates(late().filter((cmid) => !known.includes(cmid))); // a new day can be over as well
     }
 
-    return { load, one, stateOf, isGraded, check };
+    return { load, one, stateOf, due, check };
   }
 
   return { listOf, readOf, taskOf, givesGrade, isOffline, isToDo, partOf, isOpen, parts, waiting, handedIn, toGrade, sideOf, stateSide, standing, headline, facts, createLoader };

@@ -120,21 +120,36 @@ Date.now = realNow;
 
 // What opens or begins is not late afterwards. "… is due" and half a sentence about a lesson are not names.
 {
-  const left = (...events) => deadlinesOf({ events: events.map(([eventtype, timesort, more], i) => ({ id: i + 1, eventtype, timesort, url: `https://moodle.example/mod/assign/view.php?id=${i + 1}`, ...more })) }, 200).map(({ id, time }) => [id, time]);
+  const entries = (list) => list.map(([eventtype, timesort, more], i) => ({ id: i + 1, eventtype, timesort, url: `https://moodle.example/mod/assign/view.php?id=${i + 1}`, ...more }));
+  const left = (...list) => deadlinesOf({ events: entries(list) }, 200).map(({ id, time }) => [id, time]);
   assert.deepEqual(left(['open', 100], ['openattempts', 100], ['meeting_start', 100], ['meeting_start', 300], ['due', 100], [undefined, 90]), [[6, 90], [5, 100], [4, 300]]);
   // What is over stays only while something can be done about it: not for work on paper, and not after the last day for handing in. Before that day it is a date like others.
   const [can, cannot] = [true, false].map((actionable) => ({ action: { name: 'Add submission', actionable } }));
   assert.deepEqual(left(['due', 100, cannot], ['due', 110, can], ['due', 300, cannot]), [[2, 110], [3, 300]]);
-  // Who got more time has a second entry for the same assignment (Moodle 4.5 or newer), and the first date means nothing any more.
-  const same = { url: 'https://moodle.example/mod/assign/view.php?id=7', ...can };
-  assert.deepEqual([left(['due', 100, same], ['extension', 400, same], ['due', 120, can]), left(['due', 250, same], ['extension', 150, same])], [[[3, 120], [2, 400]], [[2, 150]]]);
+  // Who got more time has only the old day in this list. The new one is an entry of its own (Moodle 4.5 or newer), and the later of the two counts.
+  const longer = (time, more = can, ...list) => deadlinesOf({ events: entries(list) }, 200, String, [{ id: 9, name: 'Esszé esedékes (hosszabbítás)', activityname: 'Esszé', modulename: 'assign', eventtype: 'extension', timestart: time, url: 'https://moodle.example/mod/assign/view.php?id=1', ...more }]);
+  const both = (...args) => longer(...args).map(({ id, time }) => [id, time]);
+  assert.deepEqual(both(400, can, ['due', 100, can], ['due', 300, can]), [[2, 300], [9, 400]], 'the old day is over');
+  assert.deepEqual(both(400, can, ['due', 250, can], ['due', 300, can]), [[2, 300], [9, 400]], 'it is still to come');
+  assert.deepEqual(both(400), [[9, 400]], 'it was weeks ago, so Moodle does not list it any more');
+  assert.deepEqual([both(150, can, ['due', 100, can]), both(150, cannot, ['due', 100, cannot])], [[[9, 150]], []], 'the new one is over as well');
+  assert.deepEqual(both(400, can, ['due', 500, can]), [[1, 500]], 'the teacher has put it off for everybody since then');
+  assert.equal(both(400, can, ['due', 400, can]).length, 1, 'to the same day');
+  assert.deepEqual(both(400, cannot), [[9, 400]], 'nothing can be handed in yet, or at all');
+  assert.deepEqual(both(400, can, ['gradingdue', 300, can], ['due', 100, { ...can, url: 'https://moodle.example/mod/assign/view.php?id=1' }]), [[1, 300], [9, 400]], 'only the day for handing in is another one');
+  // What was handed in leaves the list. The other entry stays, but Moodle has nothing to do for it.
+  assert.deepEqual(both(400, {}, ['due', 300, { ...can, url: 'https://moodle.example/mod/assign/view.php?id=2' }]), [[1, 300]]);
+  assert.deepEqual(both(400, {}, ['due', 100, can], ['due', 300, can]), [[2, 300]], 'handed in since the list was told');
+  assert.deepEqual(longer(400).map(({ name, own, cmid }) => [name, own, cmid]), [['Esszé', true, 1]], 'among the deadlines it is one like the others');
+  assert.deepEqual(both(400, can, ['due', 100, can], ['extension', 400, { ...can, id: 9, url: 'https://moodle.example/mod/assign/view.php?id=1' }]), [[9, 400]], 'should a Moodle have it in the list too');
   // A day for grading is over for whoever has graded all of it.
   const works = (itemcount) => ({ action: { name: 'Grade', actionable: true, itemcount } });
   assert.deepEqual(left(['gradingdue', 100, works(0)], ['gradingdue', 110, works(3)], ['gradingdue', 300, works(0)]), [[2, 110], [3, 300]]);
   assert.deepEqual([deadlinesOf(null, 200), deadlinesOf({ events: [] }, 200)], [[], []]);
 }
+// The calendar has both days of whoever got more time, so the new one keeps what Moodle calls it.
 const named = (eventtype) => eventName({ eventtype, activityname: 'Óra', name: 'Óra is scheduled for' });
-assert.deepEqual(['due', 'extension', 'close', 'meeting_start', '', undefined, 'gradingdue', 'open'].map(named), ['Óra', 'Óra', 'Óra', 'Óra', 'Óra', 'Óra', 'Óra is scheduled for', 'Óra is scheduled for']);
+assert.deepEqual(['due', 'close', 'meeting_start', '', undefined, 'extension', 'gradingdue', 'open'].map(named), ['Óra', 'Óra', 'Óra', 'Óra', 'Óra', 'Óra is scheduled for', 'Óra is scheduled for', 'Óra is scheduled for']);
 
 // A section inside a section comes at the end of the course and belongs to a row. Of a locked one Moodle sends only the description.
 const row = (instance, uservisible = true) => ({ id: 10 + instance, modname: 'subsection', instance, uservisible });
@@ -359,6 +374,9 @@ const q = questions({ userid: 5, version: '2025041400' });
 assert.deepEqual(q.courses(), ['core_enrol_get_users_courses', { userid: 5, returnusercount: false }]);
 assert.deepEqual(questions({ userid: 5, version: '2020110900' }).courses(), ['core_enrol_get_users_courses', { userid: 5 }]);
 assert.equal(keyOf(q.contents(3)), 'core_course_get_contents {"courseid":3}');
+// More time has an entry in the calendar since Moodle 4.5. Where the version is not known, asking does no harm.
+assert.deepEqual(['2024042200', '2024100700', '', undefined].map((version) => questions({ userid: 5, version }).ownEvents()?.[0]), [undefined, 'core_calendar_get_calendar_events', 'core_calendar_get_calendar_events', 'core_calendar_get_calendar_events']);
+assert.deepEqual(Object.keys(q.ownEvents()[1].options), ['userevents', 'siteevents', 'timestart'], 'an end would hide the days after it');
 assert.equal(keyOf(q.assignments()), 'mod_assign_get_assignments {}');
 
 // ---- Assignments: where the user stands with each of them --------------------------------------------
@@ -367,6 +385,7 @@ const LISTS = 'mod_assign_get_assignments';
 const STATUS = 'mod_assign_get_submission_status';
 const OVERVIEW = 'core_courseformat_get_overview_information';
 const GROUPS = 'core_group_get_activity_allowed_groups';
+const [DAYS, OWN, ENTRY] = [CALENDAR, 'core_calendar_get_calendar_events', 'core_calendar_get_calendar_event_by_id'];
 const T = globalThis.BMTasks;
 const homework = (duedate, more) => ({ id: 1, cmid: 101, name: 'Dolgozat', duedate, allowsubmissionsfromdate: 0, cutoffdate: 0, nosubmissions: 0, grade: 100, course: 3, coursename: 'Matek', ...more });
 const mine = (status, gradingstatus = 'notgraded', extensionduedate = 0, more = {}) => ({ lastattempt: { submission: { status }, gradingstatus, extensionduedate }, ...more });
@@ -381,6 +400,7 @@ const taskOf = (a, answer) => T.taskOf(a, answer && T.readOf(a, answer));
   assert.equal(part(homework(2000), mine('submitted')), 'past');
   assert.equal(part(homework(900), mine('new', 'graded')), 'past');
   assert.equal(part(homework(900), mine('new', 'notgraded', 1500)), 'coming');
+  assert.equal(part(homework(1500), mine('new', 'notgraded', 900)), 'coming', 'put off for everybody since then');
   assert.equal(part(homework(800, { cutoffdate: 900 }), mine('new')), 'past', 'closed for good');
   assert.equal(part(homework(800, { cutoffdate: 900 }), mine('new', 'notgraded', 1500)), 'coming', 'closed, but extended');
   assert.equal(part(homework(0), mine('new')), 'undated');
@@ -487,6 +507,8 @@ const taskOf = (a, answer) => T.taskOf(a, answer && T.readOf(a, answer));
   const full = (t) => globalThis.BMDates.full(t);
   assert.deepEqual(head(homework(at(1, 20)), mine('new')), ['Még 1 nap 10 óra', '', 'Még nincs beadva', `Határidő: ${full(at(1, 20))}`]);
   assert.deepEqual(head(homework(at(-5), { cutoffdate: at(4) }), mine('new', 'notgraded', at(0, 20))), ['Még 10 óra', 'soon', 'Még nincs beadva', `Határidő: ${full(at(0, 20))} (hosszabbítva)`, `Eddig fogadják el: ${full(at(4))}`]);
+  // Of the two days the later one counts, and only the user's own is "hosszabbítva".
+  assert.deepEqual(head(homework(at(1, 20)), mine('new', 'notgraded', at(0, 20))), ['Még 1 nap 10 óra', '', 'Még nincs beadva', `Határidő: ${full(at(1, 20))}`]);
   // An extension moves the last moment too, but never to an earlier time.
   assert.deepEqual(head(homework(at(-5), { cutoffdate: at(-3) }), mine('new', 'notgraded', at(0, 20))).slice(3), [`Határidő: ${full(at(0, 20))} (hosszabbítva)`, `Eddig fogadják el: ${full(at(0, 20))}`]);
   assert.deepEqual(head(homework(at(-2)), mine('new')), ['2 napja lejárt', 'late', 'Még nincs beadva', `Határidő: ${full(at(-2))}`]);
@@ -522,7 +544,8 @@ const works = (cmid, value, waiting, content = `<strong>${value}</strong>, össz
 // Asking about all of them. What Moodle refuses stands. After trouble the older answers stay, and what has none is unknown and not nothing.
 {
   let clock = new Date(2026, 11, 10, 12).getTime();
-  Date.now = () => clock;
+  const realDate = Date;
+  globalThis.Date = class extends realDate { constructor(...args) { super(...(args.length ? args : [clock])); } static now() { return clock; } };
   const { MoodleError, createMemory: newMemory, questions: ask, keyOf: key } = globalThis.BMApi;
   const fails = (code, more) => () => { throw new MoodleError(code, code, more); };
   const [broken, busy, refused, offline] = [fails('invalidresponse'), fails('sitemaintenance', { told: true }), fails('nopermissions', { told: true }), fails('network', { network: true })];
@@ -535,16 +558,18 @@ const works = (cmid, value, waiting, content = `<strong>${value}</strong>, össz
   /** A small school. `states`: what it says about an assignment, or about one of its groups ("22/7"). */
   function school(...offered) {
     const calls = [];
-    const w = { list, states: { 2: summary(22, 20, 5), 21: summary(22, 20, 0), 22: {} }, overview: refused, groups: refused, memory: newMemory(), questions: ask({ userid: 5, version: '2025041400' }) };
+    const w = { list, states: { 2: summary(22, 20, 5), 21: summary(22, 20, 0), 22: {} }, overview: refused, groups: refused, calendar: {}, lacks: [], memory: newMemory(), questions: ask({ userid: 5, version: '2025041400' }) };
     w.asked = (name, id) => calls.filter(([one, params]) => one === name && (!id || (params.assignid === id && !params.groupid))).length;
     const say = (what, params) => (typeof what === 'function' ? what(params) : what);
-    const call = async (name, params) => {
+    const call = w.call = async (name, params) => {
       calls.push([name, params]);
+      if (name in w.calendar) return say(w.calendar[name], params);
       if (name === LISTS && params.capabilities) return { courses: say(w.list).courses.filter(({ id }) => id === 24) };
       if (name !== STATUS) return say({ [LISTS]: w.list, [OVERVIEW]: w.overview, [GROUPS]: w.groups }[name], params);
       return say(w.states[params.groupid ? `${params.assignid}/${params.groupid}` : params.assignid] ?? (params.groupid ? {} : mine('new')), params);
     };
-    w.loader = T.createLoader({ client: { call }, memory: w.memory, questions: w.questions, has: (name) => name === STATUS || name === LISTS || offered.includes(name) });
+    w.newLoader = () => T.createLoader({ client: { call }, memory: w.memory, questions: w.questions, text: (html) => html.replaceAll('&amp;', '&'), has: (name) => (name === STATUS || name === LISTS ? !w.lacks.includes(name) : offered.includes(name)) });
+    w.loader = w.newLoader();
     const seen = (tasks, trouble, more) => ({ ...more, error: trouble?.errorcode || '', task: (id) => tasks.find(({ a }) => a.id === id) });
     w.look = async (options = {}) => {
       clock += 1000;
@@ -561,35 +586,202 @@ const works = (cmid, value, waiting, content = `<strong>${value}</strong>, össz
   }
   const overview = (waiting) => ({ courseid: 24, activities: [works(102, 20, waiting)] });
 
-  { // A deadline tells only the place of the assignment. Whether that has its grade is in memory, or asked for once.
-    const w = school();
-    const place = (id) => list.courses.flatMap((course) => course.assignments).find((a) => a.id === id).cmid;
-    w.states[4] = { ...mine('new'), lastattempt: { ...mine('new').lastattempt, gradingstatus: 'graded' } };
-    assert.deepEqual([w.loader.isGraded(place(4)), w.asked(LISTS)], [false, 0], 'not known yet, and looking asks nothing');
-    await w.loader.check([place(4), place(9), 99999]);
-    assert.deepEqual([w.loader.isGraded(place(4)), w.loader.isGraded(place(9)), w.loader.isGraded(99999)], [true, false, false]);
-    assert.deepEqual([w.asked(LISTS), w.asked(STATUS), w.asked(STATUS, 4), w.asked(STATUS, 9)], [1, 2, 1, 1]);
-    await w.loader.check([place(4), place(9)]);
+  /**
+   * Somebody's deadlines, as Moodle 5.2.6 answers. In the list of them whoever got more time has only the old day. The new one is an entry of
+   * their own: among those there is little in it, and all of it comes when it is asked for by its number. What was handed in (`done`) leaves
+   * the list, and the entry stays without an `action`. `works`: { name: { id, due, longer, done } }, with days from now.
+   */
+  function diary(works, { version = '2026042006', offered = [OWN, ENTRY] } = {}) {
+    const w = school(...offered);
+    const noon = day(0);
+    const at = (days) => noon + days * 86400;
+    const all = () => Object.entries(works).map(([name, one]) => ({ name, ...one }));
+    const entry = ({ id, name, done }, number, eventtype, days) => ({
+      id: number, name: `${name} esedékes${eventtype === 'due' ? '' : ' (hosszabbítás)'}`, activityname: name, modulename: 'assign', instance: 100 + id, eventtype, timestart: at(days), timesort: at(days),
+      url: `https://suli.example/mod/assign/view.php?id=${100 + id}`, course: { id: 7, fullname: 'Angol' }, ...(!done && { action: { name: 'Beadandó hozzáadása', itemcount: 1, actionable: true } })
+    });
+    w.works = works;
+    w.list = () => ({ courses: [{ id: 7, fullname: 'Angol', assignments: all().map(({ id, name, due }) => homework(at(due), { id, cmid: 100 + id, name })) }] });
+    w.calm = {
+      [DAYS]: ({ timesortfrom }) => ({ events: all().filter(({ due, done }) => !done && at(due) >= timesortfrom).map((one) => entry(one, one.id, 'due', one.due)) }),
+      [OWN]: ({ options }) => ({ warnings: [], events: [{ id: 99, name: 'Fogorvos', eventtype: 'user', courseid: 0, timestart: at(1) }, ...all().filter(({ longer }) => longer && at(longer) >= options.timestart).map((one) => {
+        const { id, name, modulename, eventtype, timestart } = entry(one, 200 + one.id, 'extension', one.longer);
+        return { id, name, modulename, eventtype, timestart, courseid: 7, instance: one.id };
+      })] }),
+      [ENTRY]: ({ eventid }) => ({ warnings: [], event: all().filter(({ id }) => id === eventid - 200).map((one) => entry(one, eventid, 'extension', one.longer))[0] })
+    };
+    w.calendar = { ...w.calm };
+    w.questions = ask({ userid: 5, version });
+    w.loader = w.newLoader();
+    const told = () => w.loader.due().map(({ name, time }) => `${name} ${Math.round((time - noon) / 86400)}`);
+    /** What the start page has at once, and what it has when all is asked. The same steps as in js/app.js. */
+    w.start = async (seconds = 1) => {
+      clock += seconds * 1000;
+      const question = w.questions.events();
+      await w.memory.ask(key(question), () => w.call(...question));
+      const first = told();
+      await w.loader.check();
+      return [first, told()];
+    };
+    return w;
+  }
+  const twice = (...days) => [days, days];
+  const [soon, tomorrow] = [5 * 60, 86400];
+  const graded = { ...mine('new'), lastattempt: { ...mine('new').lastattempt, gradingstatus: 'graded' } };
+
+  { // What has its grade although nothing was handed in is still in the list. Moodle does not say so there, only in its state.
+    const w = diary({ Vers: { id: 9, due: -4 }, Kiselőadás: { id: 4, due: -3 }, Esszé: { id: 5, due: 2 } });
+    w.states[4] = graded;
+    assert.deepEqual(await w.start(), [['Vers -4', 'Kiselőadás -3', 'Esszé 2'], ['Vers -4', 'Esszé 2']]);
+    assert.deepEqual([w.asked(LISTS), w.asked(STATUS), w.asked(STATUS, 4), w.asked(STATUS, 9)], [1, 2, 1, 1], 'only what is late is asked about');
+    assert.deepEqual(await w.start(), twice('Vers -4', 'Esszé 2'), 'at once the next time');
     assert.deepEqual([w.asked(LISTS), w.asked(STATUS)], [1, 2], 'not again for some minutes');
     // The place of an assignment stays, so an old list will do. Its grade can be taken back.
-    clock += 86400000;
     w.states[4] = mine('new');
     w.list = broken;
-    await w.loader.check([place(4)]);
-    assert.deepEqual([w.loader.isGraded(place(4)), w.asked(LISTS), w.asked(STATUS, 4)], [false, 1, 2]);
+    assert.deepEqual((await w.start(tomorrow))[1], ['Vers -4', 'Kiselőadás -3', 'Esszé 2']);
+    assert.deepEqual([w.asked(LISTS), w.asked(STATUS, 4)], [1, 2]);
     // What Moodle does not tell, or refuses, leaves everything as it is.
-    w.states[4] = { ...mine('new'), lastattempt: { ...mine('new').lastattempt, gradingstatus: 'graded' } };
-    clock += 86400000;
-    await w.loader.check([place(4)]);
+    w.states[4] = graded;
+    await w.start(soon);
+    let before = w.asked(STATUS, 4);
     for (const trouble of [offline, refused]) {
-      clock += 86400000;
       w.states[4] = trouble;
-      await w.loader.check([place(4)]);
-      assert.equal(w.loader.isGraded(place(4)), true);
+      assert.deepEqual(await w.start(soon), twice('Vers -4', 'Esszé 2'));
+      assert.equal(w.asked(STATUS, 4), ++before, 'once');
     }
-    const before = w.asked(STATUS);
-    await w.loader.check([place(4)]);
-    assert.equal(w.asked(STATUS), before, 'refused a moment ago');
+    await w.start(soon);
+    assert.equal(w.asked(STATUS, 4), before, 'refused a moment ago');
+    // One that no list of assignments has stays, too.
+    w.works.Rejtély = { id: 77, due: -1 };
+    assert.deepEqual((await w.start(soon))[1], ['Vers -4', 'Rejtély -1', 'Esszé 2']);
+  }
+  { // Only the user's own assignments have such a state, and some schools do not offer it.
+    const [w, other] = [diary({}), diary({ Esszé: { id: 4, due: -3 } })];
+    w.calendar[DAYS] = () => ({ events: [['quiz', 'close'], ['forum', 'due'], ['assign', 'gradingdue']].map(([modulename, eventtype], i) => (
+      { id: 50 + i, name: 'Más', modulename, eventtype, timesort: day(-1), url: `https://suli.example/mod/${modulename}/view.php?id=${150 + i}`, action: { actionable: true, itemcount: 2 } })) });
+    assert.deepEqual([(await w.start())[1].length, w.asked(LISTS), w.asked(STATUS)], [3, 0, 0]);
+    for (const name of [LISTS, STATUS]) {
+      other.lacks = [name];
+      assert.deepEqual([await other.start(), other.asked(LISTS), other.asked(STATUS)], [twice('Esszé -3'), 0, 0]);
+    }
+  }
+  { // More time: of the two days only the new one is there, before the old one is over and after it.
+    const w = diary({ Esszé: { id: 4, due: -3, longer: 5 }, Vázlat: { id: 5, due: 1, longer: 6 }, Vers: { id: 6, due: 4 }, Napló: { id: 9, due: -30, longer: 7 } });
+    const asked = () => [DAYS, OWN, ENTRY].map((name) => w.asked(name));
+    assert.deepEqual(await w.start(), [['Esszé -3', 'Vázlat 1', 'Vers 4'], ['Vers 4', 'Esszé 5', 'Vázlat 6', 'Napló 7']]);
+    assert.deepEqual([asked(), w.asked(STATUS)], [[1, 1, 3], 1]);
+    assert.deepEqual(await w.start(), twice('Vers 4', 'Esszé 5', 'Vázlat 6', 'Napló 7'), 'at once the next time');
+    assert.deepEqual(asked(), [1, 1, 3], 'and nothing is asked twice');
+    // The new days are as fresh as the list.
+    Object.assign(w.works, { Esszé: { id: 4, due: -3, longer: 8 }, Napló: { id: 9, due: -30 } });
+    assert.deepEqual((await w.start(soon))[1], ['Vers 4', 'Vázlat 6', 'Esszé 8']);
+    assert.deepEqual(asked(), [2, 2, 5]);
+    w.memory.expire(); // the button "Frissítés"
+    await w.start();
+    assert.deepEqual(asked(), [3, 3, 7]);
+    // A question that fails does not bring the old day back. It is asked again the next time, also while the list is still good.
+    for (const name of [OWN, ENTRY]) {
+      for (const trouble of [busy, broken, offline]) {
+        w.calendar = { ...w.calm, [name]: trouble };
+        assert.deepEqual(await w.start(soon), twice('Vers 4', 'Vázlat 6', 'Esszé 8'), name);
+      }
+      w.calendar = { ...w.calm };
+      const before = w.asked(name);
+      await w.start();
+      assert.ok(w.asked(name) > before, name);
+    }
+    // Nor does a day without a connection.
+    w.calendar = { [DAYS]: offline, [OWN]: offline, [ENTRY]: offline };
+    assert.deepEqual(await w.start(tomorrow), twice('Vers 4', 'Vázlat 6', 'Esszé 8'));
+    w.calendar = { ...w.calm };
+    // The teacher puts it off for everybody: the later day counts. Moodle leaves the other one as it was.
+    w.works.Vázlat.due = 9;
+    assert.deepEqual((await w.start(soon))[1], ['Vers 4', 'Esszé 8', 'Vázlat 9']);
+    // The new day can be over too. Then its state tells whether it has its grade.
+    w.works.Esszé.longer = -1;
+    assert.deepEqual((await w.start(soon))[1], ['Esszé -1', 'Vers 4', 'Vázlat 9']);
+    w.states[4] = graded;
+    assert.deepEqual((await w.start(soon))[1], ['Vers 4', 'Vázlat 9']);
+    const other = diary({ 'Rajz &amp; festés': { id: 4, due: -30, longer: -2 }, Napló: { id: 9, due: -30, longer: -1 } });
+    other.states[9] = graded;
+    assert.deepEqual(await other.start(), [[], ['Rajz & festés -2']], 'in the first look, too');
+  }
+  { // Handed in: gone.
+    const w = diary({ Esszé: { id: 4, due: -3, longer: 5 }, Vázlat: { id: 5, due: 1, longer: 6 } });
+    const page = async (id, status, more) => { // the assignment's own page, after the user has saved something there
+      clock += 1000;
+      w.states[id] = mine(status);
+      Object.assign(w.states[id].lastattempt, more);
+      await w.loader.one({ id, cmid: 100 + id, course: 7 }, true);
+      w.memory.expire(DAYS);
+    };
+    await w.start();
+    clock += 1000;
+    await w.loader.one({ id: 5, cmid: 105, course: 7 }, true);
+    assert.deepEqual([await w.start(), w.asked(OWN), w.asked(ENTRY)], [twice('Esszé 5', 'Vázlat 6'), 1, 2], 'a look at its page changes nothing');
+    await page(5, 'draft');
+    assert.deepEqual([await w.start(), w.asked(OWN), w.asked(ENTRY)], [twice('Esszé 5', 'Vázlat 6'), 2, 4], 'a draft is not handed in, and Moodle is asked again');
+    // At once, also when Moodle does not answer one of the questions: the old list still has the old day.
+    w.works.Esszé.done = true;
+    await page(4, 'submitted');
+    for (const name of [DAYS, ENTRY]) {
+      w.calendar = { ...w.calm, [name]: offline };
+      assert.deepEqual(await w.start(), twice('Vázlat 6'), name);
+    }
+    w.calendar = { ...w.calm };
+    assert.deepEqual(await w.start(soon), twice('Vázlat 6'));
+    // The teacher lets the user go on with it. The list tells of that first, and Moodle's newest word counts.
+    w.works.Esszé.done = false;
+    w.states[4] = mine('reopened');
+    assert.deepEqual(await w.start(soon), twice('Esszé 5', 'Vázlat 6'));
+    // Somebody of the group handed it in for all of them.
+    w.works.Esszé.done = true;
+    await page(4, 'new', { teamsubmission: { status: 'submitted' } });
+    assert.deepEqual((await w.start())[0], ['Vázlat 6']);
+    Object.assign(w.works.Esszé, { done: false });
+    w.states[4] = mine('new');
+    await w.start(soon);
+    // On the website, or on another device.
+    w.works.Vázlat.done = true;
+    assert.deepEqual((await w.start(soon))[1], ['Esszé 5']);
+  }
+  { // When a whole course is deleted, Moodle leaves the entry behind and cannot tell anything about it any more. (That of a single assignment goes with it.)
+    const w = diary({ Esszé: { id: 4, due: 1, longer: 5 }, Vázlat: { id: 5, due: 1, longer: 6 } });
+    await w.start();
+    w.calendar = { ...w.calm, [DAYS]: () => ({ events: [] }), [ENTRY]: (params) => (params.eventid === 204 ? fails('invalidrecordunknown', { told: true })() : w.calm[ENTRY](params)) };
+    assert.deepEqual((await w.start(soon))[1], ['Vázlat 6']);
+    const before = w.asked(ENTRY);
+    assert.deepEqual(await w.start(soon), twice('Vázlat 6'));
+    assert.equal(w.asked(ENTRY), before + 1, 'refused a moment ago');
+    // It refuses even the list of them then, every time. The new days that are known stay, and what is done still leaves.
+    w.calendar = { ...w.calm, [OWN]: fails('invalidrecordunknown', { told: true }) };
+    const lists = w.asked(OWN);
+    Object.assign(w.works, { Esszé: { id: 4, due: 1, longer: 5 }, Vázlat: { id: 5, due: 1, longer: 7 }, Vers: { id: 6, due: -1, longer: 4 } });
+    w.states[6] = mine('new', 'notgraded', day(4));
+    assert.deepEqual((await w.start(soon))[1], ['Esszé 1', 'Vers 4', 'Vázlat 7'], 'of the others only the state tells, once the old day is over');
+    w.works.Vázlat.done = true;
+    assert.deepEqual((await w.start(soon))[1], ['Esszé 1', 'Vers 4']);
+    assert.equal(w.asked(OWN), lists + 1, 'refused a moment ago');
+  }
+  { // Before Moodle 4.5 there is no such entry, so nobody asks for it. The state of what is late has the new day in every version.
+    const works = () => ({ Esszé: { id: 4, due: -3, longer: 5 }, Vers: { id: 6, due: 4 } });
+    for (const w of [diary(works(), { version: '2024042200' }), diary(works(), { offered: [OWN] }), diary(works(), { offered: [ENTRY] })]) {
+      w.states[4] = mine('new', 'notgraded', day(5));
+      assert.deepEqual(await w.start(), [['Esszé -3', 'Vers 4'], ['Vers 4', 'Esszé 5']]);
+      assert.deepEqual([w.asked(OWN), w.asked(ENTRY)], [0, 0]);
+      assert.deepEqual(await w.start(), twice('Vers 4', 'Esszé 5'));
+      // Put off for everybody since then, and that day is over as well.
+      w.works.Esszé.due = -1;
+      w.states[4] = mine('new', 'notgraded', day(-2));
+      assert.deepEqual((await w.start(soon))[1], ['Esszé -1', 'Vers 4']);
+    }
+    // The same where Moodle does not want to tell. It is not asked again for hours.
+    const w = diary(works());
+    w.states[4] = mine('new', 'notgraded', day(5));
+    w.calendar = { ...w.calm, [OWN]: refused };
+    await w.start();
+    assert.deepEqual([await w.start(soon), w.asked(OWN), w.asked(ENTRY)], [twice('Vers 4', 'Esszé 5'), 1, 0]);
   }
   { // Trouble leaves the old numbers, and says so.
     const w = school(OVERVIEW, GROUPS);
@@ -749,7 +941,7 @@ const works = (cmid, value, waiting, content = `<strong>${value}</strong>, össz
       assert.equal(w.asked(STATUS), 5);
     }
   }
-  Date.now = realNow;
+  globalThis.Date = realDate;
 }
 
 // ---- Formatted texts ---------------------------------------------------------------------------------
@@ -1379,12 +1571,13 @@ const works = (cmid, value, waiting, content = `<strong>${value}</strong>, össz
   assert.equal(await late, 'numbers');
   await settle();
   assert.deepEqual([[...disk.rows.keys()].filter((key) => /^(overview|grades)$/.test(key)), (await begin()).peek('grades')], [[], null]);
-  // The question about the deadlines has the day in it. Tomorrow those of today have to do.
+  // The questions about the deadlines and about the user's own entries have the day in them. Tomorrow the answers of today have to do.
   const { questions, keyOf } = globalThis.BMApi;
-  const today = keyOf(questions({ userid: 7 }).events());
+  const daily = () => ['events', 'ownEvents'].map((name) => keyOf(questions({ userid: 7 })[name]()));
+  const today = daily();
   const realDate = globalThis.Date;
   globalThis.Date = class extends realDate { constructor(...args) { super(...(args.length ? args : [clock + DAY])); } static now() { return clock + DAY; } };
-  assert.equal(keyOf(questions({ userid: 7 }).events()), today);
+  assert.deepEqual(daily(), today);
   globalThis.Date = realDate;
   assert.notEqual(keyOf(questions({ userid: 7 }).contents(3)), keyOf(questions({ userid: 7 }).contents(4)));
   Date.now = realNow;

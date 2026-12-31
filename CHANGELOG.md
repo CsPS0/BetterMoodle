@@ -145,7 +145,7 @@ Fixed: something that had opened was listed as overdue on the dashboard, and cho
 
 A web page cannot do everything: it does not notify you while it is closed, it cannot save a Google Drive video whose owner turned downloading off, and it cannot sign in with a school's Microsoft or Google account. Quizzes and messages open on Moodle's website, which it cannot restyle either; that is what the extension is for.
 
-Fixed: the start page called things late that you could do nothing about, such as work on paper, an assignment that is closed, or one that has its grade already. A .json file could not be downloaded. With a bad connection right after an update, the app could start with files of two versions and stay empty. Under **Megjelenés → Kurzusaid egyenként** the word "null" stood below the picture of a course.
+Fixed: the start page called things late that you could do nothing about, such as work on paper, an assignment that is closed, or one that has its grade already. After you got more time for an assignment, it still showed the old deadline, and called it late once that day was over. A .json file could not be downloaded. With a bad connection right after an update, the app could start with files of two versions and stay empty. Under **Megjelenés → Kurzusaid egyenként** the word "null" stood below the picture of a course.
 
 ### The Android app and the web app
 

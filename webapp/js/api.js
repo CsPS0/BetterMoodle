@@ -354,14 +354,20 @@
   }
 
   const MOST = 50; // Moodle tells no more deadlines at once
+  /** Two weeks back. From the start of the day, so that a question with it stays the same all day. */
+  const lately = () => Math.floor(new Date().setHours(0, 0, 0, 0) / 1000) - 14 * 86400;
   /**
    * What the app asks, each in one place, so that two pages that need the same answer ask once.
    * Every question is [function, parameters].
    */
   const questions = (session) => ({
     courses: () => ['core_enrol_get_users_courses', { userid: session.userid, ...(Number(session.version) >= 2021051700 ? { returnusercount: false } : {}) }],
-    /** What has a deadline, two weeks back. The start of the day, so that the question stays the same all day. */
-    events: () => ['core_calendar_get_action_events_by_timesort', { timesortfrom: Math.floor(new Date().setHours(0, 0, 0, 0) / 1000) - 14 * 86400, limitnum: MOST }],
+    /** What has a deadline. */
+    events: () => ['core_calendar_get_action_events_by_timesort', { timesortfrom: lately(), limitnum: MOST }],
+    /** What is in the calendar for this user alone. Since Moodle 4.5 more time for an assignment is there. Null for an older one: it has nothing to tell. */
+    ownEvents: () => ((Number(session.version) || Infinity) < 2024100700 ? null : ['core_calendar_get_calendar_events', { options: { userevents: true, siteevents: false, timestart: lately() } }]),
+    /** One entry with everything in it. Those of the question before have little more than a number and a time. */
+    event: (eventid) => ['core_calendar_get_calendar_event_by_id', { eventid }],
     contents: (courseid) => ['core_course_get_contents', { courseid }],
     /** The assignments of one course, also for whoever looks after it without being enrolled, or those of all. */
     assignments: (courseid) => ['mod_assign_get_assignments', courseid ? { courseids: [courseid], includenotenrolledcourses: true } : {}],
@@ -377,16 +383,17 @@
     forum: (forumid, page = 0) => ['mod_forum_get_forum_discussions', { forumid, page, perpage: 50 }],
     posts: (discussionid) => ['mod_forum_get_discussion_posts', { discussionid, sortby: 'created', sortdirection: 'ASC' }]
   });
-  /** What an answer is remembered under. The day in the question about the deadlines is left out: without a connection those of yesterday have to do. */
-  const keyOf = ([name, args]) => `${name} ${JSON.stringify({ ...args, timesortfrom: undefined })}`;
+  /** What an answer is remembered under. The day in a question is left out: without a connection the answer of yesterday has to do. */
+  const keyOf = ([name, args]) => `${name} ${JSON.stringify(args, (key, value) => (/^time(sortfrom|start)$/.test(key) ? undefined : value))}`;
 
   // ---------------------------------------------------------------- what the answers mean
   const opens = (event) => /^(open|meeting_start)/.test(event.eventtype || '');
   /**
-   * "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded.
+   * "<activity> is due": the date says that already. The rest Moodle says best: it opens, it is due to be graded, it is due later for this user.
    * Of an online lesson it has only half a sentence, "<activity> is scheduled for".
    */
-  const eventName = (event) => (/^(due|extension|close|meeting_start|)$/.test(event.eventtype || '') && event.activityname) || event.name;
+  const eventName = (event) => (/^(due|close|meeting_start|)$/.test(event.eventtype || '') && event.activityname) || event.name;
+  const timeOf = (event) => event.timesort || event.timestart;
 
   function idIn(url) {
     try { return Number(new URL(url).searchParams.get('id')) || 0; } catch { return 0; }
@@ -396,19 +403,29 @@
     const url = event.url || event.viewurl || '';
     const inCourse = event.course?.id > 1; // 1 is the front page of the site
     return {
-      id: event.id, name: text(eventName(event) || ''), time: event.timesort || event.timestart, type: event.modulename || '', opens: opens(event),
+      id: event.id, name: text(eventName(event) || ''), time: timeOf(event), type: event.modulename || '', opens: opens(event),
       own: /^(due|extension)$/.test(event.eventtype || ''), // the user is to hand it in
       courseid: inCourse ? event.course.id : 0, course: inCourse ? text(event.course.fullname || '') : '', url, cmid: event.modulename ? idIn(url) : 0
     };
   }
   /** Whether nothing is to be done about it after its time: it has opened or begun, Moodle takes nothing (any more), or all of it is graded. */
   const isDone = (event) => opens(event) || event.action?.actionable === false || (event.eventtype === 'gradingdue' && event.action?.itemcount === 0);
-  /** What has a deadline, the earliest first. Who got more time has a second entry for the same thing in Moodle 4.5 or newer. */
-  function deadlinesOf(answer, now, text) {
-    const all = answer?.events || [];
-    const longer = new Set(all.filter((event) => event.eventtype === 'extension').map(({ url }) => url));
-    return all.filter((event) => (event.timesort >= now || !isDone(event)) && !(event.eventtype === 'due' && longer.has(event.url)))
-      .map((event) => eventOf(event, text)).sort((a, b) => a.time - b.time);
+  const isExtension = ({ eventtype }) => eventtype === 'extension';
+  /** The day in Moodle's list that everybody has for what this user got more time for. */
+  const oldDay = (answer, { url }) => (answer?.events || []).find((event) => event.eventtype === 'due' && event.url === url);
+  /**
+   * What has a deadline, the earliest first. Moodle's list has only the old day of whoever got more time. The new one is an entry of its own,
+   * and comes in `longer`. The later of the two counts, for the teacher can also have put it off for everybody since then. An entry without
+   * an action is for work that is handed in: then neither counts.
+   */
+  function deadlinesOf(answer, now, text, longer = []) {
+    const all = new Map([...(answer?.events || []), ...longer].map((event) => [event.id, event]));
+    for (const event of [...all.values()].filter(isExtension)) {
+      const both = [event, oldDay(answer, event)].filter(Boolean).sort((a, b) => timeOf(b) - timeOf(a));
+      for (const { id } of event.action ? both.slice(1) : both) all.delete(id);
+    }
+    return [...all.values()].filter((event) => timeOf(event) >= now || !isDone(event))
+      .map((event) => eventOf(isExtension(event) ? { ...event, eventtype: 'due' } : event, text)).sort((a, b) => a.time - b.time);
   }
   /** There can be more of them than Moodle has told. */
   const isCut = (answer) => (answer?.events || []).length >= MOST;
@@ -420,7 +437,7 @@
     const all = answers.flatMap((answer) => answer?.weeks || []).flatMap((week) => week.days || []).flatMap((one) => one.events || []);
     const [from, to] = [0, 1].map((n) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + n) / 1000);
     return [...new Map(all.map((event) => [event.id, event])).values()].filter(({ timestart, timeduration = 0 }) => timestart < to && timestart + timeduration >= from)
-      .sort((a, b) => (a.timesort || a.timestart) - (b.timesort || b.timestart));
+      .sort((a, b) => timeOf(a) - timeOf(b));
   }
 
   // ---- grades
@@ -527,5 +544,5 @@
     return a === b;
   }
 
-  root.BMApi = { login, createClient, createMemory, MoodleError, wordsOf, messageFor, encode, deadlinesOf, isCut, eventName, eventOf, onDay, gradesOf, totalsOf, threadOf, hasPosted, inOverview, sectionsOf, isBlank, hasMore, answerOf, sameAnswer, questions, keyOf, FRESH, SETTLED, PATIENCE };
+  root.BMApi = { login, createClient, createMemory, MoodleError, wordsOf, messageFor, encode, deadlinesOf, oldDay, isExtension, isCut, eventName, eventOf, onDay, gradesOf, totalsOf, threadOf, hasPosted, inOverview, sectionsOf, isBlank, hasMore, answerOf, sameAnswer, questions, keyOf, FRESH, SETTLED, PATIENCE };
 })(globalThis);
