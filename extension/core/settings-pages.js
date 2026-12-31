@@ -857,7 +857,7 @@
           { key: 'updateCheck', type: 'switch', title: tr('Új változat keresése'), desc: tr('Naponta egyszer megkérdezi a GitHubtól, van-e újabb. Rólad semmit nem küld el.'), words: tr('frissítés verzió') },
           { type: 'button', title: tr('Keresés most'), desc: tr('Megkérdezi, hogy van-e újabb változat.'), label: tr('Keresés'), run: lookForUpdate }
         ] } : null,
-        { title: tr('Az adataid'), note: tr('A BetterMoodle a böngésződben dolgozik. Nincs saját szervere, és nem gyűjt rólad adatot: a te Moodle-oldaladdal beszél, és a GitHubtól kérdezi meg, van-e új változat.'), node: () => null }
+        { title: tr('Az adataid'), note: tr('A BetterMoodle a böngésződben dolgozik. Nincs saját szervere, és a készítői semmit sem kapnak meg abból, amit csinálsz.'), node: () => null }
       ];
     }
   });

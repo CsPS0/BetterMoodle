@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import '../extension/core/i18n.js';
 import '../extension/content/tasks.js';
 
-const { stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, dayOf, timeLeft } = globalThis.BetterMoodleTasks;
+const { stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, dayOf, timeLeft, wordsOf, fromEvents, asTasks, unsure, lookUp, deadlines, stillDue, withDays } = globalThis.BetterMoodleTasks;
 
 // Moodle's own sentences; a course can have another language than the user.
 const names = stateNames([
@@ -152,5 +152,122 @@ assert.deepEqual([at(2026, 11, 23, 23), at(2026, 11, 24, 23), at(2026, 11, 25, 1
   ['Tegnap', 'Ma', 'Holnap', 'Dec. 22.', '2025. nov. 3.', '2027. jan. 1.']);
 assert.deepEqual([59, 3600, 5400, 86400, 86400 + 18 * 3600 + 60, 6 * 86400 + 3600, 8 * 86400 + 7200].map(timeLeft),
   ['Még 0 perc', 'Még 1 óra', 'Még 1 óra 30 perc', 'Még 1 nap', 'Még 1 nap 18 óra', 'Még 6 nap 1 óra', 'Még 8 nap']);
+
+// --- Nothing is late that takes nothing any more: work on paper, or closed. Before its day it is still ahead ---
+const closed = { id: '90', due: 900, state: 'todo', shut: true };
+assert.deepEqual([partOf(closed, 1000), isOpen(closed, 1000)], ['past', false]);
+assert.deepEqual([partOf(closed, 800), isOpen(closed, 800)], ['coming', true]);
+assert.equal(partOf({ ...closed, shut: false }, 1000), 'late');
+
+// --- What is due: Moodle's list has the day of the whole class, more time is an event of its own ---
+const DAY = 86400;
+const now = 1_900_000_000;
+const event = (id, instance, eventtype, day, more = {}) => ({
+  id, modulename: 'assign', instance, eventtype, timesort: now + day * DAY, activityname: `Feladat ${instance}`, course: { id: 7 }, action: { actionable: true },
+  name: `Feladat ${instance} esedékes${eventtype === 'extension' ? ' (hosszabbítás)' : ''}`, url: `https://moodle.example.edu/mod/assign/view.php?id=${instance}`, ...more
+});
+const takesNothing = { action: { actionable: false } };
+// As content.js does it: only a deadline has the name of its activity.
+const describe = (e) => ({ name: e.eventtype === 'due' ? e.activityname : e.name, courseId: String(e.course.id), url: e.url });
+const list = (events, said = {}) => deadlines(events, said, now, describe);
+const shown = (all, at = now) => stillDue(all, at).map((d) => [d.name, (d.timesort - now) / DAY]);
+
+const more = list([event(1, 11, 'due', -3), event(2, 12, 'due', 2), event(9, 11, 'extension', 4)]);
+assert.deepEqual(shown(more), [['Feladat 12', 2], ['Feladat 11', 4]]);
+// The calendar has the new day too. With the same id it stands there once.
+assert.deepEqual(more.map((d) => d.id), ['2', '9']);
+// The later day counts, also when the teacher moved it further for everybody afterwards.
+assert.deepEqual(list([event(1, 11, 'due', 6), event(9, 11, 'extension', 2)]).map((d) => [d.id, d.timesort]), [['1', now + 6 * DAY]]);
+// Moodle's list begins two weeks ago. More time brings back what was due before that, unless it is over just as long.
+assert.deepEqual(shown(list([event(9, 13, 'extension', 10), event(10, 14, 'extension', -40)])), [['Feladat 13', 10]]);
+// An event of more time has no time to sort by in Moodle's own table.
+assert.deepEqual(shown(list([event(9, 13, 'extension', 0, { timesort: null, timestart: now + 5 * DAY })])), [['Feladat 13', 5]]);
+
+// --- What is not late once its day is over. The list is saved, so that is decided when it is read ---
+const passing = list([
+  event(1, 21, 'due', -2, takesNothing), event(2, 22, 'due', 3, takesNothing), event(3, 23, 'due', -1),
+  event(4, 24, 'open', -1, { modulename: 'quiz' }), event(5, 25, 'open', 1, { modulename: 'quiz' }), event(6, 26, 'close', -1, { modulename: 'quiz' }),
+  event(7, 27, 'meeting_start', -1, { modulename: 'bigbluebuttonbn' }), event(8, 28, 'close', -1, { modulename: 'feedback', ...takesNothing }), event(9, 29, undefined, -1)
+]);
+assert.deepEqual(shown(passing).map(([name]) => name), ['Feladat 23', 'Feladat 26 esedékes', 'Feladat 29 esedékes', 'Feladat 25 esedékes', 'Feladat 22']);
+assert.deepEqual(shown(passing, now + 4 * DAY).map(([name]) => name), ['Feladat 23', 'Feladat 26 esedékes', 'Feladat 29 esedékes']);
+// A teacher's own deadline for grading is another line than the students' day.
+assert.deepEqual(list([event(1, 31, 'gradingdue', -3), event(2, 31, 'due', -5)]).length, 2);
+
+// --- What the lists do not tell is asked by the assignment's name, but only where it would be called late ---
+assert.equal(wordsOf(' Több idő & (1. rész) / "a+b" [x]? '), 'Több idő 1 rész a b x'); // Moodle would read the rest as a pattern
+assert.equal(wordsOf('?!'), '');
+const task = (id, day, more = {}) => ({ id: String(id), name: `Feladat ${id}`, courseId: '7', due: now + day * DAY, state: 'todo', ...more });
+const asked = (tasks, said = {}) => unsure(tasks, said, now).map((t) => t.id);
+const doubtful = [task(41, -3), task(42, -1), task(43, -2, { shut: true }), task(44, 2), task(45, -2, { state: 'submitted' }), task(46, -2, { state: 'graded' }), task(47, 0, { due: 0 })];
+assert.deepEqual(asked(doubtful), ['42', '41']);
+// For ten minutes the answer counts, also when it was that nothing is known.
+assert.deepEqual(asked(doubtful, { 41: { at: now - 700 }, 42: { at: now - 500 } }), ['41']);
+// The same with the list of deadlines, which has the names and the courses for it.
+const ofList = asTasks(list([event(1, 41, 'due', -3), event(2, 42, 'due', -1, takesNothing), event(3, 43, 'due', -4), event(4, 43, 'extension', 1), event(5, 44, 'close', -1, { modulename: 'quiz' }), event(6, 45, 'gradingdue', -1)]));
+assert.deepEqual(unsure(ofList, {}, now), [task(41, -3, { shut: false })]);
+
+// Moodle answers in turn, and nothing after the first that failed.
+const moodle = (answers) => {
+  const questions = [];
+  return { questions, ask: async (requests) => {
+    questions.push(requests.map(([, { searchvalue }]) => searchvalue));
+    const given = [];
+    for (const [method, { courseid, searchvalue }] of requests) {
+      assert.deepEqual([method, courseid], ['core_calendar_get_action_events_by_course', 7]);
+      given.push(answers[searchvalue] ? { error: false, data: { events: answers[searchvalue] } } : { error: true, exception: { errorcode: 'invalidrecordunknown' } });
+      if (!answers[searchvalue]) break;
+    }
+    return given;
+  } };
+};
+const { ask, questions } = moodle({
+  // The words of one name can be in another name as well.
+  'Feladat 51': [event(1, 5, 'due', -3), event(2, 51, 'due', -3), event(3, 51, 'extension', 4), event(4, 5, 'extension', 9)],
+  'Feladat 53': [event(5, 53, 'due', -20, takesNothing)], 'Feladat 54': []
+});
+// An event that a deleted course left behind makes the question with its name fail every time. The others must not suffer for it.
+assert.deepEqual(await lookUp([task(51, -3), task(52, -3), task(53, -20), task(54, -3), task(55, -3, { name: '?!' })], {}, ask, now), {
+  51: { at: now, due: now + 4 * DAY, event: '3', shut: false }, 52: { at: now }, 53: { at: now, due: now - 20 * DAY, event: '5', shut: true }, 54: { at: now }, 55: { at: now }
+});
+assert.deepEqual(questions, [['Feladat 51', 'Feladat 52', 'Feladat 53', 'Feladat 54'], ['Feladat 53', 'Feladat 54']]);
+// What was known stays when a question fails, and makes room for an answer: more time can be taken back.
+const before = { due: now + 20 * DAY, event: '8', shut: false, graded: true };
+assert.deepEqual(await lookUp([task(52, -3), task(53, -20), task(54, -3)], { 52: { at: 1, ...before }, 53: { at: 1, ...before }, 54: { at: 1, ...before } }, ask, now), {
+  52: { at: now, ...before }, 53: { at: now, due: now - 20 * DAY, event: '5', shut: true, graded: true }, 54: { at: now, graded: true }
+});
+// Ten at a time. A Moodle that refuses everything, or does not know the question at all, is left alone.
+const many = Array.from({ length: 25 }, (_, i) => task(100 + i, -3));
+const all = moodle(Object.fromEntries(many.map((t) => [t.name, []])));
+await lookUp(many, {}, all.ask, now);
+assert.deepEqual(all.questions.map((q) => q.length), [10, 10, 5]);
+const none = moodle({});
+assert.equal(Object.values(await lookUp(many, {}, none.ask, now)).filter((k) => k.at === now).length, 25);
+assert.equal(none.questions.length, 3);
+let old = 0;
+await lookUp(many, {}, async () => { old++; return null; }, now);
+assert.equal(old, 1);
+
+// --- What was asked counts where the list would call something late, and only there ---
+const withSaid = (said) => shown(list([event(1, 61, 'due', -3), event(2, 62, 'due', 2)], said));
+assert.deepEqual(withSaid({ 61: { at: now, due: now + 4 * DAY, event: '9', shut: false } }), [['Feladat 62', 2], ['Feladat 61', 4]]);
+assert.deepEqual(list([event(1, 61, 'due', -3)], { 61: { at: now, due: now + 4 * DAY, event: '9', shut: false } }).map((d) => d.id), ['9']);
+// It has its grade although nothing was handed in, such as an oral exam.
+assert.deepEqual(withSaid({ 61: { at: now, graded: true } }), [['Feladat 62', 2]]);
+// The list is newer: somebody may have opened it again, or taken back the time of what is not over yet.
+assert.deepEqual(withSaid({ 61: { at: now, due: now - 3 * DAY, event: '1', shut: true }, 62: { at: 1, due: now + 9 * DAY, event: '9', shut: false } }), [['Feladat 61', -3], ['Feladat 62', 2]]);
+assert.deepEqual(withSaid({ 61: { at: now, due: now - 5 * DAY, event: '1', shut: false } }), [['Feladat 61', -3], ['Feladat 62', 2]]);
+// What was handed in is not in Moodle's list any more, whatever was known about it.
+assert.deepEqual(shown(list([], { 61: { at: now, due: now + 4 * DAY, event: '9', shut: false } })), []);
+
+// --- Feladatok and the numbers on the books: the same days for the assignments of a course ---
+const own = fromEvents([event(1, 71, 'due', -1), event(2, 71, 'extension', 5), event(3, 72, 'due', 2), event(4, 72, 'extension', 9), event(5, 73, 'due', 3, takesNothing), event(6, 74, 'extension', 6)]);
+const answered = { 75: { at: now, due: now + 3 * DAY, event: '7', shut: false }, 76: { at: now, due: now - 20 * DAY, event: '8', shut: true }, 77: { at: now } };
+const works = withDays([task(71, -1), task(72, 2), task(73, 3), task(74, 0, { due: 0 }), task(75, -30), task(76, -20), task(77, -2), task(78, -2, { state: 'submitted' })], own, answered, now);
+assert.deepEqual(works.map((t) => [t.id, t.due && (t.due - now) / DAY, partOf(t, now)]), [
+  ['71', 5, 'coming'], ['72', 9, 'coming'], ['73', 3, 'coming'], ['74', 6, 'coming'], ['75', 3, 'coming'], ['76', -20, 'past'], ['77', -2, 'late'], ['78', -2, 'past']
+]);
+// Work on paper is over with its day.
+assert.equal(partOf(works[2], now + 4 * DAY), 'past');
 
 console.log('Assignment page: all checks passed');

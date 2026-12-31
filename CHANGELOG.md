@@ -92,7 +92,10 @@ For those who grade and look after a course but may not edit it, or may do only 
 - If a Moodle does not hand out the list of your courses, a link in a post or in the calendar no longer gets into the menu as one of them.
 - A grade written in words ("Megfelelt") is shown as it is. It used to be a dash.
 - **Ctrl+K** and the permission for plugins no longer come up where plugins may not run, such as in a quiz's secure window or before signing in.
+- What you can do nothing about is no longer called late: work on paper, an assignment or a quiz that is closed, and, with Moodle 5.1 or newer, work that has its grade although you handed nothing in.
+- If you got more time for an assignment, the new deadline counts, on the dashboard, in **Feladatok**, in the popup and in the side panel. It used to be late under the old one. The calendar shows both days, as Moodle's own does. This needs Moodle 4.5 or newer.
 - An online lesson that has begun is no longer overdue. This also goes for the Android app and the web app.
+- BetterMoodle no longer takes note of the Google Drive videos in other websites. It kept the title and the links of every embedded Drive player until you closed the browser, though only those in Moodle are of use. They never left your computer.
 - The setting **Videók és mappák kibontása helyben** now says that Moodle may count these activities as opened, because BetterMoodle reads them when you open the course.
 
 ### For students, and for everybody

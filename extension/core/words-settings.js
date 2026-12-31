@@ -541,7 +541,7 @@ BetterMoodleI18n.add({
   'Weboldal': ['Website', 'Website'],
   'Letöltés, Android-alkalmazás és webalkalmazás.': ['Download, Android app and web app.', 'Download, Android-App und Web-App.'],
   'Az adataid': ['Your data', 'Deine Daten'],
-  'A BetterMoodle a böngésződben dolgozik. Nincs saját szervere, és nem gyűjt rólad adatot: a te Moodle-oldaladdal beszél, és a GitHubtól kérdezi meg, van-e új változat.': ['BetterMoodle works in your browser. It has no server of its own and collects nothing about you: it talks to your Moodle, and asks GitHub whether there is a new version.', 'BetterMoodle arbeitet in deinem Browser. Es hat keinen eigenen Server und sammelt nichts über dich: Es spricht mit deinem Moodle und fragt GitHub, ob es eine neue Version gibt.'],
+  'A BetterMoodle a böngésződben dolgozik. Nincs saját szervere, és a készítői semmit sem kapnak meg abból, amit csinálsz.': ['BetterMoodle works in your browser. It has no server of its own, and its makers receive nothing of what you do.', 'BetterMoodle arbeitet in deinem Browser. Es hat keinen eigenen Server, und seine Macher erfahren nichts von dem, was du tust.'],
   'Új változat keresése': ['Look for new versions', 'Nach neuen Versionen suchen'],
   'Naponta egyszer megkérdezi a GitHubtól, van-e újabb. Rólad semmit nem küld el.': ['Asks GitHub once a day whether there is a newer one. It sends nothing about you.', 'Fragt GitHub einmal am Tag, ob es eine neuere gibt. Über dich wird nichts gesendet.'],
   'frissítés verzió': ['update upgrade', 'Update Aktualisierung'],

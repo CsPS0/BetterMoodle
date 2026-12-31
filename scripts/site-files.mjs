@@ -15,7 +15,7 @@ const DOCS = [
   ['docs/android.md', 'Android app', 'screens, sign-in, handing in, notifications, building and testing'],
   ['docs/webapp.md', 'Web app', 'the installable web app on the Moodle mobile API'],
   ['docs/development.md', 'Development', 'loading, checking, packaging, releases, the website'],
-  ['docs/store.md', 'Chrome Web Store', 'package, listing texts and answers for publishing the extension'],
+  ['docs/store.md', 'Stores', 'packages, listing texts and answers for publishing the extension in the stores of Chrome and Firefox'],
 ];
 
 const LLMS = `# BetterMoodle

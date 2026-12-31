@@ -21,13 +21,13 @@ The video joiner has its own test, which needs ffmpeg and ffprobe on the PATH:
 ```bash
 node scripts/test-video.mjs
 
-# Reading and sorting assignments (extension/content/tasks.js)
+# Reading and sorting assignments, what is late, and more time for one student (extension/content/tasks.js)
 node scripts/test-tasks.mjs
 
 # What stands in the header of a teacher's page (extension/content/teacher.js)
 node scripts/test-teacher.mjs
 
-# What a student can do with an assignment, and which events are deadlines (extension/content/student.js)
+# What a student can do with an assignment (extension/content/student.js)
 node scripts/test-student.mjs
 node scripts/test-downloads.mjs
 
@@ -57,6 +57,9 @@ node scripts/test-state.mjs
 
 # New versions: which one is later, when GitHub is asked, who is told (extension/background.js)
 node scripts/test-updates.mjs
+
+# The packages: what is in all four of them, and whose copy the browser updates (scripts/package.mjs)
+node scripts/test-packages.mjs
 
 # Reports of a problem: what they say about the browser, and that they say nothing about the user (extension/core/report.js)
 node scripts/test-report.mjs
@@ -100,10 +103,11 @@ node scripts/package.mjs --target firefox  # dist/BetterMoodle-firefox.zip (+ ve
 The Firefox build is generated from the same sources. The packager rewrites the Chrome manifest: `background.service_worker` becomes `background.scripts` (Firefox has no extension service workers), `side_panel` becomes `sidebar_action` (the popup and background open it with `sidebarAction.open()` when `chrome.sidePanel` is missing), the `sidePanel` permission is dropped, and a Gecko add-on id is added (`bettermoodle@csps0.github.io`, Firefox 128+). Firefox has no sandboxed extension pages, so that build only has the official plugins. Firefox's default content security policy turns every `http` request of the extension's own pages into `https`, so the packager writes Chrome's default instead: some schools have no `https`. Firefox also takes the name of a download from its address and not from the server's answer; `core/download-name.js` gives it the right one. Its files sit at the ZIP root, the layout Firefox and addons.mozilla.org expect. To try it: `about:debugging` -> **This Firefox** -> **Load Temporary Add-on…** -> pick the ZIP. Temporary add-ons are removed when Firefox restarts; a permanent install needs the add-on signed on addons.mozilla.org. It was last tested in Firefox 162, with a script and a temporary profile.
 
 ```bash
-node scripts/package.mjs --target store    # dist/BetterMoodle-store.zip (+ versioned copy)
+node scripts/package.mjs --target store          # dist/BetterMoodle-store.zip (+ versioned copy)
+node scripts/package.mjs --target firefox-store  # dist/BetterMoodle-firefox-store.zip (+ versioned copy)
 ```
 
-The package for the Chrome Web Store, and everything about publishing there, is in [store.md](store.md).
+The packages for the stores of Chrome and Firefox. How they differ from the ones above, and everything about publishing there, is in [store.md](store.md). With `--out <folder>` every package goes to another folder than `dist/`.
 
 Builds are reproducible: the same sources and version give a byte-identical ZIP. `dist/` is git-ignored; builds are never committed.
 

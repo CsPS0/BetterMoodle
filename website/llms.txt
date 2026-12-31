@@ -27,7 +27,7 @@
 - [Android app](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/android.md): screens, sign-in, handing in, notifications, building and testing
 - [Web app](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/webapp.md): the installable web app on the Moodle mobile API
 - [Development](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/development.md): loading, checking, packaging, releases, the website
-- [Chrome Web Store](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/store.md): package, listing texts and answers for publishing the extension
+- [Stores](https://raw.githubusercontent.com/CsPS0/BetterMoodle/main/docs/store.md): packages, listing texts and answers for publishing the extension in the stores of Chrome and Firefox
 
 ## Optional
 

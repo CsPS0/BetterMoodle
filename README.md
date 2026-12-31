@@ -80,7 +80,7 @@ node scripts/package.mjs           # local test build -> dist/BetterMoodle.zip
 
 Releases are built by CI: push a tag like `v1.1.0` and the release workflow builds the Chrome and Firefox extensions, the web app and the Android app with that version, attaches them to the GitHub release, and uses that version's section of [CHANGELOG.md](CHANGELOG.md) as the release notes.
 
-See [docs/development.md](docs/development.md), [docs/architecture.md](docs/architecture.md) and [docs/android.md](docs/android.md). How to put the extension in the Chrome Web Store is in [docs/store.md](docs/store.md). To make something for BetterMoodle without a fork, see [docs/plugins.md](docs/plugins.md) and [docs/themes.md](docs/themes.md).
+See [docs/development.md](docs/development.md), [docs/architecture.md](docs/architecture.md) and [docs/android.md](docs/android.md). How to put the extension in the stores of Chrome and Firefox is in [docs/store.md](docs/store.md). To make something for BetterMoodle without a fork, see [docs/plugins.md](docs/plugins.md) and [docs/themes.md](docs/themes.md).
 
 ## License
 

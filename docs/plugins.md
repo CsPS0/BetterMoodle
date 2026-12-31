@@ -140,7 +140,7 @@ bm.data.count = (bm.data.count || 0) + 1;
 | Call | What it does |
 | :--- | :--- |
 | `await bm.courses()` | `[{ id, name, title, url, colour }]` in the user's order. `name` is what the user calls it |
-| `await bm.tasks()` | `[{ id, name, courseId, course, url, due, done, state, grade }]`, every assignment of every course, without those that the user grades as a teacher. `due` is in milliseconds, 0 when there is none. It is an error when Moodle does not answer, so catch it, and keep what you had |
+| `await bm.tasks()` | `[{ id, name, courseId, course, url, due, done, state, grade }]`, every assignment of every course, without those that the user grades as a teacher. `due` is in milliseconds, 0 when there is none. If the user got more time, it is the new day. It is an error when Moodle does not answer, so catch it, and keep what you had |
 | `await bm.calendar(from, to)` | `[{ name, courseId, course, url, at }]` between two moments, 200 days at most |
 | `await bm.page()` | `{ kind, type, courseId, course, title, url, text }` of the open page. `kind`: `dashboard`, `tasks`, `course`, `activity`, `other`; `type`: `assign`, `quiz`, `resource`, … |
 | `await bm.remind([{ id, title, text, at, until, url }])` | Notifications at given moments, also when no Moodle page is open. After a sleep of the computer they come late, but not after `until`. A new list replaces the old one. Answers `{ allowed }`: the user has to allow notifications once |

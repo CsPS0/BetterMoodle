@@ -80,6 +80,10 @@ jobs:
           node scripts/package.mjs
           node scripts/package.mjs --target firefox
           node scripts/package.mjs --target store
+          node scripts/package.mjs --target firefox-store
+
+      - name: Test the packages
+        run: node scripts/test-packages.mjs
 
       - name: Test the video joiner
         run: |

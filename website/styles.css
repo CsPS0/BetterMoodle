@@ -935,6 +935,7 @@ h3 {
 
 .pick-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1128,8 +1129,8 @@ h3 {
   }
 }
 
-/* The menu needs about this much room. Here the header stays at the top, so the menu is always at hand. */
-@media (max-width: 960px) {
+/* The menu needs about this much room, most of all in Hungarian. Here the header stays at the top, so the menu is always at hand. */
+@media (max-width: 1060px) {
   html {
     scroll-padding-top: 84px;
   }

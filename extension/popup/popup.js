@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const now = Math.floor(Date.now() / 1000);
     // The list is part of the redesign, so without that there is nothing to open.
     document.getElementById('dueSection').hidden = !moodleRoot() || !settings.overhaulMode;
-    const sorted = [...(settings.cachedDeadlines || [])].filter((d) => d.timesort).sort((a, b) => a.timesort - b.timesort);
+    const sorted = BetterMoodleTasks.stillDue(settings.cachedDeadlines || [], now).filter((d) => d.timesort).sort((a, b) => a.timesort - b.timesort);
     const coming = sorted.filter((d) => d.timesort >= now);
     // Many late ones must not hide what is still ahead.
     const late = sorted.filter((d) => d.timesort < now).slice(coming.length > 0 ? -2 : -3);

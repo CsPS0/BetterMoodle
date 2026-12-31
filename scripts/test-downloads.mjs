@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Tests the names of downloaded files in Firefox (extension/core/download-name.js).
+// Tests the names of downloaded files in Firefox (extension/core/download-name.js), and which Drive videos
+// the extension takes note of (extension/background.js).
 // Usage: node scripts/test-downloads.mjs
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
 import '../extension/core/download-name.js';
 
 const { isFile, of } = globalThis.BetterMoodleDownloadName;
@@ -30,5 +33,29 @@ assert.equal(of(page, null), '');
 assert.equal(of(page, "attachment; filename*=UTF-8''..%2F..%2Fa%3Ab%3F.txt"), 'a b.txt');
 assert.equal(of(page, 'attachment; filename="..."'), '');
 assert.equal(of(page, `attachment; filename="${'a'.repeat(300)}.pdf"`), `${'a'.repeat(120)}.pdf`);
+
+// --- Drive's player stands in other websites too: only the videos of a page where BetterMoodle works are kept ---
+{
+  const kept = {};
+  let hear;
+  const anything = () => new Proxy(function () {}, { get: (_, name) => (name === 'then' ? undefined : anything()), apply: () => Promise.resolve({}) });
+  const or = (own) => new Proxy(own, { get: (it, name) => it[name] ?? anything() });
+  const [MOODLE, OTHER] = [1, 2]; // the tabs
+  const chrome = or({
+    runtime: or({ onMessage: { addListener: (fn) => { hear = fn; } }, getManifest: () => ({ version: '1.0', action: {} }) }),
+    storage: or({ session: { set: async (values) => { Object.assign(kept, values); } } }),
+    tabs: or({ sendMessage: async (tab, { type }, { frameId }) => { if (tab === MOODLE && type === 'GET_PAGE_CONTEXT' && frameId === 0) return { ok: true }; throw new Error('Receiving end does not exist.'); } })
+  });
+  const world = createContext({ chrome, importScripts() {}, console, URL, URLSearchParams, setTimeout, clearTimeout, structuredClone, self: { addEventListener() {} } });
+  for (const file of ['core/state.js', 'background.js']) runInContext(readFileSync(new URL(`../extension/${file}`, import.meta.url), 'utf8'), world, { filename: file });
+  const [inMoodle, elsewhere, notDrive] = ['a', 'b', 'c'].map((letter) => letter.repeat(20));
+  const player = (id, tab, url = `https://drive.google.com/file/d/${id}/preview`) => hear({ type: 'DRIVE_STREAMS', id, title: 'Óra', streams: { progressiveTranscodes: [] } }, { url, tab: { id: tab } }, () => {});
+  player(inMoodle, MOODLE);
+  player(elsewhere, OTHER);
+  player(notDrive, MOODLE, 'https://drive.google.com.example.org/file');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(Object.keys(kept), [`drive:${inMoodle}`]);
+  assert.equal(kept[`drive:${inMoodle}`].title, 'Óra');
+}
 
 console.log('Downloads: all checks passed');

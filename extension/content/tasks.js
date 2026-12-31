@@ -185,8 +185,8 @@ globalThis.BetterMoodleTasks = (() => {
     if (t.state === 'submitted' || t.state === 'graded') return 'past';
     if (!t.due) return 'undated';
     if (t.due >= now) return 'coming';
-    // A state we cannot read is no reason to say that something is missing.
-    return t.state === 'unknown' ? 'past' : 'late';
+    // A state we cannot read is no reason to say that something is missing, and nor is work that Moodle takes no more.
+    return t.shut || t.state === 'unknown' ? 'past' : 'late';
   }
 
   /** Whether the user has something to do with it: hand it in, or grade it. A teacher waits for the rest. */
@@ -210,6 +210,98 @@ globalThis.BetterMoodleTasks = (() => {
 
   /** What waits for the user's grades, for the start page: the oldest first, but the courses in `over` last. What is left of last year's does not push out this year's. */
   const waiting = (tasks, now, over) => (parts(tasks, now).find(({ key }) => key === 'grading')?.tasks || []).sort((a, b) => over.has(a.courseId) - over.has(b.courseId));
+
+  // ---- The day that counts for this user -----------------------------------------------------------
+  // Moodle's list of deadlines, and its list of a course's assignments, have the day of the whole class. That somebody got more time
+  // is an event of its own. Only its words lead to it, and they are in the language of the teacher who gave it.
+  const MORE_TIME = ['due extension', 'fällig Verlängerung', 'esedékes hosszabbítás'];
+  const SINCE = 14 * 86400; // the list begins two weeks back, as in the app: what is late must not drop out of it
+  const KNOWN_FOR = 600; // for so many seconds Moodle is not asked about the same assignment again
+
+  const isOwn = (e) => e.modulename === 'assign' && /^(due|extension)$/.test(e.eventtype);
+  /** When a quiz opens, or an online lesson begins. */
+  const opens = (e) => /^(open|meeting_start)/.test(e.eventtype || '');
+
+  /**
+   * What events tell about the user's own assignments, by the number in the address of each: its day, the event that has it, and whether
+   * nothing can be handed in. Of two days the later one counts: more time, or everybody's day once the teacher moved that further.
+   */
+  function fromEvents(events) {
+    const known = {};
+    for (const e of events.filter(isOwn)) {
+      const due = Number(e.timesort) || Number(e.timestart) || 0;
+      if (due < known[e.instance]?.due) continue;
+      known[e.instance] = { due, event: String(e.id), shut: e.action?.actionable === false };
+    }
+    return known;
+  }
+
+  /** The words that Moodle's search can take. It reads other signs as a pattern. */
+  const wordsOf = (name) => (name.match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+
+  /** Those that would be called late although nobody has asked Moodle about them in the last ten minutes, the newest first. */
+  const unsure = (tasks, said, now) => tasks.filter((t) => partOf(t, now) === 'late' && !(said[t.id]?.at > now - KNOWN_FOR)).sort((a, b) => b.due - a.due);
+
+  /**
+   * Asks about single assignments by their names: whether the user has more time, in whatever language, and whether anything can be handed in.
+   * Moodle stops at the first question that fails, and one can fail every time: when the user once had more time for work of the same name in a
+   * course that was deleted since. So the rest is asked again.
+   * @param {object} said what is known already. It stays where there is no answer
+   * @param {(requests: [string, object][]) => Promise<object[] | null>} ask
+   */
+  async function lookUp(tasks, said, ask, now) {
+    const found = Object.fromEntries(tasks.map((t) => [t.id, { ...said[t.id], at: now }]));
+    const waiting = tasks.filter((t) => wordsOf(t.name));
+    for (let failed = 0; waiting.length > 0 && failed < 3;) {
+      const answers = await ask(waiting.slice(0, 10).map((t) => ['core_calendar_get_action_events_by_course', { courseid: Number(t.courseId), limitnum: 50, searchvalue: wordsOf(t.name) }]));
+      if (!answers) break;
+      for (const { error, data } of answers) {
+        const { id } = waiting.shift();
+        if (error) failed++;
+        else found[id] = { at: now, ...(said[id]?.graded && { graded: true }), ...fromEvents(data.events)[id] };
+      }
+    }
+    return found;
+  }
+
+  /** What was asked about an assignment counts where Moodle's own lists would call it late. Otherwise they are newer. */
+  function settle(first, said, now) {
+    if (!(first.due < now) || first.shut || !said) return first;
+    return { ...said, ...first, ...(said.due > first.due && { due: said.due, event: said.event }) };
+  }
+
+  /**
+   * The deadlines as they are saved for the start page, the popup and the side panel.
+   * @param {object[]} events Moodle's list, then the events of more time
+   * @param {object} said what lookUp() found out, by the numbers of the assignments
+   * @param {(event: object) => object} describe the name, the course and the addresses of an event
+   */
+  function deadlines(events, said, now, describe) {
+    const own = fromEvents(events);
+    const list = new Map();
+    for (const e of events) {
+      const task = isOwn(e) ? String(e.instance) : '';
+      const known = task ? settle(own[task], said[task], now) : { due: Number(e.timesort) || 0, event: String(e.id), shut: opens(e) || e.action?.actionable === false };
+      list.set(task || `event ${e.id}`, {
+        // Moodle's sentence about more time is for the calendar. Here it is a deadline like any other.
+        ...describe(task ? { ...e, eventtype: 'due' } : e), id: known.event, timesort: known.due,
+        ...(task && { task }), ...((known.shut || known.graded) && { passes: true })
+      });
+    }
+    return [...list.values()].filter((d) => d.timesort >= now - SINCE).sort((a, b) => a.timesort - b.timesort);
+  }
+
+  /** The user's own assignments among the deadlines, for unsure() */
+  const asTasks = (list) => list.filter((d) => d.task).map((d) => ({ id: d.task, name: d.name, courseId: d.courseId, due: d.timesort, state: 'todo', shut: Boolean(d.passes) }));
+
+  /** The assignments from the list of a course, with the user's own days. `own` is from fromEvents(), `said` from lookUp(). */
+  const withDays = (tasks, own, said, now) => tasks.map((t) => {
+    const { due, shut = false } = settle({ ...own[t.id], due: Math.max(t.due, own[t.id]?.due || 0) }, said[t.id], now);
+    return { ...t, due, shut };
+  });
+
+  /** The deadlines that still are ones: a quiz that has opened, work on paper or work with a grade is not late once its day is over. */
+  const stillDue = (list, now) => list.filter((d) => !(d.passes && d.timesort < now));
 
   /** "Holnap", "Dec. 22.", "2025. nov. 3.": the same words as Format.listDay() in the Android app. */
   function dayOf(seconds, now) {
@@ -284,5 +376,5 @@ globalThis.BetterMoodleTasks = (() => {
     return row;
   }
 
-  return { STATE_STRINGS, stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, dayOf, timeLeft, dueSide, cover, deadlineRow };
+  return { STATE_STRINGS, stateNames, fromOverview, closedIn, fromPage, readDate, partOf, isOpen, parts, waiting, handedIn, toGrade, MORE_TIME, SINCE, fromEvents, wordsOf, unsure, lookUp, deadlines, asTasks, withDays, stillDue, dayOf, timeLeft, dueSide, cover, deadlineRow };
 })();

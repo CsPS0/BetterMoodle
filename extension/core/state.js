@@ -188,8 +188,14 @@ globalThis.BetterMoodleState = (() => {
     const at = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] || 0) - (b[i] || 0)).find(Boolean);
     return at > 0;
   };
-  /** A copy from a store has the address where the browser looks for its updates; one from a ZIP the user updates. */
-  const updatesItself = () => Boolean(chrome.runtime.getManifest().update_url);
+  /**
+   * The browser updates a copy from a store; one from a ZIP the user updates. Chrome's store writes the address for updates into its
+   * copies. Mozilla's writes nothing, but only the packages for the stores name a default language (scripts/package.mjs).
+   */
+  const updatesItself = () => {
+    const { update_url: address, default_locale: language } = chrome.runtime.getManifest();
+    return Boolean(address || language);
+  };
   /** The later version that the user can get, or ''. */
   const newVersion = ({ updateCheck, updateFound }) => {
     try {

@@ -91,9 +91,12 @@ for (const [what, answer] of [['no network', new Error('offline')], ['GitHub is 
   same([off.asked, off.told()], [0, ''], 'turned off');
   same(await off.say({ type: 'LOOK_FOR_UPDATE' }), { ok: true, newer: true }, 'turned off, but the user asks');
 
-  const store = browser({ updateFound: '1.4.0' }, 'v1.4.0', { update_url: 'https://clients2.google.com/service/update2/crx' });
-  await store.start();
-  same([store.asked, store.told()], [0, ''], 'from a store');
+  // Chrome's store writes an address for updates into its copies. Mozilla's does not, there scripts/package.mjs has to leave a mark.
+  for (const [whose, mark] of [['Chrome', { update_url: 'https://clients2.google.com/service/update2/crx' }], ['Firefox', { default_locale: 'en' }]]) {
+    const store = browser({ updateFound: '1.4.0' }, 'v1.4.0', mark);
+    await store.start();
+    same([store.asked, store.told()], [0, ''], `from the store of ${whose}`);
+  }
 
   const offline = browser({}, new Error('offline'));
   same(await offline.say({ type: 'LOOK_FOR_UPDATE' }), { ok: false, newer: false }, 'the user asks without a network');

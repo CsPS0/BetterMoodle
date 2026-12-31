@@ -5,6 +5,8 @@
 //   node scripts/package.mjs --version 1.2.3    -> stamps 1.2.3 into the packaged manifest.json
 //   node scripts/package.mjs --target firefox   -> dist/BetterMoodle-firefox.zip (+ versioned copy)
 //   node scripts/package.mjs --target store     -> dist/BetterMoodle-store.zip (+ versioned copy)
+//   node scripts/package.mjs --target firefox-store -> dist/BetterMoodle-firefox-store.zip (+ versioned copy)
+//   node scripts/package.mjs --out <folder>     -> into another folder than dist/
 //
 // The release workflow passes the git tag (v1.2.3 -> 1.2.3), so the tag is the single
 // source of the release version; the manifest in the repo is only the local default.
@@ -18,28 +20,33 @@
 // turns http into https, and some schools have no https), plus a Gecko add-on id. Files sit
 // at the ZIP root (no folder), which is the layout Firefox and addons.mozilla.org expect.
 //
-// Store build: for the Chrome Web Store (docs/store.md). The same files as for Chrome, at the ZIP root,
-// without the README, which is about installing by hand, and without "activeTab": the access to every site
-// already covers it, and the store turns down permissions that are not needed. It has the description in
-// every language, because the store lets a listing be written only in the languages that the package has.
+// Store builds: "store" for the Chrome Web Store and "firefox-store" for addons.mozilla.org (docs/store.md).
+// The same files as for that browser, at the ZIP root, without the README, which is about installing by
+// hand, and without "activeTab": the access to every site already covers it, and the stores turn down
+// permissions that are not needed. They have the description in every language, because Chrome's store lets
+// a listing be written only in the languages that the package has. By its default language core/state.js
+// knows a copy from a store, which the browser updates.
 
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
-const DIST = join(ROOT, 'dist');
+const outArg = process.argv.indexOf('--out');
+const DIST = outArg > -1 ? resolve(process.argv[outArg + 1]) : join(ROOT, 'dist');
 
 const manifest = JSON.parse(readFileSync(join(EXT, 'manifest.json'), 'utf8'));
 const targetArg = process.argv.indexOf('--target');
 const target = targetArg > -1 ? process.argv[targetArg + 1] : 'chrome';
-if (!['chrome', 'firefox', 'store'].includes(target)) {
-  console.error(`Invalid target "${target}" (expected chrome, firefox or store)`);
+if (!['chrome', 'firefox', 'store', 'firefox-store'].includes(target)) {
+  console.error(`Invalid target "${target}" (expected chrome, firefox, store or firefox-store)`);
   process.exit(1);
 }
+const forFirefox = target.startsWith('firefox');
+const forStore = target.endsWith('store');
 // What background.js loads with importScripts() in Chrome
 const IMPORTED = [...readFileSync(join(EXT, manifest.background.service_worker), 'utf8').match(/importScripts\(([^)]*)\)/)[1].matchAll(/'([^']+)'/g)].map(([, file]) => file);
 const GECKO_ID = 'bettermoodle@csps0.github.io';
@@ -57,13 +64,13 @@ const ABOUT = {
 };
 
 function packagedManifest() {
-  if (target === 'chrome') return { ...manifest, version };
-  if (target === 'store') return { ...manifest, version, description: '__MSG_about__', default_locale: 'en', permissions: manifest.permissions.filter((p) => p !== 'activeTab') };
-  const { side_panel: sidePanel, background, minimum_chrome_version: _chrome, sandbox, content_security_policy: _csp, ...rest } = manifest;
+  const own = { ...manifest, version };
+  if (forStore) Object.assign(own, { description: '__MSG_about__', default_locale: 'en', permissions: manifest.permissions.filter((p) => p !== 'activeTab') });
+  if (!forFirefox) return own;
+  const { side_panel: sidePanel, background, minimum_chrome_version: _chrome, sandbox, content_security_policy: _csp, ...rest } = own;
   return {
     ...rest,
-    version,
-    permissions: (manifest.permissions || []).filter((p) => p !== 'sidePanel'),
+    permissions: own.permissions.filter((p) => p !== 'sidePanel'),
     web_accessible_resources: manifest.web_accessible_resources.filter((r) => !r.resources.some((file) => sandbox.pages.includes(file))),
     background: { scripts: [...IMPORTED, background.service_worker] },
     // Chrome's own default. Firefox's would turn every http address into https, and a school without https could not be found.
@@ -92,12 +99,12 @@ function walk(dir) {
 const entries = [
   ...walk(EXT).map((p) => ({ src: p, name: `${PREFIX}${relative(EXT, p).replace(/\\/g, '/')}` })),
   { src: join(ROOT, 'LICENSE'), name: `${PREFIX}LICENSE` },
-  ...(target === 'store'
+  ...(forStore
     ? Object.entries(ABOUT).map(([language, message]) => ({ text: JSON.stringify({ about: { message } }, null, 2), name: `_locales/${language}/messages.json` }))
     : [{ src: join(ROOT, 'README.md'), name: `${PREFIX}README.md` }])
 ]
   .filter((e) => !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(e.name))
-  .filter((e) => target !== 'firefox' || !/^plugins\/sandbox\./.test(e.name))
+  .filter((e) => !forFirefox || !/^plugins\/sandbox\./.test(e.name))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 // --- minimal ZIP writer (deflate, fixed timestamp => byte-identical builds) ---
@@ -175,4 +182,4 @@ const outputs = [`${base}.zip`, `${base}-v${version}.zip`];
 for (const name of outputs) {
   writeFileSync(join(DIST, name), zip);
 }
-console.log(`Packaged ${entries.length} files (${target}, v${version}) -> ${outputs.map((o) => `dist/${o}`).join(', ')} (${(zip.length / 1024).toFixed(1)} KB, sha256 ${sha})`);
+console.log(`Packaged ${entries.length} files (${target}, v${version}) -> ${outputs.map((o) => (outArg > -1 ? join(DIST, o) : `dist/${o}`)).join(', ')} (${(zip.length / 1024).toFixed(1)} KB, sha256 ${sha})`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tests what the course page says about a student's assignments, and which events are deadlines (extension/content/student.js).
+// Tests what the course page says about a student's assignments (extension/content/student.js).
 // Usage: node scripts/test-student.mjs
 
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import '../extension/core/i18n.js';
 import '../extension/core/ui.js';
 import '../extension/content/student.js';
 
-const { handInOf, isDeadline, hasBlocks, KIND_ICONS } = globalThis.BetterMoodleStudent;
+const { handInOf, hasBlocks, KIND_ICONS } = globalThis.BetterMoodleStudent;
 
 // As much of an assignment's page as handInOf() asks for: the classes in the table of states, the buttons, the first line of the feedback.
 const comment = (textContent) => ({ textContent, querySelector: (s) => (s === '.plugincontentsummary' ? {} : null) }); // Moodle puts what a teacher wrote into this box
@@ -44,16 +44,6 @@ assert.deepEqual(said(['submissionstatussubmitted', 'submissiongraded'], [], com
 assert.deepEqual(said(['submissiongraded'], [], comment('Szép munka, de hiányzik a forrás.')), ['', '', 'Graded']);
 // --- A page without the table (a teacher's, or a site that says it differently) leaves the button as it was ---
 assert.equal(handInOf({ querySelector: () => null }), null);
-
-// --- "Opens" is not a deadline that is over, but one that is still to come is shown ---
-assert.equal(isDeadline({ eventtype: 'open', timesort: 100 }, 200), false);
-assert.equal(isDeadline({ eventtype: 'open', timesort: 300 }, 200), true);
-assert.equal(isDeadline({ eventtype: 'close', timesort: 100 }, 200), true);
-// An online lesson that has begun is going on, not late.
-assert.equal(isDeadline({ eventtype: 'meeting_start', timesort: 100 }, 200), false);
-assert.equal(isDeadline({ eventtype: 'meeting_start', timesort: 300 }, 200), true);
-assert.equal(isDeadline({ eventtype: 'due', timesort: 100 }, 200), true);
-assert.equal(isDeadline({ timesort: 100 }, 200), true);
 
 // --- The button of the blocks is there for blocks of the site, not for those that are shown on the page anyway ---
 const drawer = (...blocks) => ({ querySelectorAll: () => blocks.map((name) => ({ matches: (s) => s.includes(name) })) });

@@ -332,7 +332,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderDeadlines() {
     const listEl = document.getElementById('spDeadlineList');
     const countEl = document.getElementById('spDeadlineCount');
-    const deadlines = [...(state.cachedDeadlines || [])].sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
+    const now = Math.floor(Date.now() / 1000);
+    const deadlines = BetterMoodleTasks.stillDue(state.cachedDeadlines || [], now).sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
 
     countEl.textContent = String(deadlines.length);
     listEl.innerHTML = '';
@@ -345,7 +346,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const now = Math.floor(Date.now() / 1000);
     const late = deadlines.filter((d) => d.timesort && d.timesort < now);
     for (const [title, items] of [[tr('Lejárt, még nincs kész'), late], [tr('Közelgő'), deadlines.filter((d) => d.timesort && d.timesort >= now)]]) {
       if (items.length === 0) continue;

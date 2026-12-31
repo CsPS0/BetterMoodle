@@ -49,6 +49,9 @@
   const tasks = { all: null, fresh: false, filter: 'all', loading: false, failed: [], selected: '', pages: new Map(), previewHtml: '' };
   let markCoursesLoaded;
   const coursesLoaded = new Promise((resolve) => { markCoursesLoaded = resolve; });
+  let markDeadlinesLoaded;
+  const deadlinesLoaded = new Promise((resolve) => { markDeadlinesLoaded = resolve; });
+  let ownDue = {}; // the days of the user's own assignments, from the first answer on this page; Feladatok needs them too
   // Both are closed: a page must not press the buttons in them or read what the user writes there.
   let shadowRoot = null;
   let triggerRoot = null;
@@ -888,17 +891,35 @@
   // not make it the user's. No answer is not that: in Firefox every request fails when its page is being left.
   let mayHarvest = false;
 
+  /** An event as the lists of deadlines keep it. */
+  const toDeadline = (e) => ({
+    name: eventName(e) || tr('Feladat'),
+    courseId: String(e.course?.id || ''),
+    courseName: htmlToText(e.course?.fullname),
+    url: e.url || e.action?.url || '#',
+    actionName: e.action?.name || tr('Megnyitás'),
+    actionUrl: e.action?.url || e.url || '#'
+  });
+
+  /** Moodle's questions for what is due: its list, then the events of more time (see tasks.js). Those come last, because Moodle stops at the first question that fails. */
+  const dueQuestions = () => [
+    { timesortfrom: Math.floor(Date.now() / 1000) - BetterMoodleTasks.SINCE },
+    ...BetterMoodleTasks.MORE_TIME.map((searchvalue) => ({ searchvalue }))
+  ].map((args) => ['core_calendar_get_action_events_by_timesort', { limitnum: 50, limittononsuspendedevents: true, ...args }]);
+
+  /** The events in the answers to them, or null when not even the list came. */
+  const eventsIn = (answers) => (Array.isArray(answers?.[0]?.data?.events) ? answers.flatMap((answer) => answer.data?.events || []) : null);
+
   async function fetchMoodleData() {
     const sesskey = getSesskey();
     let courses = [];
     let deadlines = [];
+    let events = null; // what is due, once Moodle has said it
     let coursesKnown = false;
-    let deadlinesKnown = false;
 
     let answered = !sesskey;
     if (sesskey) {
       try {
-        const nowSec = Math.floor(Date.now() / 1000);
         const payload = [
           {
             index: 0,
@@ -912,16 +933,7 @@
               customfieldvalue: ''
             }
           },
-          {
-            index: 1,
-            methodname: 'core_calendar_get_action_events_by_timesort',
-            args: {
-              limitnum: 50,
-              // Two weeks back, as in the app: work that is overdue must not drop out of the list.
-              timesortfrom: nowSec - 14 * 86400,
-              limittononsuspendedevents: true
-            }
-          }
+          ...dueQuestions().map(([methodname, args], i) => ({ index: 1 + i, methodname, args }))
         ];
 
         const resp = await fetch(`${getWwwroot()}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey)}`, {
@@ -950,20 +962,7 @@
               }));
             }
 
-            const dRes = json[1];
-            if (dRes && !dRes.error && dRes.data && Array.isArray(dRes.data.events)) {
-              deadlinesKnown = true;
-              deadlines = dRes.data.events.filter((e) => BetterMoodleStudent.isDeadline(e, nowSec)).map((e) => ({
-                id: String(e.id),
-                name: eventName(e) || tr('Feladat'),
-                courseId: String(e.course?.id || ''),
-                courseName: htmlToText(e.course?.fullname),
-                url: e.url || e.action?.url || '#',
-                actionName: e.action?.name || tr('Megnyitás'),
-                actionUrl: e.action?.url || e.url || '#',
-                timesort: e.timesort || 0
-              }));
-            }
+            events = eventsIn(json.slice(1));
           }
         }
       } catch (e) {
@@ -982,7 +981,7 @@
       }
     }
 
-    if (!deadlinesKnown && answered) {
+    if (!events && answered) {
       document.querySelectorAll('.block_calendar_upcoming .event a[href*="/mod/"], [data-region="event-list-item"] a[href*="/mod/"]').forEach((a, idx) => {
         if (!isOnThisMoodle(a.href)) return;
         deadlines.push({
@@ -997,17 +996,34 @@
       });
     }
 
-    // An empty answer from Moodle counts too: everything is handed in, or someone else signed in.
-    const patch = {};
-    if (coursesKnown || courses.length > 0) patch.cachedCourses = courses;
-    if (deadlinesKnown || deadlines.length > 0) patch.cachedDeadlines = deadlines;
-    if (Object.keys(patch).length > 0) {
-      saveState(patch);
-      useNames();
-    }
+    const show = (patch) => {
+      if (Object.keys(patch).length > 0) {
+        saveState(patch);
+        useNames();
+      }
+      renderSidebarCourses();
+      renderDashboardHub();
+    };
 
-    renderSidebarCourses();
-    renderDashboardHub();
+    // An empty answer from Moodle counts too: everything is handed in, or someone else signed in.
+    let patch = coursesKnown || courses.length > 0 ? { cachedCourses: courses } : {};
+    if (events) {
+      const now = Math.floor(Date.now() / 1000);
+      ownDue = BetterMoodleTasks.fromEvents(events);
+      const said = recallSaid();
+      const open = BetterMoodleTasks.unsure(BetterMoodleTasks.asTasks(BetterMoodleTasks.deadlines(events, {}, now, toDeadline)), said, now);
+      if (open.length > 0) {
+        // The last list stays until it is known what is really late. The courses do not have to wait for that.
+        show(patch);
+        patch = {};
+        markCoursesLoaded();
+        await askAbout(open, said, true);
+      }
+      patch.cachedDeadlines = BetterMoodleTasks.deadlines(events, said, now, toDeadline);
+    } else if (deadlines.length > 0) {
+      patch.cachedDeadlines = deadlines;
+    }
+    show(patch);
     pluginEvent('courses');
   }
 
@@ -2085,8 +2101,8 @@
       return;
     }
 
-    const deadlines = [...(state.cachedDeadlines || [])].sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
     const nowSec = Date.now() / 1000;
+    const deadlines = BetterMoodleTasks.stillDue(state.cachedDeadlines || [], nowSec).sort((a, b) => (a.timesort || Infinity) - (b.timesort || Infinity));
     const isLate = (d) => d.timesort > 0 && d.timesort < nowSec;
     const deadlineParts = [['late', tr('Lejárt, még nincs kész'), deadlines.filter(isLate)], ['coming', tr('Közelgő'), deadlines.filter((d) => !isLate(d))]];
 
@@ -2534,7 +2550,7 @@
       hub.querySelector('#mp-tasks-search').addEventListener('input', renderTasksList);
       const refreshTasks = () => {
         tasks.pages.clear();
-        loadTasks();
+        loadTasks(true);
       };
       hub.querySelector('#mp-tasks-refresh').addEventListener('click', refreshTasks);
       hub.querySelector('#mp-tasks-warning button').addEventListener('click', refreshTasks);
@@ -2796,6 +2812,7 @@
     if (t.grading) return { state: [BetterMoodleTasks.handedIn(t.grading), BetterMoodleTasks.toGrade(t.grading)].filter(Boolean).join(', '), tone: t.grading.waiting ? 'soon' : '' };
     if (t.state === 'graded') return { state: tr('Értékelve: {1}', t.grade), tone: 'done' };
     if (t.state === 'submitted') return { state: tr('Beadva'), tone: 'done' };
+    if (t.shut && t.state !== 'unknown') return { state: tr('Most nem adható be'), tone: '' };
     if (t.state === 'draft') return { state: tr('Piszkozat'), tone: 'soon' };
     if (t.state === 'reopened') return { state: tr('Újranyitva'), tone: 'soon' };
     if (t.state === 'todo') return { state: tr('Még nincs beadva'), tone: part === 'late' ? 'late' : '' };
@@ -2813,7 +2830,7 @@
       const open = t.state === 'todo';
       side = {
         when: t.due ? BetterMoodleTasks.dayOf(t.due, now) + time : t.dueText,
-        state: open ? (coming ? BetterMoodleTasks.timeLeft(t.due - now) : tr('Nincs beadva')) : state,
+        state: open && coming ? BetterMoodleTasks.timeLeft(t.due - now) : open && !t.shut ? tr('Nincs beadva') : state,
         tone: open && coming && t.due - now < 86400 ? 'soon' : tone
       };
     } else if (part === 'grading') {
@@ -2864,9 +2881,47 @@
     sessionStorage.setItem('bm_tasks', JSON.stringify({ key: getSesskey(), at, all, failed, closed }));
   }
 
+  // What Moodle said about single assignments, by their numbers. For this tab and this sign-in only too: the next person may have no more time for the same one.
+  function recallSaid() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('bm_said'));
+      if (saved?.key === getSesskey()) return saved.said;
+    } catch (_) {}
+    return {};
+  }
+
+  /**
+   * Asks Moodle about assignments that would be called late, and adds what it says to `said`. In trouble that stays as it was.
+   * With `grades` also which ones have their grade although nothing was handed in; Feladatok knows that already.
+   */
+  async function askAbout(open, said, grades = false) {
+    if (open.length === 0) return;
+    try {
+      const found = await BetterMoodleTasks.lookUp(open, said, askMoodle, Math.floor(Date.now() / 1000));
+      const lists = grades && await fetchTasks([...new Set(open.map((t) => t.courseId))].map((id) => ({ id, title: '' })), true);
+      for (const t of lists?.found || []) if (found[t.id]) found[t.id].graded = t.state === 'graded';
+      Object.assign(said, found);
+      sessionStorage.setItem('bm_said', JSON.stringify({ key: getSesskey(), said }));
+    } catch (_) {}
+  }
+
+  /** The assignments with the user's own days. `again`: somebody presses "Frissítés", who may just have been given more time, or lost it. */
+  async function ownDays(found, again = false) {
+    await deadlinesLoaded; // that asks about the same ones
+    const now = Math.floor(Date.now() / 1000);
+    const said = recallSaid();
+    if (again) {
+      const events = eventsIn(await askMoodle(dueQuestions()).catch(() => null));
+      if (events) ownDue = BetterMoodleTasks.fromEvents(events);
+    }
+    // The newest sixty. If somebody has more that are late, the others come the next time.
+    await askAbout(BetterMoodleTasks.unsure(BetterMoodleTasks.withDays(found, ownDue, {}, now), again ? {} : said, now).slice(0, 60), said);
+    return BetterMoodleTasks.withDays(found, ownDue, said, now);
+  }
+
   /** Asks Moodle for every assignment. Called again while it is at it, it gives the same promise. */
-  function loadTasks() {
-    tasks.running ??= gatherTasks().finally(() => { tasks.running = null; });
+  function loadTasks(again = false) {
+    tasks.running ??= gatherTasks(again).finally(() => { tasks.running = null; });
     return tasks.running;
   }
 
@@ -2881,8 +2936,10 @@
     if (tasks.fresh || tasks.running || Date.now() - Number(sessionStorage.getItem('bm_one_by_one')) < 600_000) return;
     const got = await fetchTasks((state.cachedCourses || []).map((c) => ({ id: c.id, title: c.title })), true).catch(() => undefined);
     if (got === null) sessionStorage.setItem('bm_one_by_one', Date.now()); // an older Moodle, or one that only refuses now: not every page has to ask again
-    if (!got || got.failed.length || tasks.fresh || tasks.running) return;
-    Object.assign(tasks, { all: got.found, failed: [], closed: got.closed, fresh: true, at: Date.now() });
+    if (!got || got.failed.length) return;
+    const all = await ownDays(got.found);
+    if (tasks.fresh || tasks.running) return;
+    Object.assign(tasks, { all, failed: [], closed: got.closed, fresh: true, at: Date.now() });
     keepTasks();
     renderSidebarCourses();
     markShelf();
@@ -2890,7 +2947,7 @@
     pluginEvent('tasks');
   }
 
-  async function gatherTasks() {
+  async function gatherTasks(again) {
     tasks.loading = true;
     tasks.failed = [];
     renderTasksList();
@@ -2902,7 +2959,7 @@
       tasks.closed = closed;
       // What failed now may have worked a moment ago.
       const missing = new Set(failed);
-      tasks.all = [...found, ...(tasks.all || []).filter((t) => missing.has(t.courseName))];
+      tasks.all = [...await ownDays(found, again), ...(tasks.all || []).filter((t) => missing.has(t.courseName))];
       tasks.at = Date.now();
       if (found.length > 0 || failed.length === 0) keepTasks();
     } catch (_) {
@@ -4498,7 +4555,7 @@
     if (!isLoginRoute() && !admin.bare) {
       initImageLightbox();
       if (!path.includes('/mod/supervideo/')) {
-        (admin.visitor ? Promise.resolve() : fetchMoodleData()).finally(markCoursesLoaded);
+        (admin.visitor ? Promise.resolve() : fetchMoodleData()).finally(() => { markCoursesLoaded(); markDeadlinesLoaded(); });
         if (document.getElementById('mp-overhaul-dashboard') && !admin.visitor) countTasks();
       }
       syncPlugins();

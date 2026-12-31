@@ -104,11 +104,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
-  // From content/drive-relay.js, inside an embedded Drive player
+  // From content/drive-relay.js, inside an embedded Drive player. Such players stand in other websites too, and what somebody
+  // watches there is nobody's business: the list is kept only when content/content.js answers, which it does only in a Moodle.
   if (message?.type === 'DRIVE_STREAMS') {
     if (String(sender?.url).startsWith('https://drive.google.com/') && DRIVE_ID.test(message.id)) {
       const { id, title, streams } = message;
-      chrome.storage.session.set({ [`drive:${id}`]: { title: String(title), streams, at: Date.now() } });
+      chrome.tabs.sendMessage(sender.tab.id, { type: 'GET_PAGE_CONTEXT' }, { frameId: 0 })
+        .then((page) => page?.ok && chrome.storage.session.set({ [`drive:${id}`]: { title: String(title), streams, at: Date.now() } }))
+        .catch(() => {}); // another website: nobody answers
     }
     return false;
   }

@@ -3,11 +3,14 @@ name: Build and Release BetterMoodle
 # On a v* tag, builds every BetterMoodle app with the tag as its version and attaches them
 # to a GitHub release:
 #   BetterMoodle.zip                     Chrome / Edge extension (Load unpacked)
-#   BetterMoodle-firefox.zip             Firefox extension (about:debugging, or for signing on AMO)
+#   BetterMoodle-firefox.zip             Firefox extension (about:debugging)
 #   BetterMoodle-webapp.zip              Web app (PWA) as static files; also deployed by pages.yml
 #   BetterMoodle-android.apk             Android app, signed with the release key when one is configured
 #                                        (see below), otherwise with a throwaway key
 #   SHA256SUMS.txt
+#
+# The packages for the stores of Chrome and Firefox are not in the release, because people could take
+# them for the ones to install. The run keeps them as the artifact BetterMoodle-stores (docs/store.md).
 #
 # The Android build runs only when android/ exists in the tagged commit.
 # Release signing (optional) uses these repository secrets:
@@ -56,6 +59,13 @@ jobs:
           set -euo pipefail
           node scripts/package.mjs --version "${{ steps.version.outputs.version }}"
           node scripts/package.mjs --target firefox --version "${{ steps.version.outputs.version }}"
+
+      - name: Package for the stores
+        run: |
+          set -euo pipefail
+          node scripts/package.mjs --target store --version "${{ steps.version.outputs.version }}" --out stores
+          node scripts/package.mjs --target firefox-store --version "${{ steps.version.outputs.version }}" --out stores
+          git archive --format zip --output stores/BetterMoodle-source.zip HEAD
 
       - name: Package web app
         run: |
@@ -133,6 +143,16 @@ jobs:
         with:
           name: BetterMoodle-dist
           path: dist/
+
+      - name: Upload the packages for the stores
+        uses: actions/upload-artifact@v7
+        with:
+          name: BetterMoodle-stores
+          path: |
+            stores/BetterMoodle-store.zip
+            stores/BetterMoodle-firefox-store.zip
+            stores/BetterMoodle-source.zip
+          if-no-files-found: error
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
