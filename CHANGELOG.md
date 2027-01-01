@@ -2,6 +2,10 @@
 
 Each release's section below is also used as its GitHub release notes (`release.yml` reads the section whose heading matches the tag's version).
 
+## 1.5.1
+
+- **Android:** the app can now update itself from the new-version card on **Kezdőlap**, verifying the downloaded APK's SHA-256 checksum, package id, version code and signing certificates before handing it to Android's installer. Nothing is downloaded until you tap **Frissítés**. 1.5.0 has no such button yet, so this version is installed from the release page once more; later ones from inside the app. Your sign-in stays.
+
 ## 1.5.0
 
 ### What's new
