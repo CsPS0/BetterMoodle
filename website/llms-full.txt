@@ -660,7 +660,24 @@ There is no server that could push, so the phone asks. `data/Watch.kt` plans it,
 
 ## New versions
 
-`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** opens the page of the release; the app does not download or install anything by itself. An app that is signed with a throwaway key ([Install](#install)) says on the card that it has to be removed first.
+`data/Updates.kt` asks GitHub's API for the latest release once a day when the app is opened, or with the watcher; `core/Version.kt` compares the numbers. The card on **Kezdőlap** shows the version (and the APK size when known), with **Frissítés** and **Most nem**. Nothing is downloaded before the user taps **Frissítés**. Tapping the update notification opens **Kezdőlap**, where the card is.
+
+On tap, `data/Updater.kt` and `core/UpdateCheck.kt` ask GitHub's latest-release API again, pick the asset named exactly `BetterMoodle-android.apk` (never `.idsig` or ZIPs), and download it with `HttpURLConnection` into the app's private cache (`cacheDir/update/`, never `DownloadManager` or public Downloads) so no other app can alter the file between checking and installing. Only `https` asset URLs are accepted (or the same scheme, host and port as `Updates.address` in tests), including after redirects.
+
+Before installing, `UpdateCheck.verifyApk()` checks all of:
+
+- SHA-256 equals the asset's `digest` field (`sha256:<hex>`), or, if missing, the matching line in the release's `SHA256SUMS.txt` asset (with no hash at all, it refuses),
+- the APK's application id equals this app's,
+- its `versionCode` is higher than the installed one,
+- its signing certificates equal the installed app's (read with `GET_SIGNING_CERTIFICATES` and `GET_SIGNATURES` together; if no certificate can be read, it refuses).
+
+If any check fails, nothing is installed, the file is deleted, the card shows why, and it offers the GitHub release page (`Updates.PAGE`) as the way out. Leftover files in `cacheDir/update/` are deleted and stale installer sessions of this app are abandoned when a download starts and when the app starts.
+
+Installation uses a `PackageInstaller` session reading from that private file, with a non-exported `UpdateReceiver` reached through an explicit mutable `PendingIntent`. `STATUS_PENDING_USER_ACTION` opens Android's confirmation dialog; an abort or failure shows a message and keeps **Újra** possible.
+
+The manifest requests `REQUEST_INSTALL_PACKAGES` for this. If Android has not allowed installs from BetterMoodle yet (`canRequestPackageInstalls()` is false), the card explains why in one sentence, opens Android's **Install unknown apps** screen for BetterMoodle (`Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES`), and continues by itself when the user returns with the permission granted. Google Play forbids apps from self-updating, so a Google Play build would have to leave in-app updating and `REQUEST_INSTALL_PACKAGES` out.
+
+An app that is signed with a throwaway key ([Install](#install)) cannot be updated in place; it keeps the explanation that it has to be removed first and the button that opens the GitHub release page.
 
 ## Languages
 
@@ -706,9 +723,9 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A deb
 .\gradlew.bat testDebugUnitTest
 ```
 
-The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, `NewsTest` what counts as news and when the phone says so, `LangTest` checks that every text is translated, and `ScreensTest` walks through the real screens, also in English and German, against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
+The tests run on the computer, without a phone: `CoreTest` covers the Moodle client and its rules, `NewsTest` what counts as news and when the phone says so, `UpdateTest` covers choosing the update APK and every refusal, `LangTest` checks that every text is translated, and `ScreensTest` walks through the real screens, also in English and German, against `FakeMoodle`, a small Moodle on localhost. It saves a picture of each screen to `android/app/build/screens/`.
 
-They do not cover when Android really runs the watcher, the WebView screens, video playback, the camera, the file picker, `DownloadManager` or the key store. Those need a phone.
+They do not cover when Android really runs the watcher, the WebView screens, video playback, the camera, the file picker, `DownloadManager`, `PackageInstaller` or the key store. Those need a phone.
 
 ## Install
 

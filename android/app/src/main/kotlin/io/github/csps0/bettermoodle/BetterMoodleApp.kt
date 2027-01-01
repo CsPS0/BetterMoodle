@@ -31,6 +31,7 @@ import io.github.csps0.bettermoodle.data.Repo
 import io.github.csps0.bettermoodle.data.PhoneVault
 import io.github.csps0.bettermoodle.data.SavedLogin
 import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.data.Updater
 import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.data.Vault
 import io.github.csps0.bettermoodle.data.Watch
@@ -62,6 +63,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     private val renewing = Mutex()
     val scope = MainScope()
     val downloads = Downloads(context, context.getSharedPreferences("downloads", Context.MODE_PRIVATE), scope)
+    val updater = Updater(context, scope)
 
     var session by mutableStateOf(Session.load(prefs))
         private set
@@ -128,6 +130,7 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
             val yesterday = System.currentTimeMillis() - 86_400_000
             uploadDir.listFiles()?.filter { it.lastModified() < yesterday }?.forEach { it.deleteRecursively() }
         }
+        updater.cleanUpAtStart()
     }
 
     /** What is saved, for the app and for what runs without it (data/Watch.kt). */
@@ -170,7 +173,10 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
             if (to.notify) Watch.soon(context, to, session != null) else scope.launch { Watch.stop(context) }
         }
         if (to.notify && to.language != before.language) Notices.name(context)
-        if (!to.updates) update = null
+        if (!to.updates) {
+            updater.cancel()
+            update = null
+        }
     }
 
     // ---- Notifications and new versions ------------------------------------------------------
@@ -185,13 +191,17 @@ class AppState(val context: Context, vault: Vault = PhoneVault) {
     /** The app has come to the front. */
     fun opened() {
         Watch.plan(context, settings, session != null)
-        if (settings.updates) scope.launch { update = Updates.check(context)?.takeIf { !Updates.isLeft(context, it) } }
+        if (settings.updates) scope.launch {
+            update = Updates.check(context)?.takeIf { !Updates.isLeft(context, it) }
+            updater.syncSize(Updates.knownSize(context))
+        }
     }
 
     /** The app was left: what was done in it, such as a task handed in, counts for the reminders. */
     fun left() = Watch.soon(context, settings, session != null)
 
     fun leaveUpdate() {
+        updater.cancel()
         update?.let { Updates.leave(context, it) }
         update = null
     }

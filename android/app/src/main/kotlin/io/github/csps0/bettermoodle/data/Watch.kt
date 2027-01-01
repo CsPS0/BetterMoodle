@@ -113,7 +113,7 @@ object Watch {
         if (Session.load(main(context))?.sameAccount(session) != true) return@withLock
         finish(context, settings, news, notices, now)
         if (settings.updates && Topic.Update in settings.topics) Updates.check(context, now = now)?.let { found ->
-            if (Updates.tellOnce(context, found)) Notices.show(context, settings, listOf(Notice(Topic.Update, "update", tr("Új változat: {1}", found), tr("Megjelent egy újabb BetterMoodle. Koppints ide a letöltéséhez."), "update")))
+            if (Updates.tellOnce(context, found)) Notices.show(context, settings, listOf(Notice(Topic.Update, "update", tr("Új változat: {1}", found), tr("Megjelent egy újabb BetterMoodle. Koppints ide a frissítéshez."), "update")))
         }
     }
 

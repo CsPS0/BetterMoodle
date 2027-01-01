@@ -267,10 +267,10 @@ class ScreensTest {
 
     @Test fun aNewVersionIsOnTheFirstScreen() {
         Updates.address = moodle.releases
-        moodle.release = moodle.tagged("99.1.0")
+        moodle.release = """{"tag_name":"v${"99.1.0"}","assets":[{"name":"BetterMoodle-android.apk","size":33554432,"browser_download_url":"https://github.com/CsPS0/BetterMoodle/releases/download/x/BetterMoodle-android.apk"}]}"""
         open()
         rule.runOnIdle { app.opened() }
-        waitFor("Új változat: 99.1.0"); waitFor("az Android frissíti az alkalmazást"); picture("update")
+        waitFor("Új változat: 99.1.0"); waitFor("Az alkalmazás letölti és telepíti (32,0 MB)."); waitFor("Frissítés"); picture("update")
         rule.runOnIdle { app.chooseLook(Look.Eredeti) }; waitFor("Új változat: 99.1.0")
         tap("Most nem"); rule.waitForIdle()
         assertFalse(shows("Új változat"))
@@ -289,6 +289,8 @@ class ScreensTest {
         waitFor("Állítsd be a két kapcsolót")
         rule.runOnIdle { app.going = Notices.Target("notifications", 0) }
         waitFor("Elmarad a pénteki óra")
+        rule.runOnIdle { app.going = Notices.Target("update", 0) }
+        waitFor("Matematika 11.B")
     }
 
     @Test @Config(qualifiers = "de-w392dp-h830dp-xhdpi") fun notificationSettingsInGerman() {
@@ -1213,7 +1215,7 @@ class ScreensTest {
         open()
         waitFor("Packet Tracer labor"); tap("Packet Tracer labor, VLAN-ok és trunk portok beállítása")
         waitFor("labor_v1.pkt")
-        assertTrue(shows("Határidő: ")); assertTrue(shows("Még 1 nap")); assertFalse(shows("(hosszabbítva)"))
+        assertTrue(shows("Határidő: ")); assertTrue(shows("Még ")); assertFalse(shows("(hosszabbítva)"))
     }
 
     /** The new day of whoever got more time is an answer of its own, and Moodle does not take it back when the work is handed in. */

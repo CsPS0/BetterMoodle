@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import androidx.core.content.edit
 import io.github.csps0.bettermoodle.BuildConfig
 import io.github.csps0.bettermoodle.core.Format
+import io.github.csps0.bettermoodle.core.ReleaseInfo
+import io.github.csps0.bettermoodle.core.UpdateCheck
 import io.github.csps0.bettermoodle.core.Version
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,17 +33,30 @@ object Updates {
     /** The newer version that was found, if any. */
     fun known(context: Context): String? = prefs(context).getString("version", null)?.takeIf { Version.isNewer(it, BuildConfig.VERSION_NAME) }
 
+    /** The APK size in bytes for the known newer version, or 0 when not known yet. */
+    fun knownSize(context: Context): Long {
+        val version = known(context) ?: return 0L
+        val p = prefs(context)
+        return if (p.getString("version", null) == version) p.getLong("size", 0L).coerceAtLeast(0L) else 0L
+    }
+
     /** Asks when a day has passed since the last answer, or in any case when told to [ask]. */
     suspend fun check(context: Context, ask: Boolean = false, now: Long = Format.now()): String? {
         val next = prefs(context).getLong("next", 0)
         if (ask || now >= next || next > now + DAY) {
             prefs(context).edit { putLong("next", now + AGAIN) } // for when there is no answer
-            latest()?.let { found -> prefs(context).edit { putString("version", found); putLong("next", now + DAY) } }
+            latest()?.let { found ->
+                prefs(context).edit {
+                    putString("version", found.version)
+                    putLong("size", found.apk?.size ?: 0L)
+                    putLong("next", now + DAY)
+                }
+            }
         }
         return known(context)
     }
 
-    private suspend fun latest(): String? = withContext(Dispatchers.IO) {
+    private suspend fun latest(): ReleaseInfo? = withContext(Dispatchers.IO) {
         runCatching {
             val c = URL(address).openConnection() as HttpURLConnection
             try {
@@ -49,7 +64,7 @@ object Updates {
                 c.readTimeout = 15_000
                 c.setRequestProperty("Accept", "application/vnd.github+json")
                 c.setRequestProperty("User-Agent", "BetterMoodle")
-                if (c.responseCode == 200) Version.of(JSONObject(c.inputStream.use { it.readBytes().decodeToString() }).optString("tag_name")) else null
+                if (c.responseCode == 200) UpdateCheck.parseRelease(JSONObject(c.inputStream.use { it.readBytes().decodeToString() })) else null
             } finally {
                 c.disconnect()
             }

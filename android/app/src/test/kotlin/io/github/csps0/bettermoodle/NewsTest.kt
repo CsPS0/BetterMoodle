@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.app.job.JobScheduler
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.Signature
 import android.graphics.drawable.Icon
 import io.github.csps0.bettermoodle.core.Aside
 import io.github.csps0.bettermoodle.core.Change
@@ -20,11 +23,24 @@ import io.github.csps0.bettermoodle.core.Talk
 import io.github.csps0.bettermoodle.core.Tokens
 import io.github.csps0.bettermoodle.core.Topic
 import io.github.csps0.bettermoodle.core.Version
+import io.github.csps0.bettermoodle.data.ApkInspect
+import io.github.csps0.bettermoodle.data.ApkInstaller
 import io.github.csps0.bettermoodle.data.Notices
 import io.github.csps0.bettermoodle.data.Session
+import io.github.csps0.bettermoodle.data.UpdateReceiver
+import io.github.csps0.bettermoodle.data.UpdateUi
+import io.github.csps0.bettermoodle.data.Updater
 import io.github.csps0.bettermoodle.data.Updates
 import io.github.csps0.bettermoodle.data.Watch
+import io.github.csps0.bettermoodle.core.ApkMeta
+import io.github.csps0.bettermoodle.core.UpdateCheck
+import io.github.csps0.bettermoodle.core.UpdateProblem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -444,5 +460,90 @@ class NewsTest {
         moodle.answers["message_popup_get_popup_notifications"] = { """{"notifications":[${news(8, "Új")},${news(7, "Törölt")}]}""" }
         look(now + hour)
         assertEquals(setOf("bell" to "Új"), shown())
+    }
+
+    @Test fun apkInspectFallsBackToLegacySignaturesWhenSigningInfoIsNull() {
+        val certBytes = byteArrayOf(10, 20, 30, 40)
+        @Suppress("DEPRECATION")
+        val legacy = PackageInfo().apply {
+            packageName = "io.github.csps0.bettermoodle"
+            longVersionCode = 10600L
+            signatures = arrayOf(Signature(certBytes))
+        }
+        val meta = ApkInspect.toMeta(legacy)
+        assertEquals(ApkMeta("io.github.csps0.bettermoodle", 10600L, setOf(UpdateCheck.sha256Hex(certBytes))), meta)
+
+        // Neither signingInfo nor legacy signatures -> empty signer set (refused by UpdateCheck.verifyApk)
+        val unreadable = PackageInfo().apply {
+            packageName = "io.github.csps0.bettermoodle"
+            longVersionCode = 10600L
+        }
+        assertEquals(emptySet<String>(), ApkInspect.toMeta(unreadable)?.signerDigests)
+    }
+
+    @Test fun updaterPermissionAndInstallReceiverFlow() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        var allowed = false
+        var abandoned = 0
+        val fakeInstaller = object : ApkInstaller {
+            override fun canInstall() = allowed
+            override fun abandonStale() { abandoned++ }
+            override fun install(apkFile: File, onSession: (Int) -> Unit) { onSession(42) }
+        }
+        val updater = Updater(
+            context = context,
+            scope = scope,
+            installer = fakeInstaller,
+            installedMeta = { ApkMeta("io.github.csps0.bettermoodle", 10500L, setOf("aa".repeat(32))) },
+            inspectApk = { ApkMeta("io.github.csps0.bettermoodle", 10600L, setOf("aa".repeat(32))) },
+            address = { "http://127.0.0.1:1/releases" },
+        )
+        try {
+            // Without install permission: enters NeedPermission and downloads nothing
+            updater.start()
+            assertEquals(UpdateUi.NeedPermission, updater.state)
+
+            // Returning from Settings without granting keeps NeedPermission
+            updater.onResume()
+            assertEquals(UpdateUi.NeedPermission, updater.state)
+
+            // Simulating PackageInstaller broadcasts via UpdateReceiver
+            Updater.active = updater
+            val confirm = Intent("android.intent.action.VIEW")
+            UpdateReceiver().onReceive(
+                context,
+                Intent(UpdateReceiver.ACTION)
+                    .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_PENDING_USER_ACTION)
+                    .putExtra(PackageInstaller.EXTRA_SESSION_ID, 42)
+                    .putExtra(Intent.EXTRA_INTENT, confirm),
+            )
+            assertEquals(UpdateUi.Installing(confirm), updater.state)
+            updater.consumeConfirm()
+            assertEquals(UpdateUi.Installing(null), updater.state)
+
+            UpdateReceiver().onReceive(
+                context,
+                Intent(UpdateReceiver.ACTION)
+                    .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_ABORTED)
+                    .putExtra(PackageInstaller.EXTRA_SESSION_ID, 42),
+            )
+            assertEquals(UpdateUi.Failed(UpdateProblem.InstallAborted), updater.state)
+
+            UpdateReceiver().onReceive(
+                context,
+                Intent(UpdateReceiver.ACTION)
+                    .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_STORAGE)
+                    .putExtra(PackageInstaller.EXTRA_SESSION_ID, 42),
+            )
+            assertEquals(UpdateUi.Failed(UpdateProblem.InstallStorage), updater.state)
+
+            // Granting permission allows retry from Failed state
+            allowed = true
+            updater.cancel()
+            assertEquals(UpdateUi.Idle, updater.state)
+        } finally {
+            Updater.active = null
+            scope.cancel()
+        }
     }
 }

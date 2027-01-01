@@ -30,9 +30,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -45,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -59,7 +63,7 @@ import io.github.csps0.bettermoodle.core.Site
 import io.github.csps0.bettermoodle.core.tr
 import io.github.csps0.bettermoodle.data.Downloads
 import io.github.csps0.bettermoodle.data.Queries
-import io.github.csps0.bettermoodle.data.Updates
+import io.github.csps0.bettermoodle.data.UpdateUi
 import io.github.csps0.bettermoodle.ui.screens.ActivityScreen
 import io.github.csps0.bettermoodle.ui.screens.AllGradesScreen
 import io.github.csps0.bettermoodle.ui.screens.CalendarScreen
@@ -148,11 +152,30 @@ private fun Shell(app: AppState) {
         val notifications = if (session.has("message_popup_get_popup_notifications")) {
             rememberLoaded(remember(session.userId) { Queries.notifications(session, app.aside.gone.size) }, Parse::notifications)
         } else null
+        var resumed by remember { mutableStateOf(false) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            resumed = true
+            app.updater.onResume()
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { resumed = false }
+        val confirm = (app.updater.state as? UpdateUi.Installing)?.confirm
+        LaunchedEffect(confirm, resumed) {
+            val intent = confirm ?: return@LaunchedEffect
+            if (!resumed) return@LaunchedEffect
+            app.updater.consumeConfirm()
+            try {
+                activity?.startActivity(intent)
+                    ?: app.context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                app.updater.confirmFailed()
+            }
+        }
         LaunchedEffect(app.going) {
             val (to, read) = app.going ?: return@LaunchedEffect
             app.going = null
             when {
-                to == "update" -> nav.external(Updates.PAGE)
+                // The card is on the start page; go() would bring back what was popped off it
+                to == "update" -> if (route != "home" && !controller.popBackStack("home", false)) nav.go("home")
                 to.startsWith("http") -> nav.link(to)
                 to.isNotEmpty() && route != to -> nav.go(to)
             }
